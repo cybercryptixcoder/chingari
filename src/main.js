@@ -118,6 +118,7 @@ function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   const inp = input();
   if (auto) { inp.throttle = 0.6; if (!drive.v) drive.v = 11; }
+  world.junction = street.junctionAt(car.position.z);
   world.obstacles = street.colliders(car.position.z).filter((c) => c.pole).concat(traffic.obstacles());
   traffic.update(dt, drive); traffic.setNight(sky.nightLevel); people.update(dt, drive, traffic);
   audio.update(dt, drive, inp);
@@ -150,7 +151,7 @@ function frame(now) {
   drawHudDial(Math.abs(drive.speedKmh), hud.gear.textContent);
   const hh = Math.floor(sky.hour), mm = Math.floor((sky.hour - hh) * 60);
   hud.clock.textContent = `${((hh + 11) % 12) + 1}:${String(mm).padStart(2, '0')} ${hh < 12 ? 'am' : 'pm'}`;
-  frames++; fpsT += dt; if (fpsT > 1) { window.__stats = { fps: Math.round(frames / fpsT), calls: renderer.info.render.calls, tris: renderer.info.render.triangles, z: Math.round(car.position.z) }; frames = 0; fpsT = 0; }
+  frames++; fpsT += dt; if (fpsT > 1) { window.__stats = { fps: Math.round(frames / fpsT), calls: renderer.info.render.calls, tris: renderer.info.render.triangles, z: Math.round(car.position.z), x: +car.position.x.toFixed(1) }; frames = 0; fpsT = 0; }
 }
 renderer.setAnimationLoop(frame);
 document.body.classList.add('ready');

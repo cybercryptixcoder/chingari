@@ -50,7 +50,8 @@ roughness map (the puddles) and at grazing angles, with a slight ripple. The wip
 Every fifth chunk is a junction: a cross street opens on both sides, walled by
 buildings whose side walls carry windows, closed by a building at its far end,
 with worn zebra crossings and a traffic policeman on a painted drum under a
-striped umbrella in the middle of the road.
+striped umbrella in the middle of the road. You can turn into a cross street
+and drive down it until the building at its end stops you.
 
 ## How it's built
 
@@ -92,4 +93,4 @@ hoardings, palettes and lettering. The street imports them from there.
 - Integrate the design stream's sign, hoarding and palette generators
 - Night lighting polish, monsoon rain
 - Distinct vehicle shapes (Premier Padmini taxi, Bajaj autos, Matador vans)
-- Turning into the cross streets (they are visual for now), bus stops, a traffic signal phase for the policeman
+- Cross streets that lead somewhere (today they are dead ends), bus stops, a traffic signal phase for the policeman

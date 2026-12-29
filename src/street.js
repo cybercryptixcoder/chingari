@@ -685,5 +685,9 @@ export class Street {
     for (const x of [m.plaster, m.sidewall, m.detail, m.roof]) { x.color.setScalar(1 - 0.22 * k); }
     m.roof.roughness = 0.85 - 0.45 * k;
   }
+  junctionAt(z) { // the cross street at this z, if the chunk there has one
+    const c = this.chunks.get(Math.floor(-z / CHUNK)); if (!c || !c.ready || !c.junction) return null;
+    return { zA: c.zAt(c.junction.s), zB: c.zAt(c.junction.s + c.junction.w), depth: JD };
+  }
   colliders(z) { const out = []; for (const c of this.chunks.values()) if (c.ready && Math.abs(c.z0 - CHUNK / 2 - z) < CHUNK * 1.2) out.push(...c.colliders); return out; }
 }

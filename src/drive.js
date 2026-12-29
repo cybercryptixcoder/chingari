@@ -70,8 +70,13 @@ export class Drive {
     const ty = onFoot ? FOOT.h : 0; this.vy = lerp(this.vy, ty, 1 - Math.exp(-dt * 14)); p.y = this.vy;
     if (onFoot && Math.abs(this.v) > 12) this.v *= Math.exp(-dt * 0.4);
     // building line
-    const lim = FOOT.outer - half - 0.1;
-    if (Math.abs(p.x) > lim) { p.x = Math.sign(p.x) * lim; this.v *= 0.6; this.hit = 1; }
+    const lim = FOOT.outer - half - 0.1, J = world.junction;
+    if (J && Math.abs(p.x) > lim - 0.5 && p.z < J.zA - 0.3 && p.z > J.zB + 0.3) {
+      // turning into a cross street: its walls are the junction's edges, a building closes the far end
+      const zMax = J.zA - half - 0.05, zMin = J.zB + half + 0.05, xMax = FOOT.outer + J.depth - 0.6 - len;
+      if (Math.abs(p.x) > lim + 0.3 && (p.z > zMax || p.z < zMin)) { p.z = clamp(p.z, zMin, zMax); this.v *= 0.6; this.hit = 1; }
+      if (Math.abs(p.x) > xMax) { p.x = Math.sign(p.x) * xMax; this.v *= 0.5; this.hit = 1; }
+    } else if (Math.abs(p.x) > lim) { p.x = Math.sign(p.x) * lim; this.v *= 0.6; this.hit = 1; }
     this.lastX = p.x;
     // poles and vehicles: circles along the car's length
     const fx = -Math.sin(this.heading), fz = -Math.cos(this.heading);
