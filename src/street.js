@@ -27,7 +27,8 @@ function materials() {
     lamp: new THREE.MeshStandardMaterial({ color: 0x3a3020, emissive: 0xffa040, emissiveIntensity: 0 }),
     wire: new THREE.LineBasicMaterial({ color: 0x0f0e0d, transparent: true, opacity: 0.85 }),
     pool: new THREE.MeshBasicMaterial({ map: poolTexture(), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, color: 0xffa64a, fog: true }),
-    railing: new THREE.MeshStandardMaterial({ map: railingTexture(), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.6, metalness: 0.3 }),
+    railing: new THREE.MeshStandardMaterial({ map: railingTexture(), vertexColors: true, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.6, metalness: 0.2 }),
+    roof: new THREE.MeshStandardMaterial({ map: tileTexture(), vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }),
     facades: [], signs: [],
   };
   return M;
@@ -37,22 +38,37 @@ function poolTexture() {
   gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.4, 'rgba(255,255,255,0.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return tex(c);
 }
+function tileTexture() { // Mangalore clay tiles: overlapping rows of half-round lips
+  const [c, g] = canvas(256, 256); const r = rng(31);
+  g.fillStyle = '#8e4a2e'; g.fillRect(0, 0, 256, 256);
+  for (let y = 0; y < 256; y += 32) for (let x = 0; x < 256; x += 32) {
+    const v = 0.8 + r() * 0.35; g.fillStyle = `rgb(${150 * v | 0},${72 * v | 0},${44 * v | 0})`;
+    g.beginPath(); g.moveTo(x, y + 30); g.lineTo(x, y + 8); g.quadraticCurveTo(x + 16, y - 4, x + 32, y + 8); g.lineTo(x + 32, y + 30); g.fill();
+    g.fillStyle = 'rgba(40,20,10,0.45)'; g.fillRect(x, y + 28, 32, 4);
+    if (r() < 0.25) { g.fillStyle = `rgba(30,30,25,${0.3 + r() * 0.4})`; g.fillRect(x, y, 32, 32); } // black monsoon mould
+  }
+  return tex(c, { repeat: true });
+}
 function railingTexture() { // cast-iron balcony railing with alpha
-  const [c, g] = canvas(128, 128); g.clearRect(0, 0, 128, 128); g.fillStyle = '#1c2326';
+  const [c, g] = canvas(128, 128); g.clearRect(0, 0, 128, 128); g.fillStyle = '#ffffff';
   g.fillRect(0, 0, 128, 8); g.fillRect(0, 120, 128, 8);
   for (let x = 4; x < 128; x += 14) g.fillRect(x, 0, 4, 128);
-  g.lineWidth = 3; g.strokeStyle = '#1c2326';
+  g.lineWidth = 3; g.strokeStyle = '#ffffff';
   for (let x = 0; x < 128; x += 28) { g.beginPath(); g.arc(x + 14, 64, 11, 0, 7); g.stroke(); }
   return tex(c, { repeat: true });
 }
 
 // --- building styles ------------------------------------------------------
+// Colour washes taken from photos of old south Bombay: ochre, sky blue,
+// mint, pink, peach, turquoise and lime-white, faded but loud.
+const WASH = ['#e2b84c', '#8fbcdc', '#a6d6b4', '#e8a8a2', '#f2bd8e', '#6cb4b2', '#efe6cc', '#c9b2dc', '#e6d36a', '#7fc0e0', '#f0c8c8'];
 const STYLES = {
-  colonial: { walls: ['#a89a84', '#c4b08a', '#8f8576', '#b9a27c', '#cdbb98'], shutters: ['#3e5a3a', '#5a2a22', '#2f4c5c', '#6b5a3a'], gh: 4.4, fh: 3.6 },
-  deco: { walls: ['#e6d6b8', '#dcb9ae', '#bcd2c6', '#e4dcc2', '#d7c7a6', '#c9d6dc'], shutters: ['#2a2a2a', '#30404a'], gh: 4.2, fh: 3.2 },
-  chawl: { walls: ['#d8b766', '#9fb6c4', '#c9c08f', '#b7c99b', '#d9a77c', '#e0d2a0'], shutters: ['#3c6e8c', '#5d3a2a', '#2f6b4a', '#8a3030'], gh: 3.8, fh: 3.0 },
-  modern: { walls: ['#a7a49c', '#bdb6a8', '#9a9890', '#c6bfae'], shutters: ['#3a3a3a', '#4a5a6a'], gh: 4.0, fh: 3.0 },
+  colonial: { walls: ['#c9b48a', '#d8c08e', '#b9a27c', ...WASH], shutters: ['#2f6b3a', '#7a2a22', '#1f5c8c', '#2a7a7a', '#5a3a1a'], gh: 4.4, fh: 3.6 },
+  deco: { walls: ['#f2e2c0', '#f0c0b4', '#bfe0cc', '#f0e4b8', '#c8dcec', '#f6d6a0'], shutters: ['#2a2a2a', '#30404a'], gh: 4.2, fh: 3.2 },
+  chawl: { walls: WASH, shutters: ['#1f6e9c', '#7d3a2a', '#1f7b4a', '#a03030', '#3a3aa0', '#c07a10'], gh: 3.8, fh: 3.0 },
+  modern: { walls: ['#b7b4ac', '#cdc6b8', '#e8dcc0', '#a8c4d8'], shutters: ['#3a3a3a', '#4a5a6a'], gh: 4.0, fh: 3.0 },
 };
+const RAIL = ['#2d6b3a', '#1f4f80', '#e8e4d8', '#7a2a22', '#2a7a7a', '#222222', '#c08a20'];
 const BUILDING_NAMES = ['Shanti Niwas', 'Kismet Mansion', 'Sea View', 'Laxmi Bhuvan', 'Gulistan', 'Dariya Mahal', 'Jehangir Building', 'Navjivan Chawl', 'Hari Om Apts', 'Prabhat Court'];
 
 function planSide(r, side) {
@@ -65,6 +81,7 @@ function planSide(r, side) {
     const floors = style === 'chawl' ? r.int(2, 4) : r.int(2, 5);
     const H = S.gh + floors * S.fh + 0.9;
     out.push({ s, w, style, floors, H, gh: S.gh, fh: S.fh, wall: r.pick(S.walls), shutter: r.pick(S.shutters), seed: r() * 1e9 | 0, side,
+      gable: style !== 'modern' && style !== 'deco' && r() < 0.65, balconies: style === 'colonial' && r() < 0.6, rail: r.pick(RAIL),
       name: style === 'deco' || r() < 0.2 ? r.pick(BUILDING_NAMES) : null, hoarding: false });
     s += w;
   }
@@ -136,7 +153,7 @@ function shopsPx(g, ge, b, x0, wpx, r, gtop) {
     // shelves of goods
     for (let sy = oy + 12; sy < base - 30; sy += 18) {
       g.fillStyle = 'rgba(90,70,50,0.8)'; g.fillRect(ox + 4, sy + 12, ow - 8, 3);
-      for (let gx = ox + 6; gx < ox + ow - 10; gx += 5 + r() * 6) { g.fillStyle = `hsl(${r() * 360},${40 + r() * 40}%,${30 + r() * 35}%)`; g.fillRect(gx, sy + 2 + r() * 4, 3 + r() * 4, 10 - r() * 4); }
+      for (let gx = ox + 6; gx < ox + ow - 10; gx += 5 + r() * 6) { g.fillStyle = r() < 0.6 ? `hsl(${20 + r() * 30},${20 + r() * 25}%,${25 + r() * 30}%)` : `hsl(${r() * 360},${35 + r() * 30}%,${35 + r() * 25}%)`; g.fillRect(gx, sy + 2 + r() * 4, 3 + r() * 4, 10 - r() * 4); }
     }
     g.fillStyle = 'rgba(70,50,35,0.9)'; g.fillRect(ox + ow * 0.1, base - 38, ow * 0.8, 38); // counter
     const shutter = r(); let sh = 0;
@@ -292,8 +309,8 @@ export class Chunk {
             const gy = y0 + b.gh + f * b.fh;
             det.box(Math.min(out(1.3), sx * BL), gy - 0.12, zB, Math.max(out(1.3), sx * BL), gy + 0.02, zA, shade(wc, 0.8));
             const rx = out(1.25);
-            if (sx < 0) rails.quad([rx, gy, zA], [rx, gy, zB], [rx, gy + 1.0, zB], [rx, gy + 1.0, zA], [0, 0, b.w / 1.2, 1]);
-            else rails.quad([rx, gy, zB], [rx, gy, zA], [rx, gy + 1.0, zA], [rx, gy + 1.0, zB], [0, 0, b.w / 1.2, 1]);
+            if (sx < 0) rails.quad([rx, gy, zA], [rx, gy, zB], [rx, gy + 1.0, zB], [rx, gy + 1.0, zA], [0, 0, b.w / 1.2, 1], hex(b.rail));
+            else rails.quad([rx, gy, zB], [rx, gy, zA], [rx, gy + 1.0, zA], [rx, gy + 1.0, zB], [0, 0, b.w / 1.2, 1], hex(b.rail));
             // laundry on the railing: saris, shirts, towels
             for (let q = 0; q < b.w / 1.4; q++) if (br() < 0.55) {
               const zz = zA - (q + 0.3) * 1.4 * Math.sign(zA - zB), lw = 0.4 + br() * 0.7, lh = 0.6 + br() * 0.9;
@@ -303,14 +320,39 @@ export class Chunk {
             }
           } else {
             det.box(Math.min(out(depth), sx * BL), yf, zB + 0.05, Math.max(out(depth), sx * BL), yf + 0.09, zA - 0.05, shade(wc, 0.9));
-            if (b.style === 'colonial' && br() < 0.4) { // balcony with iron railing
+            if (b.balconies) { // deep balcony on every floor: slab, wooden posts, painted railing
+              const by = y0 + b.gh + f * b.fh + 0.05, D = 1.3, rc = hex(b.rail);
+              det.box(Math.min(out(D), sx * BL), by - 0.18, zB, Math.max(out(D), sx * BL), by, zA, shade(hex(b.wall), 0.85));
+              const rx = out(D - 0.05);
+              if (sx < 0) rails.quad([rx, by, zA], [rx, by, zB], [rx, by + 1.0, zB], [rx, by + 1.0, zA], [0, 0, b.w / 1.2, 1], rc);
+              else rails.quad([rx, by, zB], [rx, by, zA], [rx, by + 1.0, zA], [rx, by + 1.0, zB], [0, 0, b.w / 1.2, 1], rc);
+              for (let q = 0; q <= Math.round(b.w / 2.6); q++) { const zq = zB + (zA - zB) * q / Math.round(b.w / 2.6); det.box(rx - 0.07, by, zq - 0.07, rx + 0.07, by + b.fh - 0.2, zq + 0.07, shade(rc, 0.8)); }
+              det.box(Math.min(out(D + 0.1), sx * BL), by - 0.24, zB, Math.max(out(D + 0.1), sx * BL), by - 0.18, zA, shade(rc, 0.9)); // fascia
+              for (let q = 0; q < b.w / 1.6; q++) if (br() < 0.35) { // washing hung out
+                const zz = zA - (q + 0.4) * 1.6 * Math.sign(zA - zB), lw = 0.4 + br() * 0.6, lh = 0.5 + br() * 0.8, xq = rx + sx * 0.05;
+                det.box(Math.min(xq, xq + sx * 0.02), by + 1.0 - lh, zz - lw / 2, Math.max(xq, xq + sx * 0.02), by + 1.02, zz + lw / 2, hex(new THREE.Color().setHSL(br(), 0.6 + br() * 0.35, 0.45 + br() * 0.3)));
+              }
+            } else if (b.style === 'colonial' && br() < 0.4) { // balcony with iron railing
               const by = y0 + b.gh + f * b.fh + 0.05;
               det.box(Math.min(out(0.9), sx * BL), by - 0.15, zB + 0.3, Math.max(out(0.9), sx * BL), by, zA - 0.3, shade(wc, 0.8));
               const rx = out(0.86);
-              if (sx < 0) rails.quad([rx, by, zA - 0.3], [rx, by, zB + 0.3], [rx, by + 1.0, zB + 0.3], [rx, by + 1.0, zA - 0.3], [0, 0, (b.w - 0.6) / 1.2, 1]);
-              else rails.quad([rx, by, zB + 0.3], [rx, by, zA - 0.3], [rx, by + 1.0, zA - 0.3], [rx, by + 1.0, zB + 0.3], [0, 0, (b.w - 0.6) / 1.2, 1]);
+              if (sx < 0) rails.quad([rx, by, zA - 0.3], [rx, by, zB + 0.3], [rx, by + 1.0, zB + 0.3], [rx, by + 1.0, zA - 0.3], [0, 0, (b.w - 0.6) / 1.2, 1], hex(b.rail));
+              else rails.quad([rx, by, zB + 0.3], [rx, by, zA - 0.3], [rx, by + 1.0, zA - 0.3], [rx, by + 1.0, zB + 0.3], [0, 0, (b.w - 0.6) / 1.2, 1], hex(b.rail));
             }
           }
+        }
+        if (b.gable) { // tiled roof with its gable facing the street
+          const gh = Math.min(4, b.w * 0.32), zc = (zA + zB) / 2, xf = sx * (BL - 0.45), xb = sx * (BL + 14), ov = 0.35;
+          const za = zA + Math.sign(zA - zB) * ov, zb = zB - Math.sign(zA - zB) * ov, tc = shade([1, 1, 1], 0.8 + br() * 0.3);
+          const gf = sx * (BL - 0.02);
+          if (sx < 0) det.quad([gf, H, zA], [gf, H, zB], [gf, H + gh, zc], [gf, H + gh, zc], [0, 0, 1, 1], hex(b.wall));
+          else det.quad([gf, H, zB], [gf, H, zA], [gf, H + gh, zc], [gf, H + gh, zc], [0, 0, 1, 1], hex(b.wall));
+          const roofG = this.roofG || (this.roofG = new GeoBuilder());
+          const L = Math.hypot(gh, Math.abs(za - zc)) / 1.0;
+          roofG.quad([xf, H - 0.1, za], [xb, H - 0.1, za], [xb, H + gh, zc], [xf, H + gh, zc], [0, 0, 14, L], tc);
+          roofG.quad([xb, H - 0.1, zb], [xf, H - 0.1, zb], [xf, H + gh, zc], [xb, H + gh, zc], [0, 0, 14, L], tc);
+          det.rod([xf, H - 0.1, za], [xf, H + gh, zc], 0.06, hex('#efe8da'), 4); det.rod([xf, H - 0.1, zb], [xf, H + gh, zc], 0.06, hex('#efe8da'), 4);
+          det.cyl(sx * (BL - 0.01), H + gh * 0.4, zc, H + gh * 0.4 + 0.02, 0.35, 0.35, hex('#2a2420'), 10); // round vent in the gable
         }
         // roof clutter: water tank, TV antennas
         if (br() < 0.7) det.cyl(sx * (BL + 2 + br() * 6), H, (zA + zB) / 2 + (br() - 0.5) * b.w * 0.5, H + 1.2, 0.6, 0.6, hex('#1d1d1d'), 10);
@@ -363,6 +405,7 @@ export class Chunk {
       this.add(new THREE.Mesh(plaster.build(), m.plaster), true, true);
       this.add(new THREE.Mesh(det.build(), m.detail), true, true);
       if (!rails.empty) this.add(new THREE.Mesh(rails.build(), m.railing), true, false);
+      if (this.roofG) { this.add(new THREE.Mesh(this.roofG.build(), m.roof), true, true); this.roofG = null; }
       const sm = new THREE.MeshStandardMaterial({ map: tex(cs, { aniso: 8 }), roughness: 0.7, emissive: 0xffffff, emissiveMap: null, emissiveIntensity: 0 });
       sm.emissiveMap = sm.map; m.signs.push(sm); this.mats.push(sm);
       this.add(new THREE.Mesh(sg.build(), sm), true, true);
