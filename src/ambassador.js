@@ -18,7 +18,7 @@ const pow = Math.pow;
 const sgnPow = (x, p) => Math.sign(x) * pow(Math.abs(x), p);
 
 function archLift(z) {
-  let y = 0.32; // sill height
+  let y = 0.35; // sill height
   for (const [az, R, k] of [[FRONT_AXLE, 0.45, 0.9], [REAR_AXLE, 0.43, 0.74]]) { // rear arch partly skirted
     const d = z - az;
     if (Math.abs(d) < R) y = Math.max(y, WHEEL_R - 0.04 + Math.sqrt(R * R - d * d) * k);
@@ -29,15 +29,15 @@ const bump = (t, c, w) => Math.exp(-(((t - c) / w) ** 2));
 const tRA = -REAR_AXLE / HALF, tFA = -FRONT_AXLE / HALF;
 // Height of the lower body's top (hood, beltline, boot deck).
 function beltTop(t) {
-  const nose = smooth(0.72, 1.0, t), tail = smooth(-0.5, -1.0, t);
+  const nose = smooth(0.72, 1.0, t), tail = smooth(-0.72, -1.0, t);
   return 1.0
     - 0.13 * smooth(0.28, 1.0, t)                 // long hood sloping down from the scuttle to the grille
     - 0.05 * nose * nose                          // rounded nose
-    - 0.13 * tail * tail                          // sloping boot
+    - 0.07 * tail * tail                          // boot deck, rounding off only at the very end
     + 0.025 * bump(t, tRA, 0.22);                 // the hip over the rear wheel
 }
 function halfWidth(t) {
-  const e = t > 0 ? 4.6 : 3.4;                    // blunt nose, rounder tail
+  const e = t > 0 ? 4.6 : 4.2;                    // blunt nose, rounder tail
   const base = 0.80 * pow(1 - pow(Math.abs(t), e), 1 / e);
   // pontoon front wings over the front wheels, a pronounced hip behind the rear door, slab doors between
   return base * (1 + 0.05 * bump(t, tRA - 0.04, 0.2) + 0.03 * bump(t, tFA, 0.22) - 0.015 * bump(t, 0.05, 0.25));
@@ -58,7 +58,7 @@ function tubPoint(u, v, out) {
 }
 
 // Cabin: from rear-window base to windshield base.
-const CAB_R = 1.18, CAB_F = -0.56, BELT = 0.975, ROOF = 1.60;
+const CAB_R = 1.42, CAB_F = -0.82, BELT = 0.975, ROOF = 1.60; // long glasshouse: A-pillar just behind the front wheel
 // Rounded-box half profile parametrised by arc length: v=0 right sill,
 // v=0.5 roof centre, v=1 left sill. Sides lean in by `lean` (tumblehome).
 function roundedProfile(v, W, yb, yt, r, lean, out) {
@@ -75,12 +75,12 @@ function cabinPoint(u, v, out) {
   const z = CAB_R + (CAB_F - CAB_R) * u;
   // roof profile: sloped rear window, long flat roof, steeper windshield
   // flat roof between a sloped rear window and a raked windshield
-  const xr = clamp(u / 0.26, 0, 1), xf = clamp((1 - u) / 0.27, 0, 1);
+  const xr = clamp(u / 0.25, 0, 1), xf = clamp((1 - u) / 0.15, 0, 1);
   const f = (1 - pow(1 - xr, 2.0)) * (1 - pow(1 - xf, 2.1));
   const H = (ROOF - BELT) * f;
   const Wb = 0.79 * (1 - 0.05 * pow(Math.abs(2 * u - 1), 6));
   const base = BELT - 0.09; // start below the tub's crown so no gap shows
-  roundedProfile(v, Wb, base, BELT + H, 0.3, 0.13 * f, out);
+  roundedProfile(v, Wb, base, BELT + H, 0.22, 0.12 * f, out);
   out.z = z;
   return out;
 }
@@ -125,7 +125,7 @@ function bodyDetailTexture(seed) {
   const U = (z) => ((-z / HALF) + 1) / 2 * 1024;   // z -> canvas x
   // door seams (sides of the tub are near v=0.1..0.35 and 0.65..0.9)
   g.strokeStyle = 'rgba(40,36,32,0.85)'; g.lineWidth = 2;
-  for (const z of [-0.50, 0.36, 1.22]) for (const [a, b] of [[12, 96], [416, 500]]) {
+  for (const z of [-0.80, 0.24, 1.08]) for (const [a, b] of [[12, 96], [416, 500]]) {
     g.beginPath(); g.moveTo(U(z), a); g.lineTo(U(z), b); g.stroke();
   }
   // hood and boot shut lines across the top
@@ -219,10 +219,10 @@ export function buildAmbassador(opts = {}) {
 
   // Windows: chrome surround first, glass just outside it.
   const wins = [
-    [0.17, 0.44, 0.10, 0.23], [0.48, 0.76, 0.10, 0.23],     // right rear, right front
-    [0.17, 0.44, 0.77, 0.90], [0.48, 0.76, 0.77, 0.90],     // left side
-    [0.80, 0.985, 0.25, 0.75],                                 // windshield
-    [0.02, 0.17, 0.27, 0.73],                                   // rear window
+    [0.235, 0.51, 0.075, 0.262], [0.545, 0.835, 0.075, 0.262],   // right rear, right front
+    [0.235, 0.51, 0.738, 0.925], [0.545, 0.835, 0.738, 0.925],   // left side
+    [0.865, 0.988, 0.25, 0.75],                                  // windshield
+    [0.02, 0.215, 0.27, 0.73],                                   // rear window
   ];
   for (const [u0, u1, v0, v1] of wins) {
     const du = (u1 - u0) * 0.04, dv = (v1 - v0) * 0.06;
@@ -230,15 +230,15 @@ export function buildAmbassador(opts = {}) {
     body.add(new THREE.Mesh(patch(cabinPoint, u0, u1, v0, v1, 0.008, 7), m.glass));
   }
   // interior: maroon bench seats, painted metal dash, big thin steering wheel
-  for (const [z, h] of [[0.02, 0.62], [0.86, 0.5]]) {
+  for (const [z, h] of [[-0.14, 0.62], [0.78, 0.5]]) {
     const back = new THREE.Mesh(new RoundedBoxGeometry(1.26, h, 0.18, 2, 0.06), m.interior); back.position.set(0, 0.62 + h / 2, z + 0.12); back.rotation.x = 0.12; body.add(back);
     const cush = new RoundedBoxGeometry(1.26, 0.16, 0.5, 2, 0.06), c = new THREE.Mesh(cush, m.interior); c.position.set(0, 0.62, z - 0.18); body.add(c);
   }
-  const dash = new THREE.Mesh(new RoundedBoxGeometry(1.36, 0.2, 0.32, 2, 0.05), m.dashPaint); dash.position.set(0, 0.86, -0.42); body.add(dash);
-  const sw = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.013, 8, 32), m.rubber); sw.position.set(0.36, 1.08, -0.3); sw.rotation.x = -1.15; body.add(sw);
-  const col = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.025, 0.45, 8), m.rubber); col.position.set(0.36, 0.98, -0.42); col.rotation.x = 1.0; body.add(col);
+  const dash = new THREE.Mesh(new RoundedBoxGeometry(1.36, 0.2, 0.32, 2, 0.05), m.dashPaint); dash.position.set(0, 0.86, -0.66); body.add(dash);
+  const sw = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.013, 8, 32), m.rubber); sw.position.set(0.36, 1.08, -0.5); sw.rotation.x = -1.15; body.add(sw);
+  const col = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.025, 0.45, 8), m.rubber); col.position.set(0.36, 0.98, -0.62); col.rotation.x = 1.0; body.add(col);
   // underbody to close the tub, wheel-well liners
-  const under = new THREE.Mesh(new THREE.BoxGeometry(1.46, 0.1, L - 0.5), m.under); under.position.y = 0.34; body.add(under);
+  const under = new THREE.Mesh(new THREE.BoxGeometry(1.46, 0.1, L - 0.5), m.under); under.position.y = 0.37; body.add(under);
   const linerM = new THREE.MeshStandardMaterial({ color: 0x090807, roughness: 1, side: THREE.DoubleSide });
   for (const az of [FRONT_AXLE, REAR_AXLE]) for (const sx of [-1, 1]) {
     const liner = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.44, 0.32, 20, 1, true, 0, Math.PI), linerM);
@@ -285,11 +285,11 @@ export function buildAmbassador(opts = {}) {
     for (let i = 0; i <= 24; i++) { const t = 0.82 - i / 24 * 1.7; const W = halfWidth(t); pts.push(new THREE.Vector3(sx * (W + 0.004), 0.8, zOf(t))); }
     strip(pts, 0.008);
     const rail = [];
-    for (let i = 0; i <= 30; i++) { const u = 0.22 + i / 30 * 0.56; cabinPoint(u, sx > 0 ? 0.25 : 0.75, q); rail.push(q.clone().add(new THREE.Vector3(sx * 0.006, 0.004, 0))); }
+    for (let i = 0; i <= 30; i++) { const u = 0.2 + i / 30 * 0.66; cabinPoint(u, sx > 0 ? 0.25 : 0.75, q); rail.push(q.clone().add(new THREE.Vector3(sx * 0.006, 0.004, 0))); }
     strip(rail, 0.009);
   }
   // door handles, boot handle
-  for (const sx of [-1, 1]) for (const z of [-0.36, 0.48]) { const h = new THREE.Mesh(new THREE.CapsuleGeometry(0.012, 0.09, 4, 6), m.chrome); h.rotation.x = Math.PI / 2; h.position.set(sx * (halfWidth(-z / HALF) + 0.012), 0.9, z + 0.18); body.add(h); }
+  for (const sx of [-1, 1]) for (const z of [-0.62, 0.36]) { const h = new THREE.Mesh(new THREE.CapsuleGeometry(0.012, 0.09, 4, 6), m.chrome); h.rotation.x = Math.PI / 2; h.position.set(sx * (halfWidth(-z / HALF) + 0.012), 0.9, z + 0.18); body.add(h); }
   const bh = new THREE.Mesh(new THREE.CapsuleGeometry(0.014, 0.16, 4, 8), m.chrome); bh.rotation.z = Math.PI / 2; bh.position.set(0, 0.86, rearZ(0) - 0.08); body.add(bh);
 
   // bumpers: chrome blade wrapping round the corners, with overriders

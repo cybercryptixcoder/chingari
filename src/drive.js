@@ -115,7 +115,7 @@ export class ChaseCam {
       look = new THREE.Vector3(p.x + fx * 6, p.y + 1.1, p.z + fz * 6);
     } else if (this.mode === 1) { // driver's seat: right-hand drive
       const rx = Math.cos(h), rz = -Math.sin(h);
-      want = new THREE.Vector3(p.x + rx * 0.36 + fx * 0.15, p.y + 1.32, p.z + rz * 0.36 + fz * 0.15);
+      want = new THREE.Vector3(p.x + rx * 0.36 + fx * 0.3, p.y + 1.32, p.z + rz * 0.36 + fz * 0.3);
       look = new THREE.Vector3(want.x + fx * 10, want.y - 0.15, want.z + fz * 10);
     } else { // low bonnet view
       want = new THREE.Vector3(p.x + fx * 0.6, p.y + 1.18, p.z + fz * 0.6);
