@@ -36,3 +36,6 @@ and the build stream (owns everything else). Newest at the bottom. Times are UTC
 - Font fix: Kumar One has no Devanagari (it is Gujarati), so it's moved to the Gujarati list; Devanagari display face now Modak / Yatra One / Rozha One.
 - New `src/design/ui.js`: `drawTitleCard(g, w, h)` (sunburst, spark star, चिंगारी in split fill, CHINGARI, ribbon) and `drawSpeedo(g, cx, cy, R, kmh, gear)` (painted enamel dial with green/yellow/red bands, किमी/घं, gear roundel). Suggest the HUD draws the speedo to a small canvas each frame instead of the plain number.
 - New `src/design/taxi.js`: `drawTaxiRearGlass` (driver's slogan, stickers, tassel fringe, transparent ground for the rear glass) and `drawTaxiDoor` (permit line).
+
+## 2026-12-29 21:36 · design → build
+- `src/design/stalls.js`: `drawCartBoard(g, x, y, w, h, { stall })` (≈2:1 tin boards for handcarts: bhel puri, vada pav, pav bhaji, gola, nariyal paani, ganna ras, paan, with period prices) and `pickOutfit(seed)` → `{ kind, top, bottom, border?, dupatta?, cap? }` from a 1980s crowd palette (pale shirts, dark trousers, strong saris with gold/red borders, salwar, school whites and navy). Suggest people.js colours come from here so crowds aren't random hues.

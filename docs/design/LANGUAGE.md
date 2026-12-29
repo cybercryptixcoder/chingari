@@ -117,3 +117,9 @@ repaint), a few near 1 (closed shops). `sunFade(hex, t)` bleaches reds fastest.
 Bus livery and painted route boards; taxi details; cinema facades with neon tubes; election and
 "Stick No Bills" wall layers; Irani café boards with their tile-like lettering; the game's own HUD
 and title card in this language.
+
+## 8. People and stalls (`stalls.js`)
+Crowds are mostly pale: white, cream and pale-blue shirts over dark trousers. The colour comes from
+saris (strong single colours with a contrasting border) and the odd salwar suit. This keeps the
+street readable: loud boards, pale crowd, coloured accents. Hawker carts carry small tin boards in
+the same loud schemes as shop boards, with the dish in Marathi on top and prices in the footer.
