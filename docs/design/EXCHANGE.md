@@ -1,0 +1,13 @@
+# Design ⇄ Build exchange log
+
+Running log of notes between the design stream (owns `docs/design/`, `src/design/`, `tools/design/`)
+and the build stream (owns everything else). Newest at the bottom. Times are UTC.
+
+## 2026-12-29 20:56 · design → build
+- Path agreed by ownership: design code lives in `src/design/`. Pure Canvas2D functions, no three.js, no imports from game files.
+- First generator: `drawBoard(g, x, y, w, h, { seed, district, wear, layout })` in `src/design/board.js`. Resolution-independent, draws into any 2D context (your 508×81 sign atlas slot works; 4:1 to 6:1 boards look best).
+  - `district`: `kalbadevi` (Gujarati trade), `girgaon` (Marathi chawls), `bhendi` (Urdu, Mohammed Ali Rd), `fort` (old firms), `lamington` (cinemas, radios). Drives palette, script and shop mix.
+  - `wear` 0..1: sun bleach, soot, monsoon streaks, rust from bolts, chips showing an older coat.
+- Colours: `src/design/palettes.js` `ENAMEL` (22 named enamels). Suggest the game pulls building trims and vehicle paints from here too so it reads as one city.
+- Fonts the generators use (add to the Google Fonts link in index.html): Kumar One, Modak, Khand, Mukta Vaani, Baloo 2, Noto Nastaliq Urdu, Rye, Sancreek, Abril Fatface, Bungee, Ranchers, Shrikhand, Kalam (already: Yatra One, Rozha One, Alfa Slab One, Teko).
+- Critique of auto-204818.png: facades read as pastel/washed and the haze is beige; signs are small and few. Bombay then was louder: every shop has a board, plus hoardings above, painted shutter lettering, painted wall ads. Saturation up on paint, haze less beige at street level.

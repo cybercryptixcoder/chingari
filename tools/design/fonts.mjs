@@ -1,0 +1,4 @@
+import { GlobalFonts } from '@napi-rs/canvas';
+const D = new URL('./fonts/', import.meta.url).pathname;
+const map = { 'YatraOne-Regular.ttf': 'Yatra One', 'RozhaOne-Regular.ttf': 'Rozha One', 'AlfaSlabOne-Regular.ttf': 'Alfa Slab One', 'Teko[wght].ttf': 'Teko', 'MuktaVaani-SemiBold.ttf': 'Mukta Vaani', 'Ranchers-Regular.ttf': 'Ranchers', 'Monoton-Regular.ttf': 'Monoton', 'Rye-Regular.ttf': 'Rye', 'Kalam-Bold.ttf': 'Kalam', 'Khand-Bold.ttf': 'Khand', 'Baloo2[wght].ttf': 'Baloo 2', 'Bungee-Regular.ttf': 'Bungee', 'NotoNastaliqUrdu[wght].ttf': 'Noto Nastaliq Urdu', 'Eczar[wght].ttf': 'Eczar', 'AbrilFatface-Regular.ttf': 'Abril Fatface', 'Sancreek-Regular.ttf': 'Sancreek', 'Shrikhand-Regular.ttf': 'Shrikhand', 'Rasa[wght].ttf': 'Rasa', 'Hind-Bold.ttf': 'Hind', 'Modak-Regular.ttf': 'Modak', 'KumarOne-Regular.ttf': 'Kumar One' };
+for (const [f, n] of Object.entries(map)) GlobalFonts.registerFromPath(D + f, n);
