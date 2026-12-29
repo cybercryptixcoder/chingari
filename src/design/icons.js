@@ -1,7 +1,10 @@
 // Small painted emblems for boards: drawn from plain shapes, the way a board
 // painter would rough them in with a flat brush.
-export function icon(g, kind, cx, cy, s, color, r) {
-  g.save(); g.translate(cx, cy); g.fillStyle = color; g.strokeStyle = color; g.lineCap = 'round'; g.lineJoin = 'round';
+import { makeCanvas } from './paint.js';
+// Each icon is drawn on its own small layer so cut-outs (crescent, eye) never punch through the board.
+export function icon(g0, kind, cx, cy, s, color, r) {
+  const L = makeCanvas(s * 1.6, s * 1.6), g = L.getContext('2d');
+  g.save(); g.translate(s * 0.8, s * 0.8); g.fillStyle = color; g.strokeStyle = color; g.lineCap = 'round'; g.lineJoin = 'round';
   const u = s / 2;
   switch (kind) {
     case 'om': g.font = `${s * 0.8}px "Rozha One"`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('ॐ', 0, u * 0.05); break;
@@ -18,6 +21,7 @@ export function icon(g, kind, cx, cy, s, color, r) {
     default: star(g, 0, 0, u * 0.55);
   }
   g.restore();
+  g0.drawImage(L, cx - s * 0.8, cy - s * 0.8);
 }
 export function star(g, x, y, R, n = 5) {
   g.beginPath(); for (let i = 0; i < n * 2; i++) { const a = i / n * Math.PI - Math.PI / 2, rr = i % 2 ? R * 0.45 : R; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); g.fill();
