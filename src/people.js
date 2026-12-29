@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { rng, clamp } from './util.js';
 import { FOOT } from './street.js';
 import { pickOutfit } from './design/stalls.js';
+import { pickUmbrella } from './design/monsoon.js';
 
 const PARTS = {
   torso: new THREE.CapsuleGeometry(0.17, 0.42, 2, 8),
@@ -48,6 +49,7 @@ export class People {
     p.top = p.sari ? r.pick(SARI) : r.pick(SHIRT); p.pants = r.pick(PANTS); p.skin = r.pick(SKIN); p.sleeve = r() < 0.5 || p.sari;
     p.drapeC = p.top; p.kid = false;
     p.umb = r() < 0.8; p.umbC = r() < 0.82 ? '#141414' : r.pick(['#1d3a8a', '#7a1a1a', '#2a5a3a', '#5a3a6a']);
+    try { const u = pickUmbrella(r() * 1e9 | 0); p.umbC = u.canopy.startsWith('#') ? u.canopy : u.colors[0]; } catch (e) { /* keep the plain mix */ } // design stream's monsoon palette
     try { // 1980s crowd palette from the design stream: pale shirts, dark trousers, strong saris with borders
       const o = pickOutfit(r() * 1e9 | 0);
       p.woman = o.kind === 'sari' || o.kind === 'salwar'; p.sari = o.kind === 'sari'; p.salwar = o.kind === 'salwar';
