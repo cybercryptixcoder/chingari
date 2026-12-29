@@ -8,6 +8,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { buildAmbassador, buildWheel } from './ambassador.js';
 import { canvas, tex, rng } from './util.js';
 import { drawBusBoard } from './signs.js';
+import { drawTailgate } from './design/truck.js';
 
 export function flatten(group) {
   group.updateMatrixWorld(true);
@@ -134,11 +135,7 @@ export function prototypes() {
   // goods truck: rounded cab, wooden cargo box painted with folk art
   const truck = () => {
     const g = new THREE.Group(), [c, x] = canvas(512, 256);
-    x.fillStyle = '#d96a1c'; x.fillRect(0, 0, 512, 256);
-    const cols = ['#1d6b3a', '#c8231c', '#1d4fa0', '#f4d03f'];
-    for (let i = 0; i < 9; i++) { x.fillStyle = cols[i % 4]; x.beginPath(); x.arc(30 + i * 56, 40, 20, 0, 7); x.fill(); }
-    x.fillStyle = '#fff3c4'; x.font = '54px "Alfa Slab One", serif'; x.textAlign = 'center'; x.fillText('HORN OK', 256, 150);
-    x.font = '40px "Teko", sans-serif'; x.fillText('PLEASE', 256, 200); x.fillStyle = '#1a1a1a'; x.fillRect(0, 230, 512, 26);
+    try { drawTailgate(x, 0, 0, 512, 256, { seed: 9 }); } catch (e) { x.fillStyle = '#d96a1c'; x.fillRect(0, 0, 512, 256); }
     const art = mat({ map: tex(c), roughness: 0.8 }), cab = mat({ color: 0x2f6b9a, roughness: 0.45 }), wood = mat({ color: 0xc0501a, roughness: 0.85 }), black = mat({ color: 0x131313, roughness: 0.9 });
     const glass = mat({ color: 0x1d262c, roughness: 0.1, metalness: 0.2 });
     const cb = new THREE.Mesh(new RoundedBoxGeometry(2.2, 1.9, 1.8, 3, 0.25), cab); cb.position.set(0, 1.75, -2.6); g.add(cb);

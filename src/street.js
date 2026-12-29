@@ -6,8 +6,10 @@ import * as THREE from 'three';
 import { rng, hash, canvas, tex } from './util.js';
 import { GeoBuilder, hex, shade } from './geo.js';
 import { roadTexture, roadRoughness, footpathTexture, kerbTexture, plasterTexture, ROAD } from './textures.js';
-import { drawHoarding } from './signs.js';
 import { drawBoard } from './design/board.js';
+import { drawHoarding } from './design/hoarding.js';
+import { drawShutter } from './design/shutter.js';
+import { drawWallAd } from './design/wallad.js';
 
 const DISTRICT_NAMES = ['kalbadevi', 'girgaon', 'bhendi', 'fort', 'lamington'];
 
@@ -28,6 +30,7 @@ function materials() {
     detail: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }),
     metal: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.4 }),
     lamp: new THREE.MeshStandardMaterial({ color: 0x3a3020, emissive: 0xffa040, emissiveIntensity: 0 }),
+    tube: new THREE.MeshStandardMaterial({ color: 0xdfe8e4, emissive: 0xe8fff4, emissiveIntensity: 0 }),
     wire: new THREE.LineBasicMaterial({ color: 0x0f0e0d, transparent: true, opacity: 0.85 }),
     pool: new THREE.MeshBasicMaterial({ map: poolTexture(), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, color: 0xffa64a, fog: true }),
     railing: new THREE.MeshStandardMaterial({ map: railingTexture(), vertexColors: true, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.6, metalness: 0.2 }),
@@ -161,9 +164,9 @@ function shopsPx(g, ge, b, x0, wpx, r, gtop) {
     g.fillStyle = 'rgba(70,50,35,0.9)'; g.fillRect(ox + ow * 0.1, base - 38, ow * 0.8, 38); // counter
     const shutter = r(); let sh = 0;
     if (shutter < 0.25) sh = oh; else if (shutter < 0.5) sh = oh * (0.15 + r() * 0.3);
-    if (sh > 0) { // corrugated rolling shutter
-      for (let yy = oy; yy < oy + sh; yy += 4) { g.fillStyle = (yy / 4) % 2 ? '#6d6a64' : '#8a867e'; g.fillRect(ox, yy, ow, 4); }
-      for (let k = 0; k < 30; k++) { g.fillStyle = `rgba(120,60,30,${r() * 0.3})`; g.fillRect(ox + r() * ow, oy + r() * sh, 3 + r() * 10, 2 + r() * 8); }
+    if (sh > 0) { // rolling shutter with the shop's name painted across it (design stream)
+      try { drawShutter(g, ox, oy, ow, oh, { seed: r() * 1e9 | 0, open: 1 - sh / oh }); }
+      catch (e) { for (let yy = oy; yy < oy + sh; yy += 4) { g.fillStyle = (yy / 4) % 2 ? '#6d6a64' : '#8a867e'; g.fillRect(ox, yy, ow, 4); } }
     }
     if (sh < oh) { ge.fillStyle = r() < 0.6 ? 'rgba(220,240,255,0.95)' : 'rgba(255,210,140,0.95)'; ge.fillRect(ox, oy + sh, ow, oh - sh); }
     shops.push({ s0: (ox - x0) / PXM, s1: (ox + ow - x0) / PXM });
@@ -259,7 +262,7 @@ function spill(det, r, sx, zA, zB) {
 
 // --- chunk -------------------------------------------------------------
 export class Chunk {
-  constructor(k, seed) { this.k = k; this.seed = seed; this.group = new THREE.Group(); this.ready = false; this.lamps = []; this.spots = []; this.colliders = []; }
+  constructor(k, seed) { this.k = k; this.seed = seed; this.hoardings = []; this.mats = []; this.texList = []; this.group = new THREE.Group(); this.ready = false; this.lamps = []; this.spots = []; this.colliders = []; }
   get z0() { return -this.k * CHUNK; }             // near end
   zAt(s) { return this.z0 - s; }                    // s: metres along the chunk
   *build() {
@@ -387,12 +390,32 @@ export class Chunk {
           this.spots.push({ type: 'shop', x: sx * (BL - 0.8), z: this.zAt((sA + sB) / 2), side: sx });
           spill(det, br, sx, this.zAt(sA), this.zAt(sB));
         }
-        if (!b.hoarding && b.style !== 'chawl' && r() < 0.12) { b.hoarding = true; this.hoarding = { b, sx, zA, zB, H }; }
+        if (!this.hoardings.some((h) => h.sx === sx) && b.style !== 'chawl' && !b.gable && b.w > 8 && r() < 0.4) { b.hoarding = true; this.hoardings.push({ b, sx, zA, zB, H }); }
         this.colliders.push({ side: sx, zA, zB });
         if ((sx < 0 && b === plan[plan.length - 1]) || true) yield;
       }
+      // painted wall ads on blind side walls left exposed where a tall building meets a short one
+      const ads = [];
+      for (let i = 0; i + 1 < plan.length; i++) {
+        const A = plan[i], B = plan[i + 1]; if (Math.abs(A.s + A.w - B.s) > 0.01) continue;
+        const z = this.zAt(B.s);
+        if (B.H > A.H + 4) ads.push({ z, face: 1, y0: A.H + 0.6, y1: Math.min(B.H - 0.6, A.H + 7) });   // seen when driving ahead
+        else if (A.H > B.H + 4) ads.push({ z, face: -1, y0: B.H + 0.6, y1: Math.min(A.H - 0.6, B.H + 7) });
+      }
+      if (ads.length) {
+        const [ca, ga] = canvas(1024, 512), ag = new GeoBuilder();
+        ads.slice(0, 2).forEach((ad, i) => {
+          try { drawWallAd(ga, i * 512, 0, 512, 512, { seed: r() * 1e9 | 0, ghost: r() < 0.4 }); } catch (e) { ga.fillStyle = '#c8231c'; ga.fillRect(i * 512, 0, 512, 512); }
+          const hgt = ad.y1 - ad.y0, wd = Math.min(7, hgt), x0 = sx * (BL + 0.8), x1 = sx * (BL + 0.8 + wd), zz = ad.z + ad.face * 0.03, u0 = i / 2, u1 = (i + 1) / 2;
+          const pA = [x0, ad.y0, zz], pB = [x1, ad.y0, zz], pC = [x1, ad.y0 + wd, zz], pD = [x0, ad.y0 + wd, zz];
+          // wind the quad so it faces the open side
+          if ((ad.face > 0) === (sx > 0)) ag.quad(pA, pB, pC, pD, [u0, 0, u1, 1]); else ag.quad(pB, pA, pD, pC, [u1, 0, u0, 1]);
+        });
+        const at = tex(ca), am = new THREE.MeshStandardMaterial({ map: at, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2 });
+        this.mats.push(am); this.texList.push(at); this.add(new THREE.Mesh(ag.build(), am), false, true);
+      }
       // signs: atlas of 2 x 8 hand-painted boards (512 x 128 each), from the design stream
-      const [cs, gs] = canvas(1024, 1024), sg = new GeoBuilder();
+      const [cs, gs] = canvas(1024, 1024), sg = new GeoBuilder(), tubes = new GeoBuilder();
       signs.slice(0, 16).forEach((sgn, i) => {
         const col = i % 2, row = i / 2 | 0, X = col * 512, Y = row * 128;
         try { drawBoard(gs, X + 2, Y + 2, 508, 124, { seed: sgn.seed, district: this.district, wear: 0.25 + (sgn.seed % 100) / 160 }); }
@@ -401,6 +424,7 @@ export class Chunk {
         const xs = sgn.sx * (BL - 0.12), len = Math.abs(sgn.zA - sgn.zB), h = Math.min(1.25, len / 4);
         if (sgn.sx < 0) sg.quad([xs, sgn.y, sgn.zA], [xs, sgn.y, sgn.zB], [xs, sgn.y + h, sgn.zB], [xs, sgn.y + h, sgn.zA], [u0, v0, u1, v1]);
         else sg.quad([xs, sgn.y, sgn.zB], [xs, sgn.y, sgn.zA], [xs, sgn.y + h, sgn.zA], [xs, sgn.y + h, sgn.zB], [u0, v0, u1, v1]);
+        tubes.box(Math.min(xs - sgn.sx * 0.25, xs), sgn.y + h + 0.08, Math.min(sgn.zA, sgn.zB) + len * 0.2, Math.max(xs - sgn.sx * 0.25, xs), sgn.y + h + 0.13, Math.max(sgn.zA, sgn.zB) - len * 0.2);
         const xb = xs + sgn.sx * 0.015; det.box(Math.min(xb, sgn.sx * BL), sgn.y - 0.04, Math.min(sgn.zA, sgn.zB), Math.max(xb, sgn.sx * BL), sgn.y + h + 0.04, Math.max(sgn.zA, sgn.zB), hex('#3a3027'));
       });
       yield;
@@ -408,7 +432,7 @@ export class Chunk {
       ge.globalCompositeOperation = 'multiply'; ge.drawImage(c, 0, 0); ge.globalCompositeOperation = 'source-over';
       const ft = tex(c, { aniso: 16 }), et = tex(ce, { aniso: 4 });
       const fm = new THREE.MeshStandardMaterial({ map: ft, emissiveMap: et, emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.92 });
-      m.facades.push(fm); this.mats = (this.mats || []).concat(fm);
+      m.facades.push(fm); this.mats.push(fm);
       this.add(new THREE.Mesh(facade.build(), fm), true, true);
       this.add(new THREE.Mesh(plaster.build(), m.plaster), true, true);
       this.add(new THREE.Mesh(det.build(), m.detail), true, true);
@@ -417,22 +441,28 @@ export class Chunk {
       const sm = new THREE.MeshStandardMaterial({ map: tex(cs, { aniso: 8 }), roughness: 0.7, emissive: 0xffffff, emissiveMap: null, emissiveIntensity: 0 });
       sm.emissiveMap = sm.map; m.signs.push(sm); this.mats.push(sm);
       this.add(new THREE.Mesh(sg.build(), sm), true, true);
-      this.texList = (this.texList || []).concat([ft, et, sm.map]);
+      if (!tubes.empty) this.add(new THREE.Mesh(tubes.build(), m.tube), false, false);
+      this.texList.push(ft, et, sm.map);
       yield;
     }
-    // cinema hoarding on a rooftop
-    if (this.hoarding) {
-      const { sx, zA, zB, H } = this.hoarding, [ch, gh] = canvas(1024, 410);
-      drawHoarding(gh, 0, 0, 1024, 410, r() * 1e9 | 0);
-      const t = tex(ch), mat = new THREE.MeshStandardMaterial({ map: t, roughness: 0.8, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0 });
+    // cinema hoardings on rooftops (design stream generator, heads cut out above the frame)
+    for (const hd of this.hoardings) {
+      const { sx, zA, zB, H } = hd, [ch, gh] = canvas(1024, 410);
+      gh.clearRect(0, 0, 1024, 410);
+      try { drawHoarding(gh, 0, 0, 1024, 410, { seed: r() * 1e9 | 0 }); } catch (e) { gh.fillStyle = '#b3161b'; gh.fillRect(0, 0, 1024, 410); }
+      const t = tex(ch), mat = new THREE.MeshStandardMaterial({ map: t, roughness: 0.8, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0, alphaTest: 0.5, side: THREE.DoubleSide });
       this.mats.push(mat); m.signs.push(mat); this.texList.push(t);
-      const w = Math.min(11, Math.abs(zA - zB)), zc = (zA + zB) / 2, x = sx * (BL + 0.6), hb = new GeoBuilder();
-      if (sx < 0) hb.quad([x, H + 0.6, zc + w / 2], [x, H + 0.6, zc - w / 2], [x, H + 0.6 + w * 0.4, zc - w / 2], [x, H + 0.6 + w * 0.4, zc + w / 2]);
-      else hb.quad([x, H + 0.6, zc - w / 2], [x, H + 0.6, zc + w / 2], [x, H + 0.6 + w * 0.4, zc + w / 2], [x, H + 0.6 + w * 0.4, zc - w / 2]);
+      const w = Math.min(12, Math.abs(zA - zB) + 1), hh = w * 0.4, zc = (zA + zB) / 2, x = sx * (BL + 0.6), hb = new GeoBuilder(), y0 = H + 1.2;
+      if (sx < 0) hb.quad([x, y0, zc + w / 2], [x, y0, zc - w / 2], [x, y0 + hh, zc - w / 2], [x, y0 + hh, zc + w / 2]);
+      else hb.quad([x, y0, zc - w / 2], [x, y0, zc + w / 2], [x, y0 + hh, zc + w / 2], [x, y0 + hh, zc - w / 2]);
       this.add(new THREE.Mesh(hb.build(), mat), true, false);
       const fr = new GeoBuilder();
-      for (const dz of [-w / 2 + 0.6, 0, w / 2 - 0.6]) fr.rod([x + sx * 0.3, H, zc + dz], [x + sx * 0.3, H + 0.6 + w * 0.4, zc + dz], 0.06, hex('#2b2b2b'), 4);
+      for (const dz of [-w / 2 + 0.8, 0, w / 2 - 0.8]) { fr.rod([x + sx * 0.3, H, zc + dz], [x + sx * 0.3, y0 + hh * 0.8, zc + dz], 0.07, hex('#2b2b2b'), 4); fr.rod([x + sx * 1.8, H, zc + dz], [x + sx * 0.3, y0 + hh * 0.5, zc + dz], 0.05, hex('#2b2b2b'), 4); }
+      for (let i = 0; i < 3; i++) fr.box(Math.min(x, x + sx * 0.6), y0 - 0.3, zc - w / 2 + i * w / 3 + 0.3, Math.max(x, x + sx * 0.6), y0 - 0.22, zc - w / 2 + (i + 1) * w / 3 - 0.3, hex('#2b2b2b'));
       this.add(new THREE.Mesh(fr.build(), m.metal), true, false);
+      // flood lamps that light it at night
+      const lg = new GeoBuilder(); for (const dz of [-w / 3, 0, w / 3]) lg.box(Math.min(x - sx * 1.2, x - sx * 0.9), y0 - 0.5, zc + dz - 0.15, Math.max(x - sx * 1.2, x - sx * 0.9), y0 - 0.3, zc + dz + 0.15);
+      this.add(new THREE.Mesh(lg.build(), m.tube), false, false);
     }
     // lamp posts with curved arms, light pools, overhead wires
     const poles = new GeoBuilder(), lampG = new GeoBuilder(), pools = new GeoBuilder(), wires = [];
@@ -505,6 +535,6 @@ export class Street {
   setNight(n) { const m = materials();
     for (const f of m.facades) f.emissiveIntensity = n * 2.2;
     for (const s of m.signs) s.emissiveIntensity = n * 0.25;
-    m.lamp.emissiveIntensity = n * 6; m.pool.opacity = n * 0.55; }
+    m.lamp.emissiveIntensity = n * 6; m.tube.emissiveIntensity = n * 4; m.pool.opacity = n * 0.55; }
   colliders(z) { const out = []; for (const c of this.chunks.values()) if (c.ready && Math.abs(c.z0 - CHUNK / 2 - z) < CHUNK * 1.2) out.push(...c.colliders); return out; }
 }
