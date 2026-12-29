@@ -6,7 +6,10 @@ import * as THREE from 'three';
 import { rng, hash, canvas, tex } from './util.js';
 import { GeoBuilder, hex, shade } from './geo.js';
 import { roadTexture, roadRoughness, footpathTexture, kerbTexture, plasterTexture, ROAD } from './textures.js';
-import { drawShopSign, drawHoarding } from './signs.js';
+import { drawHoarding } from './signs.js';
+import { drawBoard } from './design/board.js';
+
+const DISTRICT_NAMES = ['kalbadevi', 'girgaon', 'bhendi', 'fort', 'lamington'];
 
 export const CHUNK = 48, PXM = 40, AW = 2048, AH = 1024;
 // No footpaths: asphalt to |x| ~ 6.2, packed-earth shoulder to the building line.
@@ -261,6 +264,8 @@ export class Chunk {
   zAt(s) { return this.z0 - s; }                    // s: metres along the chunk
   *build() {
     const m = materials(), r = rng(hash(this.seed, this.k));
+    // neighbourhoods change every few chunks: Gujarati trade, Marathi chawls, Bhendi Bazaar, Fort, Lamington Road
+    this.district = DISTRICT_NAMES[hash(this.seed, Math.floor(this.k / 4)) % DISTRICT_NAMES.length];
     const z0 = this.z0, z1 = z0 - CHUNK;
     // ground: one uneven surface from building line to building line
     const G = ROAD.ground, nx = 24, nz = 24, pos = [], uv = [], idx = [];
@@ -364,7 +369,7 @@ export class Chunk {
         // shop signs above each shopfront
         for (const sh of shops) {
           const sA = sx < 0 ? b.s + sh.s0 : b.s + b.w - sh.s1, sB = sx < 0 ? b.s + sh.s1 : b.s + b.w - sh.s0;
-          signs.push({ zA: this.zAt(sA), zB: this.zAt(sB), y: y0 + b.gh - 1.0, seed: br() * 1e9 | 0, sx });
+          signs.push({ zA: this.zAt(sA), zB: this.zAt(sB), y: y0 + b.gh - 1.3, seed: br() * 1e9 | 0, sx });
           // awning on some shops
           if (br() < 0.4) {
             const ay = y0 + b.gh - 1.25, col = hex(br.pick(['#b33a2a', '#2a5a9a', '#e0a020', '#2f7a4a', '#f2efe6']));
@@ -386,16 +391,17 @@ export class Chunk {
         this.colliders.push({ side: sx, zA, zB });
         if ((sx < 0 && b === plan[plan.length - 1]) || true) yield;
       }
-      // signs: atlas of 2 x 12 boards (512 x 85 each)
+      // signs: atlas of 2 x 8 hand-painted boards (512 x 128 each), from the design stream
       const [cs, gs] = canvas(1024, 1024), sg = new GeoBuilder();
-      signs.slice(0, 24).forEach((sgn, i) => {
-        const col = i % 2, row = i / 2 | 0, X = col * 512, Y = row * 85;
-        drawShopSign(gs, X + 2, Y + 2, 508, 81, sgn.seed);
-        const u0 = X / 1024, u1 = (X + 512) / 1024, v0 = 1 - (Y + 85) / 1024, v1 = 1 - Y / 1024;
-        const xs = sgn.sx * (BL - 0.12), h = 0.85;
+      signs.slice(0, 16).forEach((sgn, i) => {
+        const col = i % 2, row = i / 2 | 0, X = col * 512, Y = row * 128;
+        try { drawBoard(gs, X + 2, Y + 2, 508, 124, { seed: sgn.seed, district: this.district, wear: 0.25 + (sgn.seed % 100) / 160 }); }
+        catch (e) { gs.fillStyle = '#c8231c'; gs.fillRect(X + 2, Y + 2, 508, 124); }
+        const u0 = X / 1024, u1 = (X + 512) / 1024, v0 = 1 - (Y + 128) / 1024, v1 = 1 - Y / 1024;
+        const xs = sgn.sx * (BL - 0.12), len = Math.abs(sgn.zA - sgn.zB), h = Math.min(1.25, len / 4);
         if (sgn.sx < 0) sg.quad([xs, sgn.y, sgn.zA], [xs, sgn.y, sgn.zB], [xs, sgn.y + h, sgn.zB], [xs, sgn.y + h, sgn.zA], [u0, v0, u1, v1]);
         else sg.quad([xs, sgn.y, sgn.zB], [xs, sgn.y, sgn.zA], [xs, sgn.y + h, sgn.zA], [xs, sgn.y + h, sgn.zB], [u0, v0, u1, v1]);
-        det.box(Math.min(xs, sgn.sx * BL), sgn.y - 0.04, Math.min(sgn.zA, sgn.zB), Math.max(xs, sgn.sx * BL) - 0.01 * sgn.sx, sgn.y + h + 0.04, Math.max(sgn.zA, sgn.zB), hex('#3a3027'));
+        const xb = xs + sgn.sx * 0.015; det.box(Math.min(xb, sgn.sx * BL), sgn.y - 0.04, Math.min(sgn.zA, sgn.zB), Math.max(xb, sgn.sx * BL), sgn.y + h + 0.04, Math.max(sgn.zA, sgn.zB), hex('#3a3027'));
       });
       yield;
       // lit areas glow with the colours painted there (goods, curtains), not flat white
