@@ -90,6 +90,9 @@ hoardings, palettes and lettering. The street imports them from there.
 
 ## Current state and plan (Dec 29, 2026)
 
+The full record of the vision, his feedback and decisions is in
+[docs/VISION.md](docs/VISION.md).
+
 Working now: everything above, playable at the private claude.ai page.
 
 In progress:
