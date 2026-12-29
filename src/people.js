@@ -7,12 +7,12 @@ import { FOOT } from './street.js';
 import { pickOutfit } from './design/stalls.js';
 
 const PARTS = {
-  torso: new THREE.CapsuleGeometry(0.17, 0.42, 4, 10),
-  head: new THREE.SphereGeometry(0.11, 12, 10),
-  hair: new THREE.SphereGeometry(0.117, 12, 8, 0, Math.PI * 2, 0, 1.7),
-  leg: new THREE.CapsuleGeometry(0.075, 0.68, 4, 8).translate(0, -0.41, 0),
-  arm: new THREE.CapsuleGeometry(0.052, 0.5, 4, 6).translate(0, -0.3, 0),
-  skirt: new THREE.ConeGeometry(0.34, 0.95, 14, 1, true).translate(0, -0.47, 0),
+  torso: new THREE.CapsuleGeometry(0.17, 0.42, 2, 8),
+  head: new THREE.SphereGeometry(0.11, 9, 7),
+  hair: new THREE.SphereGeometry(0.117, 9, 5, 0, Math.PI * 2, 0, 1.7),
+  leg: new THREE.CapsuleGeometry(0.075, 0.68, 2, 6).translate(0, -0.41, 0),
+  arm: new THREE.CapsuleGeometry(0.052, 0.5, 2, 5).translate(0, -0.3, 0),
+  skirt: new THREE.ConeGeometry(0.34, 0.95, 10, 1, true).translate(0, -0.47, 0),
   drape: new THREE.BoxGeometry(0.06, 0.62, 0.3), // sari pallu over the shoulder
   umb: new THREE.ConeGeometry(0.52, 0.26, 10, 1, true).translate(0, 0.13, 0), // the black monsoon umbrella
   stick: new THREE.CylinderGeometry(0.012, 0.012, 0.62, 4).translate(0, -0.31, 0),

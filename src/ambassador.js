@@ -182,16 +182,17 @@ function lathe(points, segs = 28) {
   return new THREE.LatheGeometry(points.map(([x, y]) => new THREE.Vector2(x, y)), segs);
 }
 
-export function buildWheel(m) {
+export function buildWheel(m, lod = false) {
   const w = new THREE.Group();
   const R = WHEEL_R, Wd = 0.19;
   // tyre: lathe a rounded cross-section around the axle (local y), then lay it on its side
   const prof = [];
-  for (let i = 0; i <= 16; i++) {
-    const a = -Math.PI / 2 + Math.PI * i / 16;
+  const PS = lod ? 6 : 16;
+  for (let i = 0; i <= PS; i++) {
+    const a = -Math.PI / 2 + Math.PI * i / PS;
     prof.push([R - 0.085 + Math.cos(a) * 0.085, Math.sin(a) * Wd / 2]);
   }
-  const tyre = new THREE.Mesh(lathe([[0.21, -Wd / 2], ...prof, [0.21, Wd / 2]], 36), m.tyre);
+  const tyre = new THREE.Mesh(lathe([[0.21, -Wd / 2], ...prof, [0.21, Wd / 2]], lod ? 18 : 36), m.tyre);
   tyre.rotation.z = Math.PI / 2; w.add(tyre);
   // steel rim + domed chrome hubcap (the classic Ambassador "moon" cap)
   const rim = new THREE.Mesh(lathe([[0, 0.02], [0.12, 0.015], [0.16, 0.03], [0.2, 0.01], [0.215, -0.02], [0.215, -Wd * 0.45]], 32), m.steel || m.rubber);
@@ -226,8 +227,8 @@ export function buildAmbassador(opts = {}) {
   ];
   for (const [u0, u1, v0, v1] of wins) {
     const du = (u1 - u0) * 0.04, dv = (v1 - v0) * 0.06;
-    body.add(new THREE.Mesh(patch(cabinPoint, u0 - du, u1 + du, v0 - dv, v1 + dv, 0.004, 7), m.chrome));
-    body.add(new THREE.Mesh(patch(cabinPoint, u0, u1, v0, v1, 0.008, 7), m.glass));
+    body.add(new THREE.Mesh(patch(cabinPoint, u0 - du, u1 + du, v0 - dv, v1 + dv, 0.004, 7, opts.lod ? 7 : 18), m.chrome));
+    body.add(new THREE.Mesh(patch(cabinPoint, u0, u1, v0, v1, 0.008, 7, opts.lod ? 7 : 18), m.glass));
   }
   // interior: maroon bench seats, painted metal dash, big thin steering wheel
   for (const [z, h] of [[-0.14, 0.62], [0.78, 0.5]]) {
@@ -311,7 +312,7 @@ export function buildAmbassador(opts = {}) {
   const wheels = [];
   for (const az of [FRONT_AXLE, REAR_AXLE]) for (const sx of [-1, 1]) {
     const pivot = new THREE.Group(); pivot.position.set(sx * TRACK, WHEEL_R, az);
-    const wh = buildWheel(m); if (sx < 0) wh.rotation.y = Math.PI;
+    const wh = buildWheel(m, opts.lod); if (sx < 0) wh.rotation.y = Math.PI;
     pivot.add(wh); car.add(pivot);
     wheels.push({ pivot, wheel: wh, front: az === FRONT_AXLE, side: sx });
   }

@@ -116,7 +116,7 @@ export function prototypes() {
     const steel = new THREE.MeshStandardMaterial({ color: 0x9a9a96, metalness: 0.7, roughness: 0.4 });
     for (const x of [-0.5, 0.5]) { const r = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.035, 1.4), steel); r.position.set(x, 1.56, 0.2); g.add(r); }
     for (let i = 0; i < 5; i++) { const r = new THREE.Mesh(new THREE.BoxGeometry(1.03, 0.03, 0.03), steel); r.position.set(0, 1.56, -0.45 + i * 0.32); g.add(r); }
-    for (const az of [-1.2, 1.2]) for (const sx of [-1, 1]) { const w = buildWheel({ tyre: dark, chrome, steel }); w.scale.setScalar(0.9); w.position.set(sx * 0.68, 0.3, az); if (sx < 0) w.rotation.y = Math.PI; g.add(w); }
+    for (const az of [-1.2, 1.2]) for (const sx of [-1, 1]) { const w = buildWheel({ tyre: dark, chrome, steel }, true); w.scale.setScalar(0.9); w.position.set(sx * 0.68, 0.3, az); if (sx < 0) w.rotation.y = Math.PI; g.add(w); }
     return { obj: flatten(g), lights, len: 3.95, w: 1.55 };
   })();
   PROTOS.white = amb(0xeae6dc); PROTOS.grey = amb(0x8d8f8a); PROTOS.blue = amb(0x2b4a73); PROTOS.maroon = amb(0x6a1d22); PROTOS.cream = amb(0xd8c7a0);
@@ -131,7 +131,7 @@ export function prototypes() {
     }
     const f = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 3.9), front); f.position.set(0, 2.55, -5.11); f.rotation.y = Math.PI; g.add(f);
     const back = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 3.9), front); back.position.set(0, 2.55, 5.11); g.add(back);
-    for (const z of [-3.4, 3.2]) for (const sx of [-1, 1]) { const w = buildWheel({ tyre: black, chrome: black, steel: black }); w.scale.setScalar(1.5); w.position.set(sx * 1.0, 0.5, z); g.add(w); }
+    for (const z of [-3.4, 3.2]) for (const sx of [-1, 1]) { const w = buildWheel({ tyre: black, chrome: black, steel: black }, true); w.scale.setScalar(1.5); w.position.set(sx * 1.0, 0.5, z); g.add(w); }
     return { obj: flatten(g), len: 10.2, w: 2.45, bus: true };
   });
   // goods truck: rounded cab, wooden cargo box painted with folk art
@@ -145,7 +145,7 @@ export function prototypes() {
     const box = new THREE.Mesh(new THREE.BoxGeometry(2.3, 1.8, 4.4), wood); box.position.set(0, 2.0, 0.6); g.add(box);
     const rear = new THREE.Mesh(new THREE.PlaneGeometry(2.25, 1.75), art); rear.position.set(0, 2.0, 2.81); g.add(rear);
     const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.35, 6.6), black); chassis.position.set(0, 0.85, -0.3); g.add(chassis);
-    for (const z of [-2.6, 1.6]) for (const sx of [-1, 1]) { const w = buildWheel({ tyre: black, chrome: black, steel: black }); w.scale.setScalar(1.35); w.position.set(sx * 0.95, 0.45, z); g.add(w); }
+    for (const z of [-2.6, 1.6]) for (const sx of [-1, 1]) { const w = buildWheel({ tyre: black, chrome: black, steel: black }, true); w.scale.setScalar(1.35); w.position.set(sx * 0.95, 0.45, z); g.add(w); }
     return { obj: flatten(g), len: 6.6, w: 2.3 };
   };
   PROTOS.truck = truck();

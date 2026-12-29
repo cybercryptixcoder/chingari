@@ -113,7 +113,7 @@ function drawHudDial(kmh, gear) {
 const world = { obstacles: [] };
 const auto = q.get('auto') ? 1 : 0; // automated screenshot runs drive themselves
 let last = performance.now(), frames = 0, fpsT = 0;
-window.__stats = {};
+window.__stats = {}; window.__scene = scene; // for the test harness
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   const inp = input();
