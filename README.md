@@ -38,6 +38,11 @@ Shop boards are a mix of hand-painted boards, Irani café fascias and, more ofte
 in the Lamington Road and Fort districts, backlit perspex and neon signs that
 light up after dark. Each chunk keeps a second "night" sign atlas for that.
 
+Every fifth chunk is a junction: a cross street opens on both sides, walled by
+buildings whose side walls carry windows, closed by a building at its far end,
+with worn zebra crossings and a traffic policeman on a painted drum under a
+striped umbrella in the middle of the road.
+
 ## How it's built
 
 Plain ES modules, no build step. three.js 0.187 loads from jsDelivr via an
@@ -78,4 +83,4 @@ hoardings, palettes and lettering. The street imports them from there.
 - Integrate the design stream's sign, hoarding and palette generators
 - Night lighting polish, monsoon rain
 - Distinct vehicle shapes (Premier Padmini taxi, Bajaj autos, Matador vans)
-- Junctions, a traffic policeman's chowki, bus stops
+- Turning into the cross streets (they are visual for now), bus stops, a traffic signal phase for the policeman

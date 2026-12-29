@@ -14,6 +14,7 @@ import { drawHoarding } from './design/hoarding.js';
 import { drawShutter } from './design/shutter.js';
 import { drawWallAd } from './design/wallad.js';
 
+const JD = 34; // how deep a cross street runs before a building closes it
 const DISTRICT_NAMES = ['kalbadevi', 'girgaon', 'bhendi', 'fort', 'lamington'];
 
 export const CHUNK = 48, PXM = 40, AW = 2048, AH = 1024;
@@ -38,9 +39,30 @@ function materials() {
     pool: new THREE.MeshBasicMaterial({ map: poolTexture(), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, color: 0xffa64a, fog: true }),
     railing: new THREE.MeshStandardMaterial({ map: railingTexture(), vertexColors: true, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.6, metalness: 0.2 }),
     roof: new THREE.MeshStandardMaterial({ map: tileTexture(), vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }),
+    sidewall: new THREE.MeshStandardMaterial({ map: sideWallTexture(), vertexColors: true, roughness: 0.93 }),
+    zebra: new THREE.MeshStandardMaterial({ color: 0xe6e1d4, roughness: 0.9, transparent: true, opacity: 0.75, polygonOffset: true, polygonOffsetFactor: -3 }),
     facades: [], signs: [], boards: [],
   };
   return M;
+}
+// one 3 m x 3 m bay of a side or back wall: a window with its frame, a chajja shadow and the mould under
+// it. Repeats across walls seen down side streets, tinted by the wall colour in the vertex colours.
+function sideWallTexture() {
+  const [c, g] = canvas(256, 256); const r = rng(77);
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 400; i++) { g.fillStyle = `rgba(${r() < 0.5 ? '255,255,255' : '60,55,45'},${r() * 0.08})`; g.fillRect(r() * 256, r() * 256, 4 + r() * 14, 4 + r() * 14); }
+  const wx = 78, wy = 70, ww = 100, wh = 120;
+  const st = g.createLinearGradient(0, wy + wh, 0, 256); st.addColorStop(0, 'rgba(25,27,22,0.55)'); st.addColorStop(1, 'rgba(25,27,22,0)');
+  g.fillStyle = st; g.fillRect(wx - 6, wy + wh, ww + 12, 256 - wy - wh);
+  for (let i = 0; i < 6; i++) { const x = wx + r() * ww, l = 30 + r() * 90; const gr = g.createLinearGradient(0, wy + wh, 0, wy + wh + l); gr.addColorStop(0, 'rgba(20,22,18,0.6)'); gr.addColorStop(1, 'rgba(20,22,18,0)'); g.fillStyle = gr; g.fillRect(x, wy + wh, 3 + r() * 8, l); }
+  g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(wx - 16, wy - 22, ww + 32, 16);
+  g.fillStyle = '#d8d0c0'; g.fillRect(wx - 16, wy - 26, ww + 32, 8);
+  g.fillStyle = '#e8e0d0'; g.fillRect(wx - 8, wy - 8, ww + 16, wh + 16);
+  g.fillStyle = '#1a1814'; g.fillRect(wx, wy, ww, wh);
+  g.fillStyle = '#2f5a6a'; g.fillRect(wx, wy, ww * 0.3, wh); g.fillRect(wx + ww * 0.7, wy, ww * 0.3, wh); // open shutters
+  g.fillStyle = 'rgba(0,0,0,0.35)'; for (let y = wy; y < wy + wh; y += 8) { g.fillRect(wx, y, ww * 0.3, 2); g.fillRect(wx + ww * 0.7, y, ww * 0.3, 2); }
+  g.strokeStyle = '#3a3a3a'; g.lineWidth = 3; for (let x = wx + ww * 0.3 + 8; x < wx + ww * 0.7; x += 10) { g.beginPath(); g.moveTo(x, wy); g.lineTo(x, wy + wh); g.stroke(); }
+  const t = tex(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
 }
 function poolTexture() {
   const [c, g] = canvas(128, 128); const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
@@ -80,11 +102,13 @@ const STYLES = {
 const RAIL = ['#2d6b3a', '#1f4f80', '#e8e4d8', '#7a2a22', '#2a7a7a', '#222222', '#c08a20'];
 const BUILDING_NAMES = ['Shanti Niwas', 'Kismet Mansion', 'Sea View', 'Laxmi Bhuvan', 'Gulistan', 'Dariya Mahal', 'Jehangir Building', 'Navjivan Chawl', 'Hari Om Apts', 'Prabhat Court'];
 
-function planSide(r, side) {
+function planSide(r, side, J) {
   const out = []; let s = 0;
   while (s < CHUNK - 0.5) {
-    if (r() < 0.1 && s > 3 && s < CHUNK - 8) { s += 2.2 + r() * 1.6; continue; } // narrow galli
+    if (J && s >= J.s - 0.01 && s < J.s + J.w) { s = J.s + J.w; continue; } // the cross street
+    if (r() < 0.1 && s > 3 && s < CHUNK - 8 && !(J && s > J.s - 8 && s < J.s + J.w + 3)) { s += 2.2 + r() * 1.6; continue; } // narrow galli
     let w = 7 + r() * 10; if (s + w > CHUNK) w = CHUNK - s; if (w < 3) { out[out.length - 1] && (out[out.length - 1].w += w); break; }
+    if (J && s < J.s && s + w > J.s) { w = J.s - s; if (w < 3) { if (out.length) out[out.length - 1].w += w; else w = 3; if (out.length) { s = J.s + J.w; continue; } } }
     const style = r.pick(['colonial', 'colonial', 'deco', 'chawl', 'chawl', 'modern']);
     const S = STYLES[style];
     const floors = style === 'chawl' ? r.int(2, 4) : r.int(2, 5);
@@ -94,6 +118,7 @@ function planSide(r, side) {
       name: style === 'deco' || r() < 0.2 ? r.pick(BUILDING_NAMES) : null, hoarding: false });
     s += w;
   }
+  if (J) for (const b of out) { b.jNext = Math.abs(b.s + b.w - J.s) < 0.05; b.jPrev = Math.abs(b.s - J.s - J.w) < 0.05; }
   return out;
 }
 
@@ -304,11 +329,15 @@ export class Chunk {
     yield;
 
     // buildings: one facade atlas for both sides (left in top half? no: each side its own canvas)
+    // every fifth chunk a cross street opens on both sides (visual only for now: you can't turn into it)
+    this.junction = this.k % 5 === 3 ? { s: 17 + (hash(this.seed, this.k * 7) % 600) / 100, w: 11 } : null;
+    if (this.junction) this.buildJunction(m, r);
     const sides = [-1, 1];
     for (const sx of sides) {
       const [c, g] = canvas(AW, AH), [ce, ge] = canvas(AW, AH);
       g.fillStyle = '#6f675c'; g.fillRect(0, 0, AW, AH); ge.fillStyle = '#000'; ge.fillRect(0, 0, AW, AH);
-      const plan = planSide(r, sx);
+      const plan = planSide(r, sx, this.junction);
+      const sideW = new GeoBuilder();
       const facade = new GeoBuilder(), plaster = new GeoBuilder(), det = new GeoBuilder(), rails = new GeoBuilder();
       const signs = [], carts = [];
       for (const b of plan) {
@@ -320,11 +349,13 @@ export class Chunk {
         const u0 = x0 / AW, u1 = (x0 + b.w * PXM) / AW, v1 = b.H * PXM / AH;
         if (sx < 0) facade.quad([-BL, y0, zA], [-BL, y0, zB], [-BL, H, zB], [-BL, H, zA], [u0, 0, u1, v1]);
         else facade.quad([BL, y0, zB], [BL, y0, zA], [BL, H, zA], [BL, H, zB], [u0, 0, u1, v1]);
-        const wc = hex(b.wall), D = 14;
+        const wc = hex(b.wall), D = b.jNext || b.jPrev ? JD : 14;
         const xo = sx * (BL + D);
-        // roof + side walls (plaster, tinted to the wall colour)
+        // roof + side walls (plaster, tinted to the wall colour); the wall that faces a cross street gets windows
         const xa = Math.min(sx * BL, xo), xb = Math.max(sx * BL, xo);
-        plaster.box(xa, y0, zB, xb, H, zA, shade(wc, 0.85), sx < 0 ? 'px ny' : 'nx ny', 0.25);
+        plaster.box(xa, y0, zB, xb, H, zA, shade(wc, 0.85), (sx < 0 ? 'px ny' : 'nx ny') + (b.jNext ? ' nz' : '') + (b.jPrev ? ' pz' : ''), 0.25);
+        if (b.jNext) sideW.quad([xb, y0, zB], [xa, y0, zB], [xa, H, zB], [xb, H, zB], [0, 0, (xb - xa) / 3, H / 3], shade(wc, 0.9));
+        if (b.jPrev) sideW.quad([xa, y0, zA], [xb, y0, zA], [xb, H, zA], [xa, H, zA], [0, 0, (xb - xa) / 3, H / 3], shade(wc, 0.9));
         // cornice and parapet lip
         const out = (d) => sx * (BL - d);
         det.box(Math.min(out(0.35), sx * BL), H - 0.95, zB - 0.1, Math.max(out(0.35), sx * BL), H - 0.75, zA + 0.1, shade(wc, 0.95));
@@ -482,6 +513,7 @@ export class Chunk {
       m.facades.push(fm); this.mats.push(fm);
       this.add(new THREE.Mesh(facade.build(), fm), true, true);
       this.add(new THREE.Mesh(plaster.build(), m.plaster), true, true);
+      if (!sideW.empty) this.add(new THREE.Mesh(sideW.build(), m.sidewall), true, true);
       this.add(new THREE.Mesh(det.build(), m.detail), true, true);
       if (!rails.empty) this.add(new THREE.Mesh(rails.build(), m.railing), true, false);
       if (this.roofG) { this.add(new THREE.Mesh(this.roofG.build(), m.roof), true, true); this.roofG = null; }
@@ -551,6 +583,43 @@ export class Chunk {
     // spots on the footpath for pedestrians/hawkers to use
     
     this.ready = true;
+  }
+  buildJunction(m, r) {
+    const J = this.junction, zA = this.zAt(J.s), zB = this.zAt(J.s + J.w), zc = (zA + zB) / 2, g = new GeoBuilder(), walls = new GeoBuilder(), zeb = new GeoBuilder();
+    // the side street's surface, continuing the road texture
+    const rg = new GeoBuilder();
+    for (const sx of [-1, 1]) {
+      const xi = sx * BL, xo = sx * (BL + JD);
+      if (sx < 0) rg.quad([xo, 0.01, zA], [xi, 0.01, zA], [xi, 0.01, zB], [xo, 0.01, zB], [0, 0, 1, JD / ROAD.tileLen]);
+      else rg.quad([xi, 0.01, zA], [xo, 0.01, zA], [xo, 0.01, zB], [xi, 0.01, zB], [0, 0, 1, JD / ROAD.tileLen]);
+      // a building closes the view at the end of the side street
+      const xe = sx * (BL + JD - 0.5), H = 11 + r() * 6, wc = hex(r.pick(WASH));
+      if (sx < 0) walls.quad([xe, 0, zA], [xe, 0, zB], [xe, H, zB], [xe, H, zA], [0, 0, J.w / 3, H / 3], wc);
+      else walls.quad([xe, 0, zB], [xe, 0, zA], [xe, H, zA], [xe, H, zB], [0, 0, J.w / 3, H / 3], wc);
+    }
+    this.add(new THREE.Mesh(rg.build(), m.road), false, true);
+    this.add(new THREE.Mesh(walls.build(), m.sidewall), true, true);
+    // zebra crossings either side of the junction, worn
+    for (const zz of [zA + 2.2, zB - 2.2]) for (let x = -ROAD.half + 0.4; x < ROAD.half - 0.4; x += 1.0) {
+      if (r() < 0.12) continue;
+      zeb.quad([x, 0.04, zz + 1.4], [x + 0.5, 0.04, zz + 1.4], [x + 0.5, 0.04, zz - 1.4], [x, 0.04, zz - 1.4]);
+    }
+    this.add(new THREE.Mesh(zeb.build(), m.zebra), false, true);
+    // traffic policeman on his painted drum, under a striped umbrella
+    g.cyl(0, 0, zc, 0.38, 0.55, 0.5, hex('#e8e4d8'), 14); g.cyl(0, 0.38, zc, 0.42, 0.52, 0.52, hex('#16120f'), 14);
+    g.cyl(0, 0.42, zc, 3.1, 0.03, 0.03, hex('#3a3a3a'), 6);
+    for (let i = 0; i < 8; i++) { const a0 = i / 8 * Math.PI * 2, a1 = (i + 1) / 8 * Math.PI * 2, c = hex(i % 2 ? '#f2ede0' : '#c8231c');
+      g.quad([0, 3.15, zc], [Math.cos(a1) * 1.3, 2.75, zc + Math.sin(a1) * 1.3], [Math.cos(a0) * 1.3, 2.75, zc + Math.sin(a0) * 1.3], [0, 3.15, zc], [0, 0, 1, 1], c);
+      g.quad([0, 3.15, zc], [Math.cos(a0) * 1.3, 2.75, zc + Math.sin(a0) * 1.3], [Math.cos(a1) * 1.3, 2.75, zc + Math.sin(a1) * 1.3], [0, 3.15, zc], [0, 0, 1, 1], c); }
+    const ky = 0.42, khaki = hex('#a8925e');
+    for (const dx of [-0.1, 0.1]) g.box(dx - 0.07, ky, zc - 0.07, dx + 0.07, ky + 0.82, zc + 0.07, hex('#8a7648'));
+    g.box(-0.2, ky + 0.8, zc - 0.12, 0.2, ky + 1.42, zc + 0.12, khaki); g.box(-0.22, ky + 0.78, zc - 0.13, 0.22, ky + 0.86, zc + 0.13, hex('#3a2a1a'));
+    g.box(-0.1, ky + 1.44, zc - 0.1, 0.1, ky + 1.66, zc + 0.1, hex('#6b4430'));
+    g.cyl(0, ky + 1.64, zc, ky + 1.76, 0.13, 0.12, hex('#1d3a8a'), 10); g.box(-0.13, ky + 1.62, zc - 0.17, 0.13, ky + 1.65, zc - 0.05, hex('#f0c020'));
+    g.rod([-0.22, ky + 1.38, zc], [-0.75, ky + 1.62, zc], 0.05, khaki, 5); // one arm out, waving the traffic on
+    g.rod([0.22, ky + 1.38, zc], [0.28, ky + 0.95, zc], 0.05, khaki, 5);
+    this.add(new THREE.Mesh(g.build(), m.detail), true, true);
+    this.colliders.push({ pole: true, x: 0, z: zc, r: 0.62 });
   }
   add(mesh, cast, receive) { mesh.castShadow = cast; mesh.receiveShadow = receive; mesh.matrixAutoUpdate = false; mesh.updateMatrix(); this.group.add(mesh); }
   dispose() {
