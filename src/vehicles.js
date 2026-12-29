@@ -62,14 +62,59 @@ const PROTOS = {};
 export function prototypes() {
   if (PROTOS.ready) return PROTOS;
   const amb = (color, extra = {}) => { const c = buildAmbassador({ color, lod: true, seed: color, ...extra }); return { obj: flatten(c), lights: c.userData.lights, len: 4.4, w: 1.7 }; };
-  PROTOS.taxi = (() => { // kaali-peeli with a roof luggage rack
-    const c = buildAmbassador({ color: 0x111111, roof: 0xf0c418, taxi: true, lod: true, seed: 3 });
-    const rack = new THREE.Group(), steel = new THREE.MeshStandardMaterial({ color: 0x9a9a96, metalness: 0.7, roughness: 0.4 });
-    for (const x of [-0.5, 0.5]) { const r = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 1.3), steel); r.position.set(x, 1.72, 0.35); rack.add(r); }
-    for (let i = 0; i < 5; i++) { const r = new THREE.Mesh(new THREE.BoxGeometry(1.04, 0.03, 0.03), steel); r.position.set(0, 1.72, -0.3 + i * 0.32); rack.add(r); }
-    for (const x of [-0.5, 0.5]) for (const z of [-0.3, 1.0]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.12, 0.03), steel); l.position.set(x, 1.65, z); rack.add(l); }
-    c.add(rack);
-    return { obj: flatten(c), lights: c.userData.lights, len: 4.4, w: 1.7 };
+  // Premier Padmini-style kaali-peeli taxi: smaller and boxier than the Ambassador,
+  // flat sides, a short upright cabin, a wide grille with round lamps, roof rack.
+  PROTOS.taxi = (() => {
+    const g = new THREE.Group();
+    const black = new THREE.MeshPhysicalMaterial({ color: 0x0f0f0f, roughness: 0.35, clearcoat: 0.6 });
+    const yellow = new THREE.MeshPhysicalMaterial({ color: 0xf2c51a, roughness: 0.4, clearcoat: 0.4 });
+    const chrome = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 1, roughness: 0.15 });
+    const glass = new THREE.MeshStandardMaterial({ color: 0x1a2226, roughness: 0.08, metalness: 0.3 });
+    const dark = new THREE.MeshStandardMaterial({ color: 0x0a0a0a, roughness: 0.9 });
+    const lens = new THREE.MeshPhysicalMaterial({ color: 0xfff8e8, roughness: 0.05, emissive: 0xffe7b0, emissiveIntensity: 0 });
+    const tail = new THREE.MeshPhysicalMaterial({ color: 0x8a0a06, roughness: 0.2, emissive: 0xff1500, emissiveIntensity: 0 });
+    const body = new THREE.Mesh(new RoundedBoxGeometry(1.52, 0.66, 3.95, 4, 0.16), black); body.position.y = 0.64; g.add(body);
+    // tapered glasshouse: a rounded box whose top is pulled in (tumblehome) and raked front and back
+    const taper = (geo, h, rakeF, rakeR, tumble) => {
+      const p = geo.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        const y = p.getY(i), k = (y + h / 2) / h; // 0 bottom .. 1 top
+        p.setX(i, p.getX(i) * (1 - tumble * k));
+        const z = p.getZ(i); p.setZ(i, z < 0 ? z + rakeF * k : z - rakeR * k);
+      }
+      geo.computeVertexNormals(); return geo;
+    };
+    const gh = taper(new RoundedBoxGeometry(1.4, 0.5, 2.05, 4, 0.12), 0.5, 0.38, 0.3, 0.12);
+    const glassHouse = new THREE.Mesh(gh, glass); glassHouse.position.set(0, 1.21, 0.12); g.add(glassHouse);
+    const roofG = taper(new RoundedBoxGeometry(1.24, 0.08, 1.42, 4, 0.04), 0.08, 0.02, 0.02, 0.02);
+    const roof = new THREE.Mesh(roofG, yellow); roof.position.set(0, 1.47, 0.16); g.add(roof);
+    // pillars in roof yellow: A (raked), B, C (raked)
+    for (const sx of [-1, 1]) {
+      const pa = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.56, 0.08), yellow); pa.position.set(sx * 0.655, 1.21, -0.71); pa.rotation.x = 0.65; pa.rotation.z = sx * 0.12; g.add(pa);
+      const pb = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.5, 0.1), yellow); pb.position.set(sx * 0.665, 1.21, 0.12); pb.rotation.z = sx * 0.12; g.add(pb);
+      const pc = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.55, 0.22), yellow); pc.position.set(sx * 0.65, 1.21, 0.99); pc.rotation.x = -0.54; pc.rotation.z = sx * 0.12; g.add(pc);
+    }
+    const sill = new THREE.Mesh(new RoundedBoxGeometry(1.44, 0.05, 2.1, 2, 0.02), chrome); sill.position.set(0, 0.97, 0.12); g.add(sill);
+    // nose: wide grille, two round headlamps, chrome bumpers
+    const gr = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.16, 0.02), dark); gr.position.set(0, 0.66, -1.985); g.add(gr);
+    for (let i = 0; i < 4; i++) { const bar = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.012, 0.02), chrome); bar.position.set(0, 0.6 + i * 0.04, -1.99); g.add(bar); }
+    const lights = { head: [], tail: [] };
+    for (const sx of [-1, 1]) {
+      const l = new THREE.Mesh(new THREE.CircleGeometry(0.085, 20), lens); l.position.set(sx * 0.58, 0.67, -1.99); l.rotation.y = Math.PI; g.add(l); lights.head.push(l);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.012, 6, 20), chrome); ring.position.set(sx * 0.58, 0.67, -1.992); g.add(ring);
+      const t = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.1, 0.02), tail); t.position.set(sx * 0.56, 0.68, 1.985); g.add(t); lights.tail.push(t);
+    }
+    for (const z of [-2.0, 2.0]) { const b = new THREE.Mesh(new RoundedBoxGeometry(1.56, 0.1, 0.08, 2, 0.03), chrome); b.position.set(0, 0.42, z); g.add(b); }
+    // meter flag on the left front wing, roof rack
+    const flagM = new THREE.MeshStandardMaterial({ color: 0xc8231c, roughness: 0.6 });
+    const pole = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.25, 0.03), dark); pole.position.set(-0.66, 1.02, -1.25); g.add(pole);
+    const meter = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.18, 0.1), dark); meter.position.set(-0.66, 1.2, -1.25); g.add(meter);
+    const flag = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.16, 0.12), flagM); flag.position.set(-0.66, 1.37, -1.25); g.add(flag);
+    const steel = new THREE.MeshStandardMaterial({ color: 0x9a9a96, metalness: 0.7, roughness: 0.4 });
+    for (const x of [-0.5, 0.5]) { const r = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.035, 1.4), steel); r.position.set(x, 1.56, 0.2); g.add(r); }
+    for (let i = 0; i < 5; i++) { const r = new THREE.Mesh(new THREE.BoxGeometry(1.03, 0.03, 0.03), steel); r.position.set(0, 1.56, -0.45 + i * 0.32); g.add(r); }
+    for (const az of [-1.2, 1.2]) for (const sx of [-1, 1]) { const w = buildWheel({ tyre: dark, chrome, steel }); w.scale.setScalar(0.9); w.position.set(sx * 0.68, 0.3, az); if (sx < 0) w.rotation.y = Math.PI; g.add(w); }
+    return { obj: flatten(g), lights, len: 3.95, w: 1.55 };
   })();
   PROTOS.white = amb(0xeae6dc); PROTOS.grey = amb(0x8d8f8a); PROTOS.blue = amb(0x2b4a73); PROTOS.maroon = amb(0x6a1d22); PROTOS.cream = amb(0xd8c7a0);
   // double-decker bus
