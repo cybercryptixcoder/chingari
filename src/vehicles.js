@@ -10,6 +10,7 @@ import { canvas, tex, rng } from './util.js';
 import { drawBusBoard } from './signs.js';
 import { drawTailgate } from './design/truck.js';
 import { drawBusSide, drawRouteBoard } from './design/bus.js';
+import { drawTaxiRearGlass } from './design/taxi.js';
 
 export function flatten(group) {
   group.updateMatrixWorld(true);
@@ -97,6 +98,12 @@ export function prototypes() {
       const pb = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.5, 0.1), yellow); pb.position.set(sx * 0.665, 1.21, 0.12); pb.rotation.z = sx * 0.12; g.add(pb);
       const pc = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.55, 0.22), yellow); pc.position.set(sx * 0.65, 1.21, 0.99); pc.rotation.x = -0.54; pc.rotation.z = sx * 0.12; g.add(pc);
     }
+    // the driver's own painted words and stickers on the rear glass (design stream)
+    try {
+      const [rc, rg] = canvas(512, 256); rg.clearRect(0, 0, 512, 256); drawTaxiRearGlass(rg, 0, 0, 512, 256, { seed: 21 });
+      const rt = tex(rc), rm = new THREE.MeshStandardMaterial({ map: rt, transparent: true, alphaTest: 0.25, roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -2 });
+      const rp = new THREE.Mesh(new THREE.PlaneGeometry(1.05, 0.46), rm); rp.position.set(0, 1.2, 1.0); rp.rotation.x = -0.54; g.add(rp);
+    } catch (e) { /* plain glass */ }
     const sill = new THREE.Mesh(new RoundedBoxGeometry(1.44, 0.05, 2.1, 2, 0.02), chrome); sill.position.set(0, 0.97, 0.12); g.add(sill);
     // nose: wide grille, two round headlamps, chrome bumpers
     const gr = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.16, 0.02), dark); gr.position.set(0, 0.66, -1.985); g.add(gr);
