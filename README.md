@@ -88,6 +88,28 @@ A separate design stream owns `docs/design/` and `src/design/`: research on
 Bombay's hand-painted signage tradition and the generators for boards,
 hoardings, palettes and lettering. The street imports them from there.
 
+## Current state and plan (Dec 29, 2026)
+
+Working now: everything above, playable at the private claude.ai page.
+
+In progress:
+- **Bloom and colour grade** (`src/post.js`): half-resolution bloom on the HDR
+  frame, ACES, then a time-of-day and weather-aware grade (warm faded film by
+  day, teal shadows under sodium at night, flatter in rain). Off by default
+  while it's being debugged (it renders black in the test browser); try it with
+  `?post=1` or the G key.
+
+Next, the big one: **a real map of Bombay.** Replace the endless street with
+real road geometry and real building footprints with heights from
+OpenStreetMap (building height / levels; Overture Maps buildings to fill gaps),
+preprocessed into compact tiles in the repo and streamed in around the car.
+Buildings are extruded at their real size and dressed with the procedural
+facades, balconies, signs and grime. Districts take their look from the design
+stream's palettes; landmarks (VT, Flora Fountain, Marine Drive, Crawford
+Market, cinemas) get procedural treatments; a minimap and period street names.
+Map data © OpenStreetMap contributors (ODbL) and Overture Maps Foundation, to be
+credited in game and here.
+
 ## Roadmap
 
 - Integrate the design stream's sign, hoarding and palette generators

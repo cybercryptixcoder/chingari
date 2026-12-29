@@ -7,6 +7,7 @@ import { FONTS as SIGN_FONTS } from './signs.js';
 import { FONTS as DESIGN_FONTS } from './design/paint.js';
 import { drawTitleCard, drawSpeedo } from './design/ui.js';
 import { Rain } from './rain.js';
+import { Post } from './post.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { wetRoad } from './street.js';
 const FONTS = [...new Set([...SIGN_FONTS, ...Object.values(DESIGN_FONTS).flat()])];
@@ -41,6 +42,7 @@ const rain = new Rain(scene); // N toggles the monsoon; ?rain=1 starts in it
 if (q.get('rain')) { rain.target = 1; rain.amount = 1; }
 if (q.get('cam')) chase.mode = +q.get('cam') % 3; // ?cam=1 driver's seat, 2 bonnet
 const carVel = new THREE.Vector3();
+const post = new Post(renderer, scene, cam); post.enabled = q.get('post') === '1'; // bloom + grade: work in progress, opt in with ?post=1 or G
 // wet-road reflection: a mirror camera under a plane just above the tarmac, rendered at half size only while wet
 const mirror = new Reflector(new THREE.PlaneGeometry(10, 10), { textureWidth: Math.round(innerWidth / 2), textureHeight: Math.round(innerHeight / 2), clipBias: 0.003, multisample: 0 });
 mirror.rotation.x = -Math.PI / 2; mirror.position.y = 0.045; mirror.updateMatrixWorld(true);
@@ -84,6 +86,7 @@ function onKey(code) {
   if (code === 'KeyP') sky.auto = !sky.auto;
   if (code === 'KeyM') audio.setMuted(!audio.muted);
   if (code === 'KeyN') rain.toggle();
+  if (code === 'KeyG') post.enabled = !post.enabled;
 }
 function input() {
   const L = keys.has('ArrowLeft') || keys.has('KeyA'), R = keys.has('ArrowRight') || keys.has('KeyD');
@@ -146,7 +149,7 @@ function frame(now) {
     rain.mesh.visible = true; wetU.tRefl.value = mirror.getRenderTarget().texture; wetU.wet.value = rain.amount;
     wetU.reflMatrix.value.copy(mirror.material.uniforms.textureMatrix.value).multiply(mirrorInv.copy(mirror.matrixWorld).invert());
   }
-  renderer.render(scene, cam);
+  post.update(dt, sky.nightLevel, rain.amount); post.render(scene, cam);
   hud.speed.textContent = Math.round(drive.speedKmh); hud.gear.textContent = drive.v < -0.2 ? 'R' : drive.gear;
   drawHudDial(Math.abs(drive.speedKmh), hud.gear.textContent);
   const hh = Math.floor(sky.hour), mm = Math.floor((sky.hour - hh) * 60);
