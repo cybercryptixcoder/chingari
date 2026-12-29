@@ -24,7 +24,7 @@ export function drawPosterLayer(g, x, y, w, h, opts = {}) {
     const f = r.pick(FILMS);
     g.fillStyle = ink; g.fillRect(-pw / 2, -ph / 2, pw, ph * 0.12);
     letter(g, r.pick(['FILM', 'NOW SHOWING', 'GRAND OPENING', 'MAHA SALE', 'QAWWALI NIGHT', 'CIRCUS']), { x: 0, y: -ph / 2 + ph * 0.06, size: ph * 0.08, maxW: pw * 0.9, font: 'Teko', fill: paper, depth: 0 }, r);
-    letter(g, f.deva, { x: 0, y: -ph * 0.18, size: ph * 0.13, maxW: pw * 0.9, font: 'Kumar One', fill: ink, depth: 0 }, r);
+    letter(g, f.deva, { x: 0, y: -ph * 0.18, size: ph * 0.13, maxW: pw * 0.9, font: 'Modak', fill: ink, depth: 0 }, r);
     letter(g, f.en.toUpperCase(), { x: 0, y: ph * 0.02, size: ph * 0.1, maxW: pw * 0.92, font: 'Alfa Slab One', fill: ink, depth: 0 }, r);
     // half-tone-ish block "photo"
     g.fillStyle = ink; g.globalAlpha = 0.75; g.beginPath(); g.ellipse(0, ph * 0.28, pw * 0.22, ph * 0.15, 0, 0, 7); g.fill(); g.globalAlpha = 1;

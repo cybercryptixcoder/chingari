@@ -34,7 +34,7 @@ export function drawWallAd(g, x, y, w, h, opts = {}) {
   g.fillStyle = ground; mark(g, p.mark, cx, cy, cr * 0.8, r);
   const tx = x + h * 0.72 + (w - h * 0.85) / 2, tw = w - h * 0.95;
   letter(g, p.en, { x: tx, y: y + h * 0.3, size: h * 0.26, maxW: tw * 0.95, font: r.pick(['Alfa Slab One', 'Bungee', 'Ranchers', 'Abril Fatface']), fill: hi, bevel: r.chance(0.5), shade: '#16120F', depth: 0.1, key: ink, keyW: 0.04, shine: true }, r);
-  letter(g, p.deva, { x: tx, y: y + h * 0.56, size: h * 0.16, maxW: tw * 0.85, font: r.pick(['Yatra One', 'Kumar One', 'Rozha One']), fill: ink, depth: 0.06, shade: '#16120F' }, r);
+  letter(g, p.deva, { x: tx, y: y + h * 0.56, size: h * 0.16, maxW: tw * 0.85, font: r.pick(['Yatra One', 'Modak', 'Rozha One']), fill: ink, depth: 0.06, shade: '#16120F' }, r);
   g.fillStyle = hi; g.fillRect(tx - tw * 0.4, y + h * 0.7, tw * 0.8, h * 0.13);
   letter(g, `${p.sub.toUpperCase()}  ·  ${p.line}`, { x: tx, y: y + h * 0.765, size: h * 0.085, maxW: tw * 0.75, font: 'Teko', fill: ground, depth: 0 }, r);
   weather(g, x, y, w, h, r, opts.wear ?? r.range(0.3, 0.9), { under: E.ivory });

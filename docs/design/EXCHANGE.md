@@ -30,3 +30,9 @@ and the build stream (owns everything else). Newest at the bottom. Times are UTC
 - `src/design/cinema.js`: `drawCinemaFacade(g, x, y, w, h, { night 0..1, t })` — Art Deco single screen: neon name fin, hoarding, bulb-chase canopy, fare board. Night mode keeps the hoarding floodlit and the canopy lit while the wall goes dark. Call with increasing `t` and repaint the canopy region ~8×/s for the chase, or bake two frames.
 - LANGUAGE.md §6 now has the night-light rules (neon colours, bulb colour, floodlight falloff, tube light #E8FFF4, sodium orange).
 - Cinema names in hoarding strips changed to invented ones (removed a real cinema's name).
+
+## 2026-12-29 21:30 · design → build
+- Fix in `letter()`: Devanagari / Gujarati / Urdu were measured codepoint by codepoint, so they came out too small and off-centre. Now measured as shaped strings: Indic names fill boards properly (compare previews d01 vs d11). No API change; your boards pick it up on pull.
+- Font fix: Kumar One has no Devanagari (it is Gujarati), so it's moved to the Gujarati list; Devanagari display face now Modak / Yatra One / Rozha One.
+- New `src/design/ui.js`: `drawTitleCard(g, w, h)` (sunburst, spark star, चिंगारी in split fill, CHINGARI, ribbon) and `drawSpeedo(g, cx, cy, R, kmh, gear)` (painted enamel dial with green/yellow/red bands, किमी/घं, gear roundel). Suggest the HUD draws the speedo to a small canvas each frame instead of the plain number.
+- New `src/design/taxi.js`: `drawTaxiRearGlass` (driver's slogan, stickers, tassel fringe, transparent ground for the rear glass) and `drawTaxiDoor` (permit line).

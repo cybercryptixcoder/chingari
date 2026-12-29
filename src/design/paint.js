@@ -15,8 +15,8 @@ export function makeCanvas(w, h) { return factory(Math.max(1, Math.ceil(w)), Mat
 // Font stacks per script. The game loads these from Google Fonts; previews
 // register the same TTFs. Each list goes boldest-display first.
 export const FONTS = {
-  deva: ['Yatra One', 'Rozha One', 'Kumar One', 'Modak', 'Khand'],
-  gu:   ['Mukta Vaani', 'Baloo 2'],
+  deva: ['Yatra One', 'Rozha One', 'Modak', 'Khand', 'Eczar'],
+  gu:   ['Mukta Vaani', 'Baloo 2', 'Kumar One'],
   ur:   ['Noto Nastaliq Urdu'],
   en:   ['Alfa Slab One', 'Rye', 'Sancreek', 'Abril Fatface', 'Bungee', 'Teko', 'Ranchers', 'Shrikhand'],
   hand: ['Kalam'],
@@ -39,12 +39,12 @@ export function letter(g, text, o, r) {
   m.font = font(size);
   const track = (o.tracking || 0) * size;
   const chars = [...text];
-  const measure = () => chars.reduce((s, c) => s + m.measureText(c).width, 0) + track * (chars.length - 1);
+  // Complex scripts (Devanagari, Gujarati, Urdu) must be shaped and measured
+  // as a whole string, so only Latin text is set letter by letter.
+  const latin = /^[\x00-\x7F·]*$/.test(text);
+  const measure = () => latin ? chars.reduce((s, c) => s + m.measureText(c).width, 0) + track * (chars.length - 1) : m.measureText(text).width;
   let w = measure();
   if (o.maxW && w > o.maxW) { size *= o.maxW / w; m.font = font(size); w = measure(); }
-  // Complex scripts (Devanagari, Gujarati, Urdu) must be shaped as a whole
-  // string, so only Latin text gets per-letter wobble.
-  const latin = /^[\x00-\x7F·]*$/.test(text);
   const depth = (o.depth ?? 0.08) * size, keyW = (o.keyW ?? 0.07) * size;
   const pad = Math.ceil(depth + keyW + size * 0.6);
   const cw = w + pad * 2, ch = size * 1.9 + pad * 2;

@@ -67,7 +67,7 @@ export function drawHoarding(g, x, y, w, h, opts = {}) {
   // title block
   const ty = top + bh * 0.74;
   letter(g, film.en.toUpperCase(), { x: x + w * 0.55, y: ty, size: bh * 0.2, maxW: w * 0.62, font: r.pick(['Alfa Slab One', 'Ranchers', 'Shrikhand', 'Sancreek']), fill, shade: '#16120F', depth: 0.16, key: fill[0] === E.white ? E.signalRed : E.white, keyW: 0.06, shine: true, wobble: 0.3 }, r);
-  letter(g, film.deva, { x: x + w * 0.42, y: ty - bh * 0.18, size: bh * 0.13, maxW: w * 0.3, font: 'Kumar One', fill: E.chromeYellow, shade: E.signalRed, depth: 0.12, key: '#16120F', keyW: 0.08 }, r);
+  letter(g, film.deva, { x: x + w * 0.42, y: ty - bh * 0.18, size: bh * 0.13, maxW: w * 0.3, font: 'Modak', fill: E.chromeYellow, shade: E.signalRed, depth: 0.12, key: '#16120F', keyW: 0.08 }, r);
   letter(g, film.ur, { x: x + w * 0.74, y: ty - bh * 0.2, size: bh * 0.11, maxW: w * 0.22, font: 'Noto Nastaliq Urdu', fill: E.white, shade: '#16120F', depth: 0.08, key: E.signalRed, keyW: 0.06 }, r);
   // tagline + stars, credit strip, cinema strip
   letter(g, film.tag, { x: x + w * 0.55, y: ty + bh * 0.11, size: bh * 0.05, maxW: w * 0.5, font: 'Kalam', fill: E.lemon, depth: 0.06, shade: '#16120F' }, r);
