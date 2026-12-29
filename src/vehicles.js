@@ -62,7 +62,15 @@ const PROTOS = {};
 export function prototypes() {
   if (PROTOS.ready) return PROTOS;
   const amb = (color, extra = {}) => { const c = buildAmbassador({ color, lod: true, seed: color, ...extra }); return { obj: flatten(c), lights: c.userData.lights, len: 4.4, w: 1.7 }; };
-  PROTOS.taxi = amb(0x111111, { roof: 0xf0c418, taxi: true });
+  PROTOS.taxi = (() => { // kaali-peeli with a roof luggage rack
+    const c = buildAmbassador({ color: 0x111111, roof: 0xf0c418, taxi: true, lod: true, seed: 3 });
+    const rack = new THREE.Group(), steel = new THREE.MeshStandardMaterial({ color: 0x9a9a96, metalness: 0.7, roughness: 0.4 });
+    for (const x of [-0.5, 0.5]) { const r = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 1.3), steel); r.position.set(x, 1.72, 0.35); rack.add(r); }
+    for (let i = 0; i < 5; i++) { const r = new THREE.Mesh(new THREE.BoxGeometry(1.04, 0.03, 0.03), steel); r.position.set(0, 1.72, -0.3 + i * 0.32); rack.add(r); }
+    for (const x of [-0.5, 0.5]) for (const z of [-0.3, 1.0]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.12, 0.03), steel); l.position.set(x, 1.65, z); rack.add(l); }
+    c.add(rack);
+    return { obj: flatten(c), lights: c.userData.lights, len: 4.4, w: 1.7 };
+  })();
   PROTOS.white = amb(0xeae6dc); PROTOS.grey = amb(0x8d8f8a); PROTOS.blue = amb(0x2b4a73); PROTOS.maroon = amb(0x6a1d22); PROTOS.cream = amb(0xd8c7a0);
   // double-decker bus
   const routes = [['123', 'COLABA'], ['66', 'DADAR'], ['84', 'WORLI'], ['1', 'MUSEUM'], ['138', 'BACKBAY']];

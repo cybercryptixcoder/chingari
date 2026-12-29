@@ -7,6 +7,7 @@ import { FONTS } from './signs.js';
 import { Drive, ChaseCam } from './drive.js';
 import { Traffic } from './traffic.js';
 import { People } from './people.js';
+import { Audio } from './audio.js';
 
 const q = new URLSearchParams(location.search);
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -26,6 +27,9 @@ const drive = new Drive(car), chase = new ChaseCam(cam);
 street.update(car.position.z, 0, true);
 const traffic = new Traffic(scene);
 const people = new People(scene);
+const audio = new Audio();
+for (const ev of ['keydown', 'pointerdown']) addEventListener(ev, () => { audio.start(); document.getElementById('start').classList.add('gone'); });
+if (q.get('auto')) document.getElementById('start').classList.add('gone');
 
 // input: keyboard + touch buttons
 const keys = new Set();
@@ -42,6 +46,7 @@ function onKey(code) {
   if (code === 'KeyT') { sky.setHour(sky.hour + 2); }
   if (code === 'KeyR') { drive.heading = 0; drive.v = 0; car.position.x = -1.6; }
   if (code === 'KeyP') sky.auto = !sky.auto;
+  if (code === 'KeyM') audio.setMuted(!audio.muted);
 }
 function input() {
   const L = keys.has('ArrowLeft') || keys.has('KeyA'), R = keys.has('ArrowRight') || keys.has('KeyD');
@@ -64,6 +69,8 @@ function frame(now) {
   if (auto) { inp.throttle = 0.6; if (!drive.v) drive.v = 11; }
   world.obstacles = street.colliders(car.position.z).filter((c) => c.pole).concat(traffic.obstacles());
   traffic.update(dt, drive); traffic.setNight(sky.nightLevel); people.update(dt, drive, traffic);
+  audio.update(dt, drive, inp);
+  for (const h of traffic.honks.splice(0)) audio.honk(h.kind, h.x - car.position.x, h.z - car.position.z);
   drive.update(dt, inp, world);
   sky.update(dt, car.position);
   street.setNight(sky.nightLevel);
