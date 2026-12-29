@@ -9,7 +9,8 @@ import { roadTexture, roadRoughness, footpathTexture, kerbTexture, plasterTextur
 import { drawShopSign, drawHoarding } from './signs.js';
 
 export const CHUNK = 48, PXM = 40, AW = 2048, AH = 1024;
-export const FOOT = { inner: 7.0, outer: 10.6, h: 0.18 };
+// No footpaths: asphalt to |x| ~ 6.2, packed-earth shoulder to the building line.
+export const FOOT = { inner: ROAD.half + 0.2, outer: ROAD.ground, h: 0 };
 const BL = FOOT.outer; // building line
 
 let M; // shared materials
@@ -208,6 +209,34 @@ function paintBuilding(g, ge, b, x0, r) {
   return shops;
 }
 
+// Goods, stalls and clutter that spill from a shop onto the road edge.
+function spill(det, r, sx, zA, zB) {
+  const zc = (zA + zB) / 2, X = (d) => sx * (BL - d);
+  const k = r();
+  if (k < 0.3) { // fruit / vegetable cart: wooden bed piled with colour
+    const x = X(1.6 + r() * 1.2), z = zc + (r() - 0.5) * 2;
+    det.box(Math.min(x - 0.6, x + 0.6), 0.75, z - 1.0, Math.max(x - 0.6, x + 0.6), 0.85, z + 1.0, hex('#6e4a2c'));
+    for (const dz of [-0.8, 0.8]) det.cyl(x - 0.62, 0.38, z + dz, 0.42, 0.38, 0.38, hex('#4a3420'), 8);
+    const fruit = r.pick(['#e8a020', '#c8301c', '#5a8a2a', '#f0d040', '#e06a1a']);
+    for (let i = 0; i < 26; i++) { const fx = x + (r() - 0.5) * 1.0, fz = z + (r() - 0.5) * 1.8, fy = 0.85 + r() * 0.25; det.box(fx - 0.07, fy, fz - 0.07, fx + 0.07, fy + 0.12, fz + 0.07, hex(r() < 0.8 ? fruit : '#3a6a2a')); }
+  } else if (k < 0.55) { // sacks of grain and stacked crates
+    for (let i = 0; i < 5; i++) { const x = X(0.6 + r() * 1.4), z = zc + (r() - 0.5) * (Math.abs(zA - zB) - 1); det.box(x - 0.3, 0, z - 0.25, x + 0.3, 0.55 + r() * 0.2, z + 0.25, hex(r.pick(['#c8b07a', '#b89a62', '#d8c8a0']))); }
+    const x = X(1.2), z = zc + 1; for (let h = 0; h < 3; h++) det.box(x - 0.35, h * 0.32, z - 0.3, x + 0.35, h * 0.32 + 0.3, z + 0.3, hex(h % 2 ? '#8a6a3a' : '#7a5a30'));
+  } else if (k < 0.7) { // bench and a parked bicycle
+    const x = X(1.0); det.box(x - 0.2, 0.42, zc - 0.9, x + 0.2, 0.48, zc + 0.9, hex('#5a3a22'));
+    for (const dz of [-0.8, 0.8]) det.box(x - 0.15, 0, zc + dz - 0.04, x + 0.15, 0.42, zc + dz + 0.04, hex('#4a3020'));
+    const bx = X(2.2); for (const dz of [-0.5, 0.5]) det.cyl(bx, 0, zc + 1.5 + dz, 0.68, 0.02, 0.02, hex('#151515'), 4);
+    det.rod([bx, 0.7, zc + 1.0], [bx, 0.7, zc + 2.0], 0.025, hex('#151515'), 4);
+  } else if (k < 0.82) { // paan / cigarette kiosk: a little wooden box on stilts
+    const x = X(1.3), z = zc; det.box(x - 0.6, 0.7, z - 0.7, x + 0.6, 1.7, z + 0.7, hex('#2f5a3a'));
+    det.box(x - 0.65, 1.7, z - 0.75, x + 0.65, 1.8, z + 0.75, hex('#c8231c'));
+    for (const dx of [-0.5, 0.5]) for (const dz of [-0.6, 0.6]) det.box(x + dx - 0.04, 0, z + dz - 0.04, x + dx + 0.04, 0.7, z + dz + 0.04, hex('#3a2a1a'));
+  }
+  if (r() < 0.5) for (let i = 0; i < 3; i++) { // steel and brass pots, tins, buckets on display
+    const x = X(0.4 + r() * 0.5), z = zA + (zB - zA) * r(); det.cyl(x, 0, z, 0.25 + r() * 0.2, 0.14, 0.17, hex(r.pick(['#a8a8a8', '#b8902a', '#3a6aa0', '#c8301c'])), 8);
+  }
+}
+
 // --- chunk -------------------------------------------------------------
 export class Chunk {
   constructor(k, seed) { this.k = k; this.seed = seed; this.group = new THREE.Group(); this.ready = false; this.lamps = []; this.spots = []; this.colliders = []; }
@@ -216,27 +245,17 @@ export class Chunk {
   *build() {
     const m = materials(), r = rng(hash(this.seed, this.k));
     const z0 = this.z0, z1 = z0 - CHUNK;
-    // road
-    const gr = new GeoBuilder();
-    gr.quad([-ROAD.half, 0, z0], [ROAD.half, 0, z0], [ROAD.half, 0, z1], [-ROAD.half, 0, z1], [0, -z0 / ROAD.tileLen, 1, -z1 / ROAD.tileLen]);
-    this.add(new THREE.Mesh(gr.build(), m.road), false, true);
-    // footpaths + kerbs + median
-    const gf = new GeoBuilder(), gk = new GeoBuilder();
-    for (const sx of [-1, 1]) {
-      const xi = sx * FOOT.inner, xo = sx * (BL + 0.2), y = FOOT.h;
-      const a = sx < 0 ? [xo, y, z0] : [xi, y, z0], b = sx < 0 ? [xi, y, z0] : [xo, y, z0];
-      const c = sx < 0 ? [xi, y, z1] : [xo, y, z1], d = sx < 0 ? [xo, y, z1] : [xi, y, z1];
-      gf.quad(a, b, c, d, [a[0] / 4, -z0 / 4, b[0] / 4, -z1 / 4]);
-      // kerb face toward the road
-      if (sx < 0) gk.quad([xi, 0, z0], [xi, 0, z1], [xi, y, z1], [xi, y, z0], [-z0 / 4, 0, -z1 / 4, 1]);
-      else gk.quad([xi, 0, z1], [xi, 0, z0], [xi, y, z0], [xi, y, z1], [-z1 / 4, 0, -z0 / 4, 1]);
+    // ground: one uneven surface from building line to building line
+    const G = ROAD.ground, nx = 24, nz = 24, pos = [], uv = [], idx = [];
+    for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
+      const x = -G + 2 * G * i / nx, z = z0 - CHUNK * j / nz;
+      const edge = Math.abs(x) > ROAD.half ? 0.03 + Math.sin(z * 0.7 + x) * 0.02 : 0; // shoulders sit a touch high and lumpy
+      const y = Math.sin(x * 1.3 + z * 0.21) * 0.012 + Math.sin(z * 0.9 + x * 0.4) * 0.01 + edge;
+      pos.push(x, y, z); uv.push(i / nx, -z / ROAD.tileLen);
     }
-    const mh = 0.22, mw = ROAD.median / 2;
-    gk.quad([mw, 0, z1], [mw, 0, z0], [mw, mh, z0], [mw, mh, z1], [-z1 / 4, 0, -z0 / 4, 1]);
-    gk.quad([-mw, 0, z0], [-mw, 0, z1], [-mw, mh, z1], [-mw, mh, z0], [-z0 / 4, 0, -z1 / 4, 1]);
-    gk.quad([-mw, mh, z0], [mw, mh, z0], [mw, mh, z1], [-mw, mh, z1], [0, -z0 / 4, 0.05, -z1 / 4]);
-    this.add(new THREE.Mesh(gf.build(), m.foot), false, true);
-    this.add(new THREE.Mesh(gk.build(), m.kerb), false, true);
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + nx + 1; idx.push(a, a + 1, b, a + 1, b + 1, b); }
+    const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); rg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); rg.setIndex(idx); rg.computeVertexNormals();
+    this.add(new THREE.Mesh(rg, m.road), false, true);
     yield;
 
     // buildings: one facade atlas for both sides (left in top half? no: each side its own canvas)
@@ -252,7 +271,7 @@ export class Chunk {
         const x0 = sx < 0 ? b.s * PXM : (CHUNK - b.s - b.w) * PXM;
         const br = rng(b.seed);
         const shops = paintBuilding(g, ge, b, x0, br);
-        const zA = this.zAt(b.s), zB = this.zAt(b.s + b.w), y0 = FOOT.h, H = b.H + y0;
+        const zA = this.zAt(b.s), zB = this.zAt(b.s + b.w), y0 = 0, H = b.H + y0;
         const u0 = x0 / AW, u1 = (x0 + b.w * PXM) / AW, v1 = b.H * PXM / AH;
         if (sx < 0) facade.quad([-BL, y0, zA], [-BL, y0, zB], [-BL, H, zB], [-BL, H, zA], [u0, 0, u1, v1]);
         else facade.quad([BL, y0, zB], [BL, y0, zA], [BL, H, zA], [BL, H, zB], [u0, 0, u1, v1]);
@@ -307,15 +326,19 @@ export class Chunk {
           // awning on some shops
           if (br() < 0.4) {
             const ay = y0 + b.gh - 1.25, col = hex(br.pick(['#b33a2a', '#2a5a9a', '#e0a020', '#2f7a4a', '#f2efe6']));
-            const za = this.zAt(sA), zb = this.zAt(sB), xin = sx * BL, xout = sx * (BL - 1.3);
+            const za = this.zAt(sA), zb = this.zAt(sB), xin = sx * BL, xout = sx * (BL - 2.3);
             const stripes = Math.max(2, Math.round((sB - sA) / 0.5));
             for (let q = 0; q < stripes; q++) {
               const qa = za + (zb - za) * q / stripes, qb = za + (zb - za) * (q + 1) / stripes, cc = q % 2 ? col : hex('#efe8d8');
-              if (sx < 0) det.quad([xout, ay - 0.45, qa], [xout, ay - 0.45, qb], [xin, ay, qb], [xin, ay, qa], [0, 0, 1, 1], cc);
-              else det.quad([xout, ay - 0.45, qb], [xout, ay - 0.45, qa], [xin, ay, qa], [xin, ay, qb], [0, 0, 1, 1], cc);
+              if (sx < 0) det.quad([xout, ay - 0.6, qa], [xout, ay - 0.6, qb], [xin, ay, qb], [xin, ay, qa], [0, 0, 1, 1], cc);
+              else det.quad([xout, ay - 0.6, qb], [xout, ay - 0.6, qa], [xin, ay, qa], [xin, ay, qb], [0, 0, 1, 1], cc);
+            }
+            for (const zz of [za, zb]) det.rod([xout, 0, zz], [xout, ay - 0.6, zz], 0.025, hex('#3a3027'), 4); // bamboo poles
+            {
             }
           }
           this.spots.push({ type: 'shop', x: sx * (BL - 0.8), z: this.zAt((sA + sB) / 2), side: sx });
+          spill(det, br, sx, this.zAt(sA), this.zAt(sB));
         }
         if (!b.hoarding && b.style !== 'chawl' && r() < 0.12) { b.hoarding = true; this.hoarding = { b, sx, zA, zB, H }; }
         this.colliders.push({ side: sx, zA, zB });
@@ -364,8 +387,8 @@ export class Chunk {
     const poles = new GeoBuilder(), lampG = new GeoBuilder(), pools = new GeoBuilder(), wires = [];
     const tops = { '-1': [], '1': [] };
     for (const sx of [-1, 1]) for (let s = (sx < 0 ? 6 : 18); s < CHUNK; s += 24) {
-      const x = sx * (FOOT.inner + 0.45), z = this.zAt(s), h = 8.2;
-      poles.cyl(x, FOOT.h, z, h, 0.11, 0.07, hex('#4d4a44'), 8);
+      const x = sx * (FOOT.inner + 1.0), z = this.zAt(s), h = 8.2;
+      poles.cyl(x, 0, z, h, 0.11, 0.07, hex('#4d4a44'), 8);
       const ax = x - sx * 2.2;
       poles.rod([x, h - 0.2, z], [x - sx * 0.8, h + 0.35, z], 0.05, hex('#4d4a44'), 5);
       poles.rod([x - sx * 0.8, h + 0.35, z], [ax, h + 0.2, z], 0.045, hex('#4d4a44'), 5);
@@ -398,7 +421,7 @@ export class Chunk {
     const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(wires, 3));
     this.group.add(new THREE.LineSegments(wg, m.wire));
     // spots on the footpath for pedestrians/hawkers to use
-    for (let i = 0; i < 10; i++) { const sx = r() < 0.5 ? -1 : 1; this.spots.push({ type: 'walk', x: sx * (FOOT.inner + 0.8 + r() * 2.5), z: this.zAt(r() * CHUNK), side: sx }); }
+    
     this.ready = true;
   }
   add(mesh, cast, receive) { mesh.castShadow = cast; mesh.receiveShadow = receive; mesh.matrixAutoUpdate = false; mesh.updateMatrix(); this.group.add(mesh); }

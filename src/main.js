@@ -21,7 +21,7 @@ addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); ca
 const sky = new Sky(renderer, scene); sky.setHour(q.get('hour') ? +q.get('hour') : 17.2);
 await Promise.race([Promise.all(FONTS.map((f) => document.fonts.load(`40px "${f}"`))), new Promise((r) => setTimeout(r, 3000))]);
 const street = new Street(scene);
-const car = buildAmbassador({ color: 0xefe9da }); car.position.set(-2.0, 0, -6); scene.add(car);
+const car = buildAmbassador({ color: 0xefe9da }); car.position.set(-1.6, 0, -6); scene.add(car);
 const drive = new Drive(car), chase = new ChaseCam(cam);
 street.update(car.position.z, 0, true);
 const traffic = new Traffic(scene);
@@ -40,7 +40,7 @@ for (const el of document.querySelectorAll('[data-touch]')) {
 function onKey(code) {
   if (code === 'KeyC') chase.mode = (chase.mode + 1) % 3;
   if (code === 'KeyT') { sky.setHour(sky.hour + 2); }
-  if (code === 'KeyR') { drive.heading = 0; drive.v = 0; car.position.x = -2; }
+  if (code === 'KeyR') { drive.heading = 0; drive.v = 0; car.position.x = -1.6; }
   if (code === 'KeyP') sky.auto = !sky.auto;
 }
 function input() {

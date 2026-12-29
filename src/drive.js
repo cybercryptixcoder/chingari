@@ -68,15 +68,10 @@ export class Drive {
     // footpath: allowed but you climb the kerb
     const onFoot = Math.abs(p.x) > FOOT.inner - 0.2;
     const ty = onFoot ? FOOT.h : 0; this.vy = lerp(this.vy, ty, 1 - Math.exp(-dt * 14)); p.y = this.vy;
-    if (onFoot && Math.abs(this.v) > 6) this.v *= Math.exp(-dt * 1.5);
+    if (onFoot && Math.abs(this.v) > 12) this.v *= Math.exp(-dt * 0.4);
     // building line
     const lim = FOOT.outer - half - 0.1;
     if (Math.abs(p.x) > lim) { p.x = Math.sign(p.x) * lim; this.v *= 0.6; this.hit = 1; }
-    // median: low, but too tall to drive over
-    if (Math.abs(p.x) < 0.16 + half && Math.abs(p.x) > 0.16 + half - 0.5) {
-      const side = Math.sign(this.lastX ?? p.x) || 1;
-      if (Math.sign(p.x) !== side || Math.abs(p.x) < 0.16 + half) { p.x = side * (0.16 + half); this.lat = 0; this.v *= 0.9; this.hit = Math.max(this.hit, 0.5); }
-    }
     this.lastX = p.x;
     // poles and vehicles: circles along the car's length
     const fx = -Math.sin(this.heading), fz = -Math.cos(this.heading);

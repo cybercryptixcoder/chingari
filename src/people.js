@@ -44,7 +44,7 @@ export class People {
     p.woman = r() < 0.42; p.sari = p.woman && r() < 0.8;
     p.top = p.sari ? r.pick(SARI) : r.pick(SHIRT); p.pants = r.pick(PANTS); p.skin = r.pick(SKIN); p.sleeve = r() < 0.5 || p.sari;
     p.side = r() < 0.5 ? -1 : 1;
-    p.x = p.side * (FOOT.inner + 0.6 + r() * 2.9);
+    p.x = p.side * (FOOT.inner - 0.3 + r() * 2.9);
     p.z = first ? pz + 40 - r() * 380 : pz - 200 - r() * 160;
     p.dir = r() < 0.5 ? -1 : 1; p.speed = 0.9 + r() * 0.7; p.phase = r() * 10;
     p.mode = r() < 0.18 ? 'stand' : 'walk'; p.h = 0.92 + r() * 0.14; p.cross = 0; p.crossT = 5 + r() * 40; p.scare = 0;

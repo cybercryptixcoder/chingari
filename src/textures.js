@@ -3,64 +3,68 @@
 import * as THREE from 'three';
 import { canvas, tex, rng } from './util.js';
 
-const PX = 48; // pixels per metre for the road tile
-export const ROAD = { half: 7.0, median: 0.32, tileLen: 24 };
+const PX = 40; // pixels per metre for the road tile
+// The ground between the building lines: a broken asphalt strip in the
+// middle, ragged edges, and packed dirt shoulders where the shops spill out.
+export const ROAD = { half: 6.2, ground: 9.4, tileLen: 24 };
 
-// Road tile covers the full width (x from -7 to 7) and 24 m of length.
+// noise helpers for ragged edges
+function n1(r) { const pts = Array.from({ length: 40 }, () => r()); return (t) => { const x = (t % 1 + 1) % 1 * 40, i = Math.floor(x), f = x - i, a = pts[i % 40], b = pts[(i + 1) % 40]; return a + (b - a) * f * f * (3 - 2 * f); }; }
+
 export function roadTexture(seed = 1) {
-  const r = rng(seed), W = 14 * PX, H = ROAD.tileLen * PX;
+  const r = rng(seed), G = ROAD.ground, W = Math.round(2 * G * PX), H = ROAD.tileLen * PX;
   const [c, g] = canvas(W, H);
-  g.fillStyle = '#3d3a36'; g.fillRect(0, 0, W, H);
-  // aggregate: thousands of tiny light/dark stones
+  const X = (x) => (x + G) * PX;
+  // packed earth everywhere first: dusty ochre with stones and litter
+  g.fillStyle = '#7d6a52'; g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 70000; i++) { const v = r(); g.fillStyle = `rgba(${90 + v * 70 | 0},${74 + v * 55 | 0},${52 + v * 40 | 0},${0.3 + r() * 0.5})`; g.fillRect(r() * W, r() * H, 1 + r() * 3, 1 + r() * 3); }
+  for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(${40 + r() * 30},${34 + r() * 25},${26 + r() * 20},${r() * 0.35})`; g.beginPath(); g.ellipse(r() * W, r() * H, 6 + r() * 40, 4 + r() * 25, r() * 3, 0, 7); g.fill(); }
+  // asphalt with ragged, crumbling edges (edge wanders per row)
+  const eL = n1(r), eR = n1(r), e2 = n1(r);
+  for (let y = 0; y < H; y += 2) {
+    const t = y / H, l = X(-ROAD.half - 0.4 + eL(t) * 1.1 + (e2(t * 3) - 0.5) * 0.4), rr = X(ROAD.half + 0.4 - eR(t) * 1.1 - (e2(t * 3 + 0.5) - 0.5) * 0.4);
+    g.fillStyle = '#3a3733'; g.fillRect(l, y, rr - l, 2);
+    // crumbled bits beyond the edge
+    for (let k = 0; k < 2; k++) { g.fillStyle = 'rgba(50,46,42,0.7)'; g.fillRect(l - r() * 18, y, 2 + r() * 6, 2); g.fillRect(rr + r() * 18 - 4, y, 2 + r() * 6, 2); }
+  }
+  // asphalt aggregate
   for (let i = 0; i < 90000; i++) {
-    const v = 40 + r() * 50 | 0; g.fillStyle = `rgba(${v + 8},${v + 4},${v},${0.25 + r() * 0.5})`;
-    g.fillRect(r() * W, r() * H, 1 + r() * 2, 1 + r() * 2);
+    const x = X(-ROAD.half + 0.6) + r() * (X(ROAD.half - 0.6) - X(-ROAD.half + 0.6));
+    const v = 38 + r() * 55 | 0; g.fillStyle = `rgba(${v + 8},${v + 4},${v},${0.25 + r() * 0.5})`; g.fillRect(x, r() * H, 1 + r() * 2, 1 + r() * 2);
   }
-  // tar patches and repairs (rectangles of darker, smoother asphalt)
-  for (let i = 0; i < 14; i++) {
-    g.fillStyle = `rgba(${22 + r() * 12},${21 + r() * 10},${20 + r() * 8},${0.5 + r() * 0.4})`;
-    const w = (1 + r() * 4) * PX, h = (1 + r() * 6) * PX; g.fillRect(r() * W, r() * H, w, h);
+  // patchwork repairs: darker, newer tar in rough rectangles
+  for (let i = 0; i < 22; i++) {
+    g.fillStyle = `rgba(${24 + r() * 14},${22 + r() * 12},${20 + r() * 10},${0.55 + r() * 0.4})`;
+    const w = (0.8 + r() * 3.5) * PX, h = (0.8 + r() * 5) * PX, x = X(-ROAD.half + r() * ROAD.half * 2 - 1), y = r() * H;
+    g.save(); g.translate(x, y); g.rotate((r() - 0.5) * 0.2); g.fillRect(-w / 2, -h / 2, w, h); g.restore();
   }
-  // wheel-track polish: two darker, smoother stripes per lane
-  const lanes = [-5.3, -2.0, 2.0, 5.3];
-  for (const lx of lanes) for (const o of [-0.8, 0.8]) {
-    const x = (lx + o + 7) * PX; const gr = g.createLinearGradient(x - 26, 0, x + 26, 0);
-    gr.addColorStop(0, 'rgba(20,18,16,0)'); gr.addColorStop(0.5, 'rgba(20,18,16,0.28)'); gr.addColorStop(1, 'rgba(20,18,16,0)');
-    g.fillStyle = gr; g.fillRect(x - 26, 0, 52, H);
+  // dust blown across the whole road, heavier toward the edges
+  for (let x = 0; x < W; x += 4) {
+    const d = Math.abs(x / PX - G) / ROAD.half; g.fillStyle = `rgba(150,128,98,${Math.min(0.5, d ** 4 * 0.45 + 0.05)})`; g.fillRect(x, 0, 4, H);
   }
-  // oil drips down the lane centres
-  for (const lx of lanes) for (let i = 0; i < 40; i++) {
-    g.fillStyle = `rgba(8,8,8,${r() * 0.25})`; g.beginPath();
-    g.ellipse((lx + 7 + (r() - 0.5) * 0.6) * PX, r() * H, 3 + r() * 9, 2 + r() * 6, 0, 0, 7); g.fill();
+  // potholes: dark rough bowls with a lighter crumbling rim, some holding muddy water
+  for (let i = 0; i < 9; i++) {
+    const x = X(-ROAD.half + 0.5 + r() * (ROAD.half * 2 - 1)), y = r() * H, s = (0.25 + r() * 0.6) * PX;
+    g.fillStyle = 'rgba(120,104,84,0.8)'; g.beginPath(); g.ellipse(x, y, s * 1.25, s * 0.95, r() * 3, 0, 7); g.fill();
+    g.fillStyle = r() < 0.4 ? '#4a3e30' : '#1d1a17'; g.beginPath();
+    for (let k = 0; k < 12; k++) { const a = k / 12 * 7, rr = s * (0.7 + r() * 0.4); k ? g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr * 0.8) : g.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr * 0.8); }
+    g.fill();
   }
+  // oil drips down the lane centres, tyre polish
+  const lanes = [-4.5, -1.6, 1.6, 4.5];
+  for (const lx of lanes) for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(8,8,8,${r() * 0.22})`; g.beginPath(); g.ellipse(X(lx + (r() - 0.5) * 0.6), r() * H, 3 + r() * 9, 2 + r() * 6, 0, 0, 7); g.fill(); }
   // cracks
   g.strokeStyle = 'rgba(15,14,12,0.6)'; g.lineWidth = 1.2;
-  for (let i = 0; i < 40; i++) {
-    let x = r() * W, y = r() * H; g.beginPath(); g.moveTo(x, y);
-    for (let k = 0; k < 8; k++) { x += (r() - 0.5) * 40; y += (r() - 0.3) * 30; g.lineTo(x, y); } g.stroke();
+  for (let i = 0; i < 70; i++) { let x = X(-ROAD.half + r() * ROAD.half * 2), y = r() * H; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 8; k++) { x += (r() - 0.5) * 36; y += (r() - 0.3) * 28; g.lineTo(x, y); } g.stroke(); }
+  // a ghost of a centre line, mostly worn away
+  for (let y = 0; y < H; y += 8 * PX) if (r() < 0.6) { g.fillStyle = `rgba(210,205,185,${0.12 + r() * 0.2})`; g.fillRect(X(-0.06), y, 0.12 * PX, (1 + r() * 2) * PX); }
+  // litter on the shoulders: paper, leaves, coconut husks
+  for (let i = 0; i < 500; i++) {
+    const side = r() < 0.5 ? r() * X(-ROAD.half) : X(ROAD.half) + r() * (W - X(ROAD.half));
+    g.fillStyle = r.pick(['rgba(230,225,210,0.7)', 'rgba(110,90,40,0.7)', 'rgba(60,90,40,0.6)', 'rgba(140,60,40,0.5)']);
+    g.fillRect(side, r() * H, 2 + r() * 5, 2 + r() * 4);
   }
-  // lane markings: dashed white, faded and chipped
-  const paint = (x0, w, dash, gap) => {
-    for (let y = 0; y < H; y += (dash + gap) * PX) {
-      g.fillStyle = `rgba(225,220,200,${0.45 + r() * 0.3})`; g.fillRect((x0 + 7) * PX - w * PX / 2, y, w * PX, dash * PX);
-    }
-  };
-  paint(-3.65, 0.12, 3, 5); paint(3.65, 0.12, 3, 5);
-  // edge lines near the kerb, mostly worn away
-  paint(-6.8, 0.1, 6, 2); paint(6.8, 0.1, 6, 2);
-  // erode the paint with dirt speckle
-  for (let i = 0; i < 25000; i++) { g.fillStyle = `rgba(60,56,50,${r() * 0.6})`; g.fillRect(r() * W, r() * H, 2, 2); }
-  // dust drifts along the kerbs
-  for (const side of [0, W]) {
-    const gr = g.createLinearGradient(side, 0, side === 0 ? 60 : W - 60, 0);
-    gr.addColorStop(0, 'rgba(150,128,100,0.55)'); gr.addColorStop(1, 'rgba(150,128,100,0)');
-    g.fillStyle = gr; g.fillRect(side === 0 ? 0 : W - 60, 0, 60, H);
-  }
-  // a manhole cover
-  g.fillStyle = '#2a2826'; g.beginPath(); g.arc((r() * 10 + 2) * PX, r() * H, 0.35 * PX, 0, 7); g.fill();
-  g.strokeStyle = '#4a4642'; g.lineWidth = 2; g.stroke();
-  const t = tex(c, { repeat: true, aniso: 16 });
-  return t;
+  return tex(c, { repeat: true, aniso: 16 });
 }
 
 // Roughness: smoother where tyres polish and where it's patched/oily.

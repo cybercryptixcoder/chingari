@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { prototypes } from './vehicles.js';
 import { rng, clamp } from './util.js';
 
-const LANES = [{ x: -5.3, dir: -1 }, { x: -2.0, dir: -1 }, { x: 2.0, dir: 1 }, { x: 5.3, dir: 1 }];
+const LANES = [{ x: -4.5, dir: -1 }, { x: -1.6, dir: -1 }, { x: 1.6, dir: 1 }, { x: 4.5, dir: 1 }];
 export class Traffic {
   constructor(scene, count = 34) {
     this.scene = scene; this.P = prototypes(); this.list = []; this.r = rng(77); this.honks = [];
