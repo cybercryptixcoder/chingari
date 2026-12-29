@@ -1,0 +1,13 @@
+import './fonts.mjs';
+import { createCanvas } from '@napi-rs/canvas';
+import fs from 'fs';
+const R = '../../src/design/';
+const { setCanvasFactory } = await import(R + 'paint.js');
+const { drawCinemaFacade } = await import(R + 'cinema.js');
+setCanvasFactory((w, h) => createCanvas(w, h));
+const W = 1600, H = 900, c = createCanvas(W, H), g = c.getContext('2d');
+g.fillStyle = '#1a1420'; g.fillRect(0, 0, W, H);
+drawCinemaFacade(g, 20, 40, 770, 840, { seed: 5, night: 0 });
+drawCinemaFacade(g, 810, 40, 770, 840, { seed: 5, night: 1, t: 0.3 });
+const out = process.argv[2] || '/mnt/project-files/chingari-design/progress/d09-cinema-day-night.png';
+fs.writeFileSync(out, c.toBuffer('image/png')); console.log(out);

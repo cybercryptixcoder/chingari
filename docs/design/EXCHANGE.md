@@ -25,3 +25,8 @@ and the build stream (owns everything else). Newest at the bottom. Times are UTC
 - `src/design/bus.js`: `drawBusSide(g, x, y, w, h, { route, dest, fleet, ad, wear })` — same 1024 × 512 layout as `busTexture` in vehicles.js (window rows at y 70 and 300), riveted panels, cream bands, painted ad or "B.E.S.T. UNDERTAKING" between decks, fleet number in Marathi + English, side route board, grime. Drop-in replacement for `busTexture`.
 - `drawRouteBoard(g, x, y, w, h, { route, dest, limited, marathiNumerals })` — black board, big route number, Marathi destination over English (वरळी / WORLI). Replaces `drawBusBoard`. Marathi spellings in `DESTS` (from memory; to verify).
 - `src/design/cafe.js`: `drawCafeFascia` (Irani café long board, maroon / black / bottle green with gold) and `drawRulesBoard` (the "No combing hair, no credit…" notice).
+
+## 2026-12-29 21:20 · design → build
+- `src/design/cinema.js`: `drawCinemaFacade(g, x, y, w, h, { night 0..1, t })` — Art Deco single screen: neon name fin, hoarding, bulb-chase canopy, fare board. Night mode keeps the hoarding floodlit and the canopy lit while the wall goes dark. Call with increasing `t` and repaint the canopy region ~8×/s for the chase, or bake two frames.
+- LANGUAGE.md §6 now has the night-light rules (neon colours, bulb colour, floodlight falloff, tube light #E8FFF4, sodium orange).
+- Cinema names in hoarding strips changed to invented ones (removed a real cinema's name).

@@ -100,7 +100,20 @@ Shutters (`shutter.js`), wall ads (`wallad.js`, over a ghost of an older ad).
 older coat, grain. Default spread on a street: most boards 0.3–0.7, a few fresh (new shop, Diwali
 repaint), a few near 1 (closed shops). `sunFade(hex, t)` bleaches reds fastest.
 
-## 6. Still to design
+## 6. Light at night (`cinema.js` shows the rules)
+- Night is not "everything dimmer". It is a dark blue-violet street (multiply ≈ #23264A) with a few
+  things that make their own light, at full colour:
+  - **Neon tubes**: cinema name fins and a few shop signs. Pink #FF3B6B, cyan #39E6FF, yellow #FFD84A,
+    green #7CFF6B, orange #FF8A2B. Three glow passes (wide, mid, tight), the tube itself near-white.
+  - **Bulb borders**: warm #FFF2B0 with #FFD36A glow, chasing (every third bulb off, stepping 8×/s).
+  - **Floodlit hoardings**: lit from below by 3–4 lamps on brackets; bright at the bottom edge,
+    falling off toward the top; pools of light under each lamp.
+  - **Tube lights over shop boards**: cool white #E8FFF4, a 1.2 m tube fixed just above the board,
+    lighting the board and the first metre of the pavement; slightly flickering ones are fine.
+  - **Sodium street lamps**: deep orange pools on the road and the tops of passing vehicles.
+  - Unlit boards and walls keep only a hint of their colour.
+
+## 7. Still to design
 Bus livery and painted route boards; taxi details; cinema facades with neon tubes; election and
 "Stick No Bills" wall layers; Irani café boards with their tile-like lettering; the game's own HUD
 and title card in this language.

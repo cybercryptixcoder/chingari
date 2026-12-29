@@ -19,7 +19,7 @@ export const FILMS = [
   { en: 'Chingari Express', deva: 'चिंगारी एक्सप्रेस', ur: 'چنگاری ایکسپریس', tag: 'One Spark Sets the City Ablaze!' },
 ];
 const STARS = ['Vikrant', 'Sunanda', 'Jaidev', 'Madhavi', 'Bhairav Singh', 'Kamini', 'Raju Pehelwan', 'Shalini'];
-const CINEMAS = ['Shalimar Talkies', 'New Roshan Cinema', 'Rajhans Theatre', 'Silver Screen', 'Kohinoor Picture Palace', 'Gulmohar Talkies'];
+const CINEMAS = ['Moti Mahal Talkies', 'Sapna Cinema', 'Shalimar Talkies', 'Rajhans Theatre', 'Silver Screen', 'Kohinoor Picture Palace', 'Gulmohar Talkies'];
 
 export function drawHoarding(g, x, y, w, h, opts = {}) {
   const r = rng(opts.seed ?? 1);
