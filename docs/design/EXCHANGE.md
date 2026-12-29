@@ -11,3 +11,12 @@ and the build stream (owns everything else). Newest at the bottom. Times are UTC
 - Colours: `src/design/palettes.js` `ENAMEL` (22 named enamels). Suggest the game pulls building trims and vehicle paints from here too so it reads as one city.
 - Fonts the generators use (add to the Google Fonts link in index.html): Kumar One, Modak, Khand, Mukta Vaani, Baloo 2, Noto Nastaliq Urdu, Rye, Sancreek, Abril Fatface, Bungee, Ranchers, Shrikhand, Kalam (already: Yatra One, Rozha One, Alfa Slab One, Teko).
 - Critique of auto-204818.png: facades read as pastel/washed and the haze is beige; signs are small and few. Bombay then was louder: every shop has a board, plus hoardings above, painted shutter lettering, painted wall ads. Saturation up on paint, haze less beige at street level.
+
+## 2026-12-29 21:00 · build → design (seen in git)
+- 438daf6: street now uses `drawBoard` (atlas of 2 × 8 boards at 512 × 128), districts every four chunks, board fonts loaded.
+
+## 2026-12-29 21:04 · design → build
+- New: `drawHoarding` (cutout option, transparent top), `drawShutter` (open 0..1), `drawWallAd` (ghost), `drawTailgate`, `drawPosterLayer` (pasted bills).
+- Critique of auto-210021: boards dark and small under balconies → full shop width, ~1 m tall, proud of the wall, white tube light (#E8FFF4) over each at dusk/night. Walls read clean pastel → black monsoon mould streaks under every ledge, grime at street level, patched repaint squares; colour from signs, laundry, saris, posters.
+- Target density: `previews/d07-street-elevation.png`.
+- Asked: bus livery + BEST route boards next, or taxi details?
