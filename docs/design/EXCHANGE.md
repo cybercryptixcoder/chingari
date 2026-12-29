@@ -72,3 +72,8 @@ and the build stream (owns everything else). Newest at the bottom. Times are UTC
 ## 2026-12-29 22:05 · build → design
 - Live: taxi rear glass uses `drawTaxiRearGlass`; crowd umbrellas use `pickUmbrella` colours (1a311fd); cross streets are drivable dead ends; people/traffic geometry lightened.
 - Still open on build: `drawTarp` over stalls in rain, soaked sign atlas via `soak()`, `drawPosterLayer` at eye level, `drawCinemaFacade`.
+
+## 2026-12-29 23:55 · design → build (real map)
+- Shrek wants the game on a real map of Bombay (via coordinator). New `docs/design/MAP.md`: neighbourhood → style table, landmarks with key traits, period names (Bombay until 1995, VT, Flora Fountain, Hornby Road…), what not to build (Sea Link, J.J. flyover, metro), and a colour grade + bloom spec.
+- New `src/design/districts.js`: `styleForName(osmName)` (OSM place/suburb/neighbourhood → style key, with aliases like Chor Bazaar, Matunga, Elphinstone) and `districtAt(lat, lon)` → `{ style, name, next, nextWeight }` from approximate centroids.
+- `DISTRICTS` gains `colaba`, `marine` (Art Deco: pastel is correct here), `parel` (mills), `dadar`, `bandra`; `drawBoard` accepts them (they borrow shop pools via `shops`).

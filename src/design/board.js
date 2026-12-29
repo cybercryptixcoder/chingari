@@ -2,7 +2,7 @@
 // drawBoard(g, x, y, w, h, { seed, district, wear, shop }) paints one board
 // into any 2D canvas context and returns what it chose.
 import { rng } from './rng.js';
-import { pickScheme, ENAMEL as E, mix } from './palettes.js';
+import { pickScheme, ENAMEL as E, mix, DISTRICTS } from './palettes.js';
 import { letter, border, divider, hand, weather, fontFor } from './paint.js';
 import { SHOPS, PROPRIETORS } from './shops.js';
 import { icon } from './icons.js';
@@ -11,8 +11,9 @@ const LAYOUTS = ['stack', 'emblem', 'panel', 'ribbon', 'arch'];
 
 export function drawBoard(g, x, y, w, h, opts = {}) {
   const r = rng(opts.seed ?? 1);
-  const district = opts.district || r.pick(['kalbadevi', 'girgaon', 'bhendi', 'fort', 'lamington']);
-  const pool = SHOPS.filter((s) => s.d.includes(district));
+  const district = opts.district || r.pick(Object.keys(DISTRICTS));
+  const keys = DISTRICTS[district]?.shops || [district];
+  const pool = SHOPS.filter((s) => s.d.some((k) => keys.includes(k)));
   const shop = opts.shop || r.pick(pool.length ? pool : SHOPS);
   const sc = opts.scheme || pickScheme(r, district);
   const layout = opts.layout || r.pick(LAYOUTS);

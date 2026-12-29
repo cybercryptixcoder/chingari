@@ -67,6 +67,12 @@ export const DISTRICTS = {
   bhendi:    { label: 'Mohammed Ali Road / Bhendi Bazaar',          schemes: ['Hara', 'Peacock', 'Safed', 'Kala'],                    scripts: ['ur', 'en', 'deva'] },
   fort:      { label: 'Fort / Kala Ghoda (old firms)',              schemes: ['Maroon Firm', 'Safed', 'Kala', 'Hara'],               scripts: ['en', 'deva'] },
   lamington: { label: 'Lamington Rd / Grant Rd (cinemas, radios)',  schemes: ['Rani', 'Kala', 'Lal Pila', 'Peacock', 'Neela'],        scripts: ['en', 'deva'] },
+  // Added for the real-map street (see docs/design/MAP.md). `shops` borrows shop pools.
+  colaba:    { label: 'Colaba Causeway (tourists, Irani cafés, arcades)', schemes: ['Safed', 'Maroon Firm', 'Kala', 'Peacock', 'Haldi'], scripts: ['en', 'deva'], shops: ['fort', 'lamington'] },
+  marine:    { label: 'Marine Drive / Churchgate (Art Deco seafront)',  schemes: ['Safed', 'Kala', 'Maroon Firm', 'Aasmani'],        scripts: ['en'], shops: ['fort'] },
+  parel:     { label: 'Parel / Lalbaug (Girangaon mills)',              schemes: ['Kesari', 'Safed', 'Lal Pila', 'Aasmani', 'Hara'],    scripts: ['deva', 'en'], shops: ['girgaon'] },
+  dadar:     { label: 'Dadar (Marathi middle class, markets)',          schemes: ['Kesari', 'Haldi', 'Neela', 'Aasmani', 'Safed'],      scripts: ['deva', 'en'], shops: ['girgaon', 'lamington'] },
+  bandra:    { label: 'Bandra (Hill Road, Catholic villages)',          schemes: ['Safed', 'Aasmani', 'Peacock', 'Hara', 'Maroon Firm'], scripts: ['en', 'deva'], shops: ['fort', 'lamington'] },
 };
 export function pickScheme(r, district) {
   const d = DISTRICTS[district];
