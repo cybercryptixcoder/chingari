@@ -9,6 +9,7 @@ import { roadTexture, roadRoughness, footpathTexture, kerbTexture, plasterTextur
 import { drawBoard } from './design/board.js';
 import { drawGlowSign } from './design/glow.js';
 import { drawCafeFascia } from './design/cafe.js';
+import { drawCartBoard } from './design/stalls.js';
 import { drawHoarding } from './design/hoarding.js';
 import { drawShutter } from './design/shutter.js';
 import { drawWallAd } from './design/wallad.js';
@@ -248,7 +249,7 @@ function paintBuilding(g, ge, b, x0, r) {
 }
 
 // Goods, stalls and clutter that spill from a shop onto the road edge.
-function spill(det, r, sx, zA, zB) {
+function spill(det, r, sx, zA, zB, carts) {
   const zc = (zA + zB) / 2, X = (d) => sx * (BL - d);
   const k = r();
   if (k < 0.3) { // fruit / vegetable cart: wooden bed piled with colour
@@ -257,6 +258,10 @@ function spill(det, r, sx, zA, zB) {
     for (const dz of [-0.8, 0.8]) det.cyl(x - 0.62, 0.38, z + dz, 0.42, 0.38, 0.38, hex('#4a3420'), 8);
     const fruit = r.pick(['#e8a020', '#c8301c', '#5a8a2a', '#f0d040', '#e06a1a']);
     for (let i = 0; i < 26; i++) { const fx = x + (r() - 0.5) * 1.0, fz = z + (r() - 0.5) * 1.8, fy = 0.85 + r() * 0.25; det.box(fx - 0.07, fy, fz - 0.07, fx + 0.07, fy + 0.12, fz + 0.07, hex(r() < 0.8 ? fruit : '#3a6a2a')); }
+    if (carts) { // tin board on two sticks, facing the road (painted by the design stream)
+      const bx = x - sx * 0.62; carts.push({ x: bx, z, sx, seed: r() * 1e9 | 0 });
+      for (const dz of [-0.55, 0.55]) det.rod([bx, 0.85, z + dz], [bx, 1.95, z + dz], 0.02, hex('#3a3027'), 4);
+    }
   } else if (k < 0.55) { // sacks of grain and stacked crates
     for (let i = 0; i < 5; i++) { const x = X(0.6 + r() * 1.4), z = zc + (r() - 0.5) * (Math.abs(zA - zB) - 1); det.box(x - 0.3, 0, z - 0.25, x + 0.3, 0.55 + r() * 0.2, z + 0.25, hex(r.pick(['#c8b07a', '#b89a62', '#d8c8a0']))); }
     const x = X(1.2), z = zc + 1; for (let h = 0; h < 3; h++) det.box(x - 0.35, h * 0.32, z - 0.3, x + 0.35, h * 0.32 + 0.3, z + 0.3, hex(h % 2 ? '#8a6a3a' : '#7a5a30'));
@@ -305,7 +310,7 @@ export class Chunk {
       g.fillStyle = '#6f675c'; g.fillRect(0, 0, AW, AH); ge.fillStyle = '#000'; ge.fillRect(0, 0, AW, AH);
       const plan = planSide(r, sx);
       const facade = new GeoBuilder(), plaster = new GeoBuilder(), det = new GeoBuilder(), rails = new GeoBuilder();
-      const signs = [];
+      const signs = [], carts = [];
       for (const b of plan) {
         // canvas x: left side reads with s, right side mirrored
         const x0 = sx < 0 ? b.s * PXM : (CHUNK - b.s - b.w) * PXM;
@@ -403,7 +408,7 @@ export class Chunk {
             }
           }
           this.spots.push({ type: 'shop', x: sx * (BL - 0.8), z: this.zAt((sA + sB) / 2), side: sx });
-          spill(det, br, sx, this.zAt(sA), this.zAt(sB));
+          spill(det, br, sx, this.zAt(sA), this.zAt(sB), carts);
         }
         if (!this.hoardings.some((h) => h.sx === sx) && b.style !== 'chawl' && !b.gable && b.w > 8 && r() < 0.4) { b.hoarding = true; this.hoardings.push({ b, sx, zA, zB, H }); }
         this.colliders.push({ side: sx, zA, zB });
@@ -459,6 +464,15 @@ export class Chunk {
         else sg.quad([xs, sgn.y, sgn.zB], [xs, sgn.y, sgn.zA], [xs, sgn.y + h, sgn.zA], [xs, sgn.y + h, sgn.zB], [u0, v0, u1, v1]);
         if (!sgn.glow) tubes.box(Math.min(xs - sgn.sx * 0.25, xs), sgn.y + h + 0.08, Math.min(sgn.zA, sgn.zB) + len * 0.2, Math.max(xs - sgn.sx * 0.25, xs), sgn.y + h + 0.13, Math.max(sgn.zA, sgn.zB) - len * 0.2);
         const xb = xs + sgn.sx * 0.015; det.box(Math.min(xb, sgn.sx * BL), sgn.y - 0.04, Math.min(sgn.zA, sgn.zB), Math.max(xb, sgn.sx * BL), sgn.y + h + 0.04, Math.max(sgn.zA, sgn.zB), hex('#3a3027'));
+      });
+      // hawker cart boards in the atlas slots the shop boards left free, two per slot (256 x 128 each)
+      carts.slice(0, (16 - Math.min(16, signs.length)) * 2).forEach((ct, j) => {
+        const i = Math.min(16, signs.length) + (j >> 1), X = (i % 2) * 512 + (j & 1) * 256, Y = (i / 2 | 0) * 128;
+        try { drawCartBoard(gs, X + 2, Y + 2, 252, 124, { seed: ct.seed }); } catch (e) { gs.fillStyle = '#ffd23a'; gs.fillRect(X + 2, Y + 2, 252, 124); }
+        gn.drawImage(cs, X, Y, 256, 128, X, Y, 256, 128); gn.fillStyle = 'rgba(0,0,0,0.85)'; gn.fillRect(X, Y, 256, 128);
+        const u0 = X / 1024, u1 = (X + 256) / 1024, v0 = 1 - (Y + 128) / 1024, v1 = 1 - Y / 1024, zA = ct.z + 0.6, zB = ct.z - 0.6, y = 1.3, h = 0.6, xs = ct.x;
+        if (ct.sx < 0) sg.quad([xs, y, zA], [xs, y, zB], [xs, y + h, zB], [xs, y + h, zA], [u0, v0, u1, v1]);
+        else sg.quad([xs, y, zB], [xs, y, zA], [xs, y + h, zA], [xs, y + h, zB], [u0, v0, u1, v1]);
       });
       yield;
       // lit areas glow with the colours painted there (goods, curtains), not flat white
