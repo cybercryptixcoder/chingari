@@ -70,4 +70,4 @@ hoardings, palettes and lettering. The street imports them from there.
 - Integrate the design stream's sign, hoarding and palette generators
 - Night lighting polish, monsoon rain
 - Distinct vehicle shapes (Premier Padmini taxi, Bajaj autos, Matador vans)
-- Junctions, a traffic policeman's chowki, bus stops, trams of memory
+- Junctions, a traffic policeman's chowki, bus stops

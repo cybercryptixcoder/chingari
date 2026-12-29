@@ -398,6 +398,8 @@ export class Chunk {
         det.box(Math.min(xs, sgn.sx * BL), sgn.y - 0.04, Math.min(sgn.zA, sgn.zB), Math.max(xs, sgn.sx * BL) - 0.01 * sgn.sx, sgn.y + h + 0.04, Math.max(sgn.zA, sgn.zB), hex('#3a3027'));
       });
       yield;
+      // lit areas glow with the colours painted there (goods, curtains), not flat white
+      ge.globalCompositeOperation = 'multiply'; ge.drawImage(c, 0, 0); ge.globalCompositeOperation = 'source-over';
       const ft = tex(c, { aniso: 16 }), et = tex(ce, { aniso: 4 });
       const fm = new THREE.MeshStandardMaterial({ map: ft, emissiveMap: et, emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.92 });
       m.facades.push(fm); this.mats = (this.mats || []).concat(fm);
@@ -495,7 +497,7 @@ export class Street {
     }
   }
   setNight(n) { const m = materials();
-    for (const f of m.facades) f.emissiveIntensity = n * 1.6;
+    for (const f of m.facades) f.emissiveIntensity = n * 2.2;
     for (const s of m.signs) s.emissiveIntensity = n * 0.25;
     m.lamp.emissiveIntensity = n * 6; m.pool.opacity = n * 0.55; }
   colliders(z) { const out = []; for (const c of this.chunks.values()) if (c.ready && Math.abs(c.z0 - CHUNK / 2 - z) < CHUNK * 1.2) out.push(...c.colliders); return out; }

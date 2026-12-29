@@ -24,6 +24,9 @@ await Promise.race([Promise.all(FONTS.map((f) => document.fonts.load(`40px "${f}
 const street = new Street(scene);
 const car = buildAmbassador({ color: 0xefe9da }); car.position.set(-1.6, 0, -6); scene.add(car);
 const drive = new Drive(car), chase = new ChaseCam(cam);
+// headlights: one spot light that the car carries, on after dusk
+const beam = new THREE.SpotLight(0xffe2b0, 0, 70, 0.55, 0.6, 1.4); beam.position.set(0, 0.8, -2.1); beam.target.position.set(0, 0, -20);
+car.add(beam, beam.target);
 street.update(car.position.z, 0, true);
 const traffic = new Traffic(scene);
 const people = new People(scene);
@@ -74,6 +77,9 @@ function frame(now) {
   drive.update(dt, inp, world);
   sky.update(dt, car.position);
   street.setNight(sky.nightLevel);
+  beam.intensity = sky.nightLevel * 60;
+  for (const l of car.userData.lights.head) l.material.emissiveIntensity = sky.nightLevel * 5;
+  for (const l of car.userData.lights.tail) l.material.emissiveIntensity = sky.nightLevel * 2 + (inp.brake ? 3 : 0);
   street.update(car.position.z);
   chase.update(dt, drive);
   renderer.render(scene, cam);
