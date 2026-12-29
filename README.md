@@ -1,0 +1,62 @@
+# Chingari (चिंगारी)
+
+A browser driving game. You drive a Hindustan Ambassador through a busy
+1980s–90s Bombay street. Everything is procedural: the car body, the
+buildings and their painted facades, shop signs, cinema hoardings, road
+surface, sky, haze, lighting, traffic and people are all generated in code.
+There are no model files and no image files.
+
+Status: early playable build. See "Roadmap" below.
+
+## Play
+
+Open `index.html` through any static web server (ES modules don't load from
+`file://`), e.g.
+
+```
+npx serve .        # or: python3 -m http.server
+```
+
+| Key | Action |
+| --- | --- |
+| Arrows / WASD | Drive |
+| Space | Handbrake |
+| C | Camera: chase / driver's seat / bonnet |
+| T | Jump the clock forward 2 hours |
+| P | Pause or resume the day cycle |
+| R | Reset the car onto the road |
+
+Touch screens get on-screen buttons.
+
+## How it's built
+
+Plain ES modules, no build step. three.js 0.187 loads from jsDelivr via an
+import map in `index.html`.
+
+| File | What it makes |
+| --- | --- |
+| `src/main.js` | Renderer, input, game loop, HUD |
+| `src/ambassador.js` | The car: a parametric lower body (superellipse sections swept along a length profile, wheel arches carved by lifting the sill), a parametric cabin with tumblehome, window glass/chrome patches sampled from the cabin surface, grille, lamps, bumpers, wheels, and a paint-detail texture (seams, sill grime, chips) |
+| `src/sky.js` | Time of day: sky dome shader (gradient, sun, haze, clouds, stars), sun/ambient light keyframes, fog, and an environment map captured from the sky so reflections match the hour |
+| `src/street.js` | The endless street, in 48 m chunks generated from a seed. Each chunk paints a facade atlas per side (a canvas that is the street elevation), a sign atlas, and merges geometry into a few draw calls. Chunks build a little per frame so driving never stalls |
+| `src/textures.js` | Asphalt, footpath, kerb and plaster textures painted in code |
+| `src/signs.js` | Hand-painted shop signs (Devanagari, Gujarati, English) and invented-film cinema hoardings |
+| `src/geo.js` | Small geometry builder (quads, boxes, cylinders, rods with vertex colours) |
+| `src/drive.js` | Player car physics (bicycle model, gearbox, soft suspension roll/pitch, collisions) and the cameras |
+| `src/vehicles.js` | Traffic prototypes: Ambassadors, kaali-peeli taxis, double-decker bus, goods truck, scooters, cycles, handcart. Flattened to one mesh per material |
+| `src/traffic.js` | Lane-following traffic on the left, car-following gaps, lane changes, honks, recycling |
+| `src/people.js` | Instanced, animated pedestrians that walk, stand and cross the road |
+
+### Extending
+
+- New building style: add an entry to `STYLES` in `street.js` and a branch in `paintBuilding`.
+- New vehicle: build a `THREE.Group` in `vehicles.js`, `flatten()` it, add it to `PROTOS` and to `Traffic.pickType`.
+- New time-of-day mood: edit the keyframes `K` in `sky.js`.
+- All randomness is seeded (`util.rng`), so a seed gives the same street every time.
+
+## Roadmap
+
+- Car body quality pass
+- Rougher road; no kerbs or footpaths: shops, stalls and people spill onto the road edge
+- Sound: engine, horns, street ambience
+- Night lighting polish, monsoon rain, more vehicle shapes

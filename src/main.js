@@ -1,0 +1,79 @@
+// Chingari: entry point. Sets up the renderer, world and loop.
+import * as THREE from 'three';
+import { buildAmbassador } from './ambassador.js';
+import { Sky } from './sky.js';
+import { Street } from './street.js';
+import { FONTS } from './signs.js';
+import { Drive, ChaseCam } from './drive.js';
+import { Traffic } from './traffic.js';
+import { People } from './people.js';
+
+const q = new URLSearchParams(location.search);
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setSize(innerWidth, innerHeight); renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+document.getElementById('game').appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 1400);
+addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); });
+
+const sky = new Sky(renderer, scene); sky.setHour(q.get('hour') ? +q.get('hour') : 17.2);
+await Promise.race([Promise.all(FONTS.map((f) => document.fonts.load(`40px "${f}"`))), new Promise((r) => setTimeout(r, 3000))]);
+const street = new Street(scene);
+const car = buildAmbassador({ color: 0xefe9da }); car.position.set(-2.0, 0, -6); scene.add(car);
+const drive = new Drive(car), chase = new ChaseCam(cam);
+street.update(car.position.z, 0, true);
+const traffic = new Traffic(scene);
+const people = new People(scene);
+
+// input: keyboard + touch buttons
+const keys = new Set();
+addEventListener('keydown', (e) => { keys.add(e.code); if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault(); onKey(e.code); });
+addEventListener('keyup', (e) => keys.delete(e.code));
+const touch = { steer: 0, throttle: 0, brake: 0 };
+for (const el of document.querySelectorAll('[data-touch]')) {
+  const k = el.dataset.touch;
+  const on = (v) => (e) => { e.preventDefault(); if (k === 'left') touch.steer = v ? 1 : 0; if (k === 'right') touch.steer = v ? -1 : 0; if (k === 'gas') touch.throttle = v; if (k === 'brake') touch.brake = v; };
+  el.addEventListener('pointerdown', on(1)); el.addEventListener('pointerup', on(0)); el.addEventListener('pointerleave', on(0));
+}
+function onKey(code) {
+  if (code === 'KeyC') chase.mode = (chase.mode + 1) % 3;
+  if (code === 'KeyT') { sky.setHour(sky.hour + 2); }
+  if (code === 'KeyR') { drive.heading = 0; drive.v = 0; car.position.x = -2; }
+  if (code === 'KeyP') sky.auto = !sky.auto;
+}
+function input() {
+  const L = keys.has('ArrowLeft') || keys.has('KeyA'), R = keys.has('ArrowRight') || keys.has('KeyD');
+  return {
+    steer: (L ? 1 : 0) - (R ? 1 : 0) + touch.steer,
+    throttle: (keys.has('ArrowUp') || keys.has('KeyW')) ? 1 : touch.throttle,
+    brake: (keys.has('ArrowDown') || keys.has('KeyS')) ? 1 : touch.brake,
+    handbrake: keys.has('Space'), horn: keys.has('KeyH'),
+  };
+}
+
+const hud = { speed: document.getElementById('speed'), gear: document.getElementById('gear'), clock: document.getElementById('clock') };
+const world = { obstacles: [] };
+const auto = q.get('auto') ? 1 : 0; // automated screenshot runs drive themselves
+let last = performance.now(), frames = 0, fpsT = 0;
+window.__stats = {};
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  const inp = input();
+  if (auto) { inp.throttle = 0.6; if (!drive.v) drive.v = 11; }
+  world.obstacles = street.colliders(car.position.z).filter((c) => c.pole).concat(traffic.obstacles());
+  traffic.update(dt, drive); traffic.setNight(sky.nightLevel); people.update(dt, drive, traffic);
+  drive.update(dt, inp, world);
+  sky.update(dt, car.position);
+  street.setNight(sky.nightLevel);
+  street.update(car.position.z);
+  chase.update(dt, drive);
+  renderer.render(scene, cam);
+  hud.speed.textContent = Math.round(drive.speedKmh); hud.gear.textContent = drive.v < -0.2 ? 'R' : drive.gear;
+  const hh = Math.floor(sky.hour), mm = Math.floor((sky.hour - hh) * 60);
+  hud.clock.textContent = `${((hh + 11) % 12) + 1}:${String(mm).padStart(2, '0')} ${hh < 12 ? 'am' : 'pm'}`;
+  frames++; fpsT += dt; if (fpsT > 1) { window.__stats = { fps: Math.round(frames / fpsT), calls: renderer.info.render.calls, tris: renderer.info.render.triangles, z: Math.round(car.position.z) }; frames = 0; fpsT = 0; }
+}
+renderer.setAnimationLoop(frame);
+document.body.classList.add('ready');

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chingari</title>
+<meta name="claude:search" content="Chingari is a browser driving game. You drive a Hindustan Ambassador down a busy, fully procedural 1980s Bombay street full of taxis, red double-decker buses, pedestrians and hand-painted signs. Everything is generated in code: car, buildings, textures, lighting, fog and traffic.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Mukta+Vaani:wght@600&family=Rozha+One&family=Teko:wght@500&family=Yatra+One&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#fff3dc;--hot:#ff6a2a}
+html,body{margin:0;height:100%;background:#140d09;overflow:hidden;font-family:"Teko",system-ui,sans-serif;color:var(--ink)}
+#game canvas{display:block}
+#hud{position:fixed;inset:auto 0 0 0;display:flex;justify-content:space-between;align-items:flex-end;padding:16px 22px;pointer-events:none;text-shadow:0 2px 8px rgba(0,0,0,.6)}
+#dial{display:flex;align-items:baseline;gap:8px}
+#speed{font-size:64px;line-height:.8}
+#dial small{font-size:20px;opacity:.8}
+#gear{font-size:28px;border:2px solid var(--ink);border-radius:6px;padding:0 8px;margin-left:10px}
+#clock{font-size:26px}
+#title{position:fixed;top:14px;left:20px;font-family:"Yatra One",serif;font-size:28px;color:var(--hot);text-shadow:0 2px 0 #3a0e00}
+#title span{font-family:"Alfa Slab One",serif;font-size:16px;color:var(--ink);margin-left:8px;letter-spacing:.5px}
+#touch{position:fixed;bottom:90px;left:0;right:0;display:none;justify-content:space-between;padding:0 16px;pointer-events:none}
+#touch div{display:flex;gap:12px}
+#touch button{pointer-events:auto;width:72px;height:72px;border-radius:50%;border:2px solid rgba(255,243,220,.5);background:rgba(20,12,8,.35);color:var(--ink);font:28px "Teko",sans-serif;touch-action:none}
+@media (pointer:coarse){#touch{display:flex}}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<div id="game"></div>
+<div id="title">चिंगारी <span>CHINGARI</span></div>
+<div id="hud"><div id="dial"><span id="speed">0</span><small>km/h</small><span id="gear">1</span></div><div id="clock"></div></div>
+<div id="touch"><div><button data-touch="left">◀</button><button data-touch="right">▶</button></div><div><button data-touch="brake">B</button><button data-touch="gas">▲</button></div></div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

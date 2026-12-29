@@ -1,0 +1,137 @@
+// Player car physics: a simple bicycle model with tyre grip, a four-speed
+// column-shift gearbox for the engine note, soft Ambassador suspension
+// (body roll and pitch you can feel), and collisions with kerbs,
+// buildings, poles and traffic.
+import * as THREE from 'three';
+import { clamp, lerp } from './util.js';
+import { CAR_DIMS, WHEEL_R } from './ambassador.js';
+import { FOOT } from './street.js';
+
+const GEARS = [0, 3.6, 2.1, 1.4, 1.0];   // ratios; top speed about 130 km/h
+export class Drive {
+  constructor(car) {
+    this.car = car; this.pos = car.position; this.heading = 0; // 0 = facing -z
+    this.v = 0; this.vy = 0; this.steer = 0; this.yawRate = 0; this.lat = 0;
+    this.gear = 1; this.rpm = 800; this.roll = 0; this.pitch = 0; this.rollV = 0; this.pitchV = 0;
+    this.bump = 0; this.wheelSpin = 0; this.brakeOn = false; this.reverse = false; this.hit = 0;
+  }
+  update(dt, input, world) {
+    const maxV = 36; // m/s
+    // steering: slower at speed, self-centring
+    const target = input.steer * (0.55 / (1 + Math.abs(this.v) * 0.06));
+    this.steer = lerp(this.steer, target, 1 - Math.exp(-dt * 7));
+    // engine / brakes
+    let acc = 0;
+    if (input.throttle > 0) {
+      if (this.v < -0.3) acc = 9 * input.throttle; // braking out of reverse
+      else { const g = GEARS[this.gear]; acc = 3.4 * input.throttle * (g / 3.6) ** 0.55 * (1 - this.v / maxV); }
+    }
+    if (input.brake > 0) {
+      if (this.v > 0.4) acc -= 9 * input.brake; else acc -= 3.0 * input.brake * (1 + this.v / 8); // reverse
+    }
+    if (input.handbrake) acc -= Math.sign(this.v) * 6;
+    acc -= this.v * 0.012 + Math.sign(this.v) * 0.12 + this.v * Math.abs(this.v) * 0.0009; // rolling + air drag
+    const vPrev = this.v; this.v += acc * dt;
+    if (input.throttle === 0 && input.brake === 0 && Math.abs(this.v) < 0.15) this.v = 0;
+    if (vPrev > 0.4 && this.v < 0 && input.brake > 0 && input.throttle === 0) this.v = 0;
+    this.v = clamp(this.v, -6, maxV);
+    // gearbox for sound + gentle shifts
+    const wheelRpm = Math.abs(this.v) / (2 * Math.PI * WHEEL_R) * 60 * 4.1;
+    this.rpm = Math.max(800, wheelRpm * GEARS[this.gear]);
+    if (this.rpm > 4300 && this.gear < 4) this.gear++;
+    if (this.rpm < 1600 && this.gear > 1) this.gear--;
+    // yaw from the bicycle model, with grip loss under the handbrake
+    const wb = CAR_DIMS.rearAxle - CAR_DIMS.frontAxle;
+    const grip = input.handbrake ? 0.45 : 1;
+    const targetYaw = this.v * Math.tan(this.steer) / wb;
+    this.yawRate = lerp(this.yawRate, targetYaw, 1 - Math.exp(-dt * 8 * grip));
+    this.heading += this.yawRate * dt;
+    // lateral slip that decays (a touch of drift)
+    this.lat += (targetYaw - this.yawRate) * this.v * dt * 0.6;
+    this.lat *= Math.exp(-dt * (input.handbrake ? 1.2 : 6));
+    const fx = -Math.sin(this.heading), fz = -Math.cos(this.heading);
+    this.pos.x += (fx * this.v + fz * this.lat * -1 * 0) * dt + Math.cos(this.heading) * this.lat * dt;
+    this.pos.z += fz * this.v * dt - Math.sin(this.heading) * this.lat * dt;
+    // collisions: kerbs bump you up, buildings stop you
+    this.collide(world, dt);
+    // suspension: springs driven by acceleration and cornering
+    const latAcc = this.v * this.yawRate;
+    const rollT = clamp(-latAcc * 0.012, -0.07, 0.07), pitchT = clamp((this.v - vPrev) / dt * 0.006, -0.05, 0.05);
+    this.rollV += ((rollT - this.roll) * 60 - this.rollV * 7) * dt; this.roll += this.rollV * dt;
+    this.pitchV += ((pitchT - this.pitch) * 70 - this.pitchV * 8) * dt; this.pitch += this.pitchV * dt;
+    // road texture: tiny vibration that grows with speed
+    this.bump = (Math.sin(this.pos.z * 3.1) * 0.4 + Math.sin(this.pos.z * 7.7 + 1) * 0.3) * Math.min(1, Math.abs(this.v) / 15) * 0.004;
+    this.apply(dt);
+  }
+  collide(world, dt) {
+    const p = this.pos, half = 0.82, len = CAR_DIMS.length / 2;
+    // footpath: allowed but you climb the kerb
+    const onFoot = Math.abs(p.x) > FOOT.inner - 0.2;
+    const ty = onFoot ? FOOT.h : 0; this.vy = lerp(this.vy, ty, 1 - Math.exp(-dt * 14)); p.y = this.vy;
+    if (onFoot && Math.abs(this.v) > 6) this.v *= Math.exp(-dt * 1.5);
+    // building line
+    const lim = FOOT.outer - half - 0.1;
+    if (Math.abs(p.x) > lim) { p.x = Math.sign(p.x) * lim; this.v *= 0.6; this.hit = 1; }
+    // median: low, but too tall to drive over
+    if (Math.abs(p.x) < 0.16 + half && Math.abs(p.x) > 0.16 + half - 0.5) {
+      const side = Math.sign(this.lastX ?? p.x) || 1;
+      if (Math.sign(p.x) !== side || Math.abs(p.x) < 0.16 + half) { p.x = side * (0.16 + half); this.lat = 0; this.v *= 0.9; this.hit = Math.max(this.hit, 0.5); }
+    }
+    this.lastX = p.x;
+    // poles and vehicles: circles along the car's length
+    const fx = -Math.sin(this.heading), fz = -Math.cos(this.heading);
+    for (const c of world.obstacles) {
+      for (const o of [-1.4, 0, 1.4]) {
+        const cx = p.x + fx * o, cz = p.z + fz * o, dx = cx - c.x, dz = cz - c.z, rr = c.r + half;
+        const d2 = dx * dx + dz * dz;
+        if (d2 < rr * rr && d2 > 1e-6) {
+          const d = Math.sqrt(d2), push = (rr - d);
+          p.x += dx / d * push; p.z += dz / d * push;
+          const dot = (fx * dx + fz * dz) / d; // hitting it head-on?
+          if (dot * this.v < 0) { this.v *= 0.55; this.hit = 1; if (c.onHit) c.onHit(this.v); }
+        }
+      }
+    }
+    this.hit *= Math.exp(-dt * 4);
+  }
+  apply(dt) {
+    const { body, wheels } = this.car.userData;
+    this.car.rotation.y = this.heading;
+    body.rotation.z = this.roll; body.rotation.x = -this.pitch; body.position.y = this.bump;
+    this.wheelSpin += this.v / WHEEL_R * dt;
+    for (const w of wheels) {
+      w.wheel.rotation.x = -this.wheelSpin * (w.side < 0 ? -1 : 1) * (w.side < 0 ? -1 : 1);
+      if (w.front) w.pivot.rotation.y = this.steer;
+    }
+  }
+  get speedKmh() { return Math.abs(this.v) * 3.6; }
+}
+
+// Chase camera on a spring, plus a driver's-seat view (right-hand drive)
+export class ChaseCam {
+  constructor(cam) { this.cam = cam; this.mode = 0; this.pos = new THREE.Vector3(); this.look = new THREE.Vector3(); this.init = false; }
+  update(dt, d) {
+    const h = d.heading, fx = -Math.sin(h), fz = -Math.cos(h), p = d.pos;
+    let want, look;
+    const speedK = Math.min(1, Math.abs(d.v) / 30);
+    if (this.mode === 0) {
+      const back = 7.2 + speedK * 1.8, up = 2.5 + speedK * 0.3;
+      want = new THREE.Vector3(p.x - fx * back, p.y + up, p.z - fz * back);
+      look = new THREE.Vector3(p.x + fx * 6, p.y + 1.1, p.z + fz * 6);
+    } else if (this.mode === 1) { // driver's seat: right-hand drive
+      const rx = Math.cos(h), rz = -Math.sin(h);
+      want = new THREE.Vector3(p.x + rx * 0.36 + fx * 0.15, p.y + 1.32, p.z + rz * 0.36 + fz * 0.15);
+      look = new THREE.Vector3(want.x + fx * 10, want.y - 0.15, want.z + fz * 10);
+    } else { // low bonnet view
+      want = new THREE.Vector3(p.x + fx * 0.6, p.y + 1.18, p.z + fz * 0.6);
+      look = new THREE.Vector3(p.x + fx * 12, p.y + 1.0, p.z + fz * 12);
+    }
+    const k = this.mode === 0 ? 1 - Math.exp(-dt * 5) : 1;
+    if (!this.init) { this.pos.copy(want); this.look.copy(look); this.init = true; }
+    this.pos.lerp(want, k); this.look.lerp(look, this.mode === 0 ? 1 - Math.exp(-dt * 8) : 1);
+    this.cam.position.copy(this.pos);
+    if (d.hit > 0.05) this.cam.position.y += (Math.random() - 0.5) * d.hit * 0.08;
+    this.cam.lookAt(this.look);
+    this.cam.fov = lerp(this.cam.fov, (this.mode === 0 ? 55 : 62) + speedK * 8, 1 - Math.exp(-dt * 2)); this.cam.updateProjectionMatrix();
+  }
+}
