@@ -24,6 +24,8 @@ npx serve .        # or: python3 -m http.server
 | C | Camera: chase / driver's seat / bonnet |
 | T | Jump the clock forward 2 hours |
 | P | Pause or resume the day cycle |
+| H | Horn |
+| M | Mute |
 | R | Reset the car onto the road |
 
 Touch screens get on-screen buttons.
@@ -46,6 +48,9 @@ import map in `index.html`.
 | `src/vehicles.js` | Traffic prototypes: Ambassadors, kaali-peeli taxis, double-decker bus, goods truck, scooters, cycles, handcart. Flattened to one mesh per material |
 | `src/traffic.js` | Lane-following traffic on the left, car-following gaps, lane changes, honks, recycling |
 | `src/people.js` | Instanced, animated pedestrians that walk, stand and cross the road |
+| `src/audio.js` | Synthesised sound: engine following the gearbox, horn, spatial traffic honks, street ambience, bicycle bells |
+| `carview.html`, `src/carview.js` | Turntable view of the car alone (`?view=34|side|front|rear`, `?taxi=1`) for checking the model |
+| `docs/REFERENCES.md` | Real-world references used for the car and the street |
 
 ### Extending
 
@@ -54,9 +59,15 @@ import map in `index.html`.
 - New time-of-day mood: edit the keyframes `K` in `sky.js`.
 - All randomness is seeded (`util.rng`), so a seed gives the same street every time.
 
+## Design stream
+
+A separate design stream owns `docs/design/` and `src/design/`: research on
+Bombay's hand-painted signage tradition and the generators for boards,
+hoardings, palettes and lettering. The street imports them from there.
+
 ## Roadmap
 
-- Car body quality pass
-- Rougher road; no kerbs or footpaths: shops, stalls and people spill onto the road edge
-- Sound: engine, horns, street ambience
-- Night lighting polish, monsoon rain, more vehicle shapes
+- Integrate the design stream's sign, hoarding and palette generators
+- Night lighting polish, monsoon rain
+- Distinct vehicle shapes (Premier Padmini taxi, Bajaj autos, Matador vans)
+- Junctions, a traffic policeman's chowki, bus stops, trams of memory
