@@ -9,6 +9,7 @@ import { buildAmbassador, buildWheel } from './ambassador.js';
 import { canvas, tex, rng } from './util.js';
 import { drawBusBoard } from './signs.js';
 import { drawTailgate } from './design/truck.js';
+import { drawBusSide, drawRouteBoard } from './design/bus.js';
 
 export function flatten(group) {
   group.updateMatrixWorld(true);
@@ -34,6 +35,7 @@ export function flatten(group) {
 const mat = (o) => new THREE.MeshStandardMaterial(o);
 function busTexture(route, dest) {
   const [c, g] = canvas(1024, 512); // side of bus: 10 m x 4.4 m
+  try { drawBusSide(g, 0, 0, 1024, 512, { route, dest, seed: route.length * 31 + dest.length, ad: true }); return tex(c); } catch (e) { /* fall back to the plain livery below */ }
   g.fillStyle = '#b3161b'; g.fillRect(0, 0, 1024, 512);
   for (const y0 of [70, 300]) { // window rows (dark glass with pillars)
     g.fillStyle = '#1a2026'; g.fillRect(30, y0, 964, 110);
@@ -54,7 +56,7 @@ function busFront(route, dest) {
   const [c, g] = canvas(256, 256);
   g.fillStyle = '#b3161b'; g.fillRect(0, 0, 256, 256);
   g.fillStyle = '#1a2026'; g.fillRect(20, 50, 216, 60); g.fillRect(20, 140, 216, 70);
-  drawBusBoard(g, 30, 8, 196, 36, `${route}  ${dest}`);
+  try { drawRouteBoard(g, 30, 6, 196, 40, { route, dest }); } catch (e) { drawBusBoard(g, 30, 8, 196, 36, `${route}  ${dest}`); }
   g.fillStyle = '#eadfc4'; g.fillRect(0, 115, 256, 16);
   return tex(c);
 }
@@ -129,7 +131,7 @@ export function prototypes() {
     }
     const f = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 3.9), front); f.position.set(0, 2.55, -5.11); f.rotation.y = Math.PI; g.add(f);
     const back = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 3.9), front); back.position.set(0, 2.55, 5.11); g.add(back);
-    for (const z of [-3.4, 3.2]) for (const sx of [-1, 1]) { const w = buildWheel({ tyre: black, chrome: black }); w.scale.setScalar(1.5); w.position.set(sx * 1.0, 0.5, z); g.add(w); }
+    for (const z of [-3.4, 3.2]) for (const sx of [-1, 1]) { const w = buildWheel({ tyre: black, chrome: black, steel: black }); w.scale.setScalar(1.5); w.position.set(sx * 1.0, 0.5, z); g.add(w); }
     return { obj: flatten(g), len: 10.2, w: 2.45, bus: true };
   });
   // goods truck: rounded cab, wooden cargo box painted with folk art
@@ -143,7 +145,7 @@ export function prototypes() {
     const box = new THREE.Mesh(new THREE.BoxGeometry(2.3, 1.8, 4.4), wood); box.position.set(0, 2.0, 0.6); g.add(box);
     const rear = new THREE.Mesh(new THREE.PlaneGeometry(2.25, 1.75), art); rear.position.set(0, 2.0, 2.81); g.add(rear);
     const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.35, 6.6), black); chassis.position.set(0, 0.85, -0.3); g.add(chassis);
-    for (const z of [-2.6, 1.6]) for (const sx of [-1, 1]) { const w = buildWheel({ tyre: black, chrome: black }); w.scale.setScalar(1.35); w.position.set(sx * 0.95, 0.45, z); g.add(w); }
+    for (const z of [-2.6, 1.6]) for (const sx of [-1, 1]) { const w = buildWheel({ tyre: black, chrome: black, steel: black }); w.scale.setScalar(1.35); w.position.set(sx * 0.95, 0.45, z); g.add(w); }
     return { obj: flatten(g), len: 6.6, w: 2.3 };
   };
   PROTOS.truck = truck();
