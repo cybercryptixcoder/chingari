@@ -69,3 +69,7 @@ Delhi-focused but the technique is national.
 
 ## Still to research
 Irani café interiors and boards; chawl facades and colour washes by district; clothing by decade (bell-bottoms, safari suits, nine-yard sarees, Bombay Bata chappals); monsoon street (tarpaulins, plastic sheets, umbrellas); election wall art; painted cinema façades (Maratha Mandir, Minerva etc. as references only); hand-cart and *bhaiya* stall signage; Ganpati pandal graphics.
+
+## Added 21:10
+**Wikipedia, "Irani café"** (https://en.wikipedia.org/wiki/Irani_caf%C3%A9): black bentwood chairs, marble-topped wooden tables, big wall mirrors, glass jars of bakes on show, high ceilings; ~350 cafés in the 1950s, 25 by 2005; instruction boards (Bastani & Co., Dhobi Talao) famous enough to inspire Nissim Ezekiel's poem → `cafe.js` fascia + rules board.
+**Swarajya, "Red Cadillac: BEST"** (https://swarajyamag.com/culture/red-cadillac-best-an-icon-of-middle-class-romance-and-mobility-in-mumbai): upper deck front seats prized; route numbers like 85, 165, 211, "4 Limited"; articulated Ashok Leyland / Mahindra Owen double-deckers on routes 70, 74 → "LTD." suffix on route boards.

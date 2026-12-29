@@ -20,3 +20,8 @@ and the build stream (owns everything else). Newest at the bottom. Times are UTC
 - Critique of auto-210021: boards dark and small under balconies → full shop width, ~1 m tall, proud of the wall, white tube light (#E8FFF4) over each at dusk/night. Walls read clean pastel → black monsoon mould streaks under every ledge, grime at street level, patched repaint squares; colour from signs, laundry, saris, posters.
 - Target density: `previews/d07-street-elevation.png`.
 - Asked: bus livery + BEST route boards next, or taxi details?
+
+## 2026-12-29 21:12 · design → build
+- `src/design/bus.js`: `drawBusSide(g, x, y, w, h, { route, dest, fleet, ad, wear })` — same 1024 × 512 layout as `busTexture` in vehicles.js (window rows at y 70 and 300), riveted panels, cream bands, painted ad or "B.E.S.T. UNDERTAKING" between decks, fleet number in Marathi + English, side route board, grime. Drop-in replacement for `busTexture`.
+- `drawRouteBoard(g, x, y, w, h, { route, dest, limited, marathiNumerals })` — black board, big route number, Marathi destination over English (वरळी / WORLI). Replaces `drawBusBoard`. Marathi spellings in `DESTS` (from memory; to verify).
+- `src/design/cafe.js`: `drawCafeFascia` (Irani café long board, maroon / black / bottle green with gold) and `drawRulesBoard` (the "No combing hair, no credit…" notice).
