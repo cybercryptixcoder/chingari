@@ -1,0 +1,18 @@
+import './fonts.mjs';
+import { createCanvas } from '@napi-rs/canvas';
+import fs from 'fs';
+const R = '/mnt/project-files/chingari-design/repo/src/design/';
+const { setCanvasFactory } = await import(R + 'paint.js');
+const { drawTailgate } = await import(R + 'truck.js');
+const { drawShutter } = await import(R + 'shutter.js');
+const { drawWallAd } = await import(R + 'wallad.js');
+setCanvasFactory((w, h) => createCanvas(w, h));
+const W = 1600, H = 1200, c = createCanvas(W, H), g = c.getContext('2d');
+g.fillStyle = '#2a211b'; g.fillRect(0, 0, W, H);
+const s = Number(process.argv[2] || 5);
+drawTailgate(g, 30, 30, 760, 420, { seed: s }); drawTailgate(g, 810, 30, 760, 420, { seed: s + 7 });
+[0, 1, 2, 3].forEach((i) => drawShutter(g, 30 + i * 392, 480, 372, 300, { seed: s * 10 + i, open: i === 3 ? 0.4 : 0 }));
+g.fillStyle = '#cbbfa6'; g.fillRect(30, 810, 1540, 370);
+drawWallAd(g, 50, 830, 740, 330, { seed: s + 1, ghost: true }); drawWallAd(g, 810, 830, 740, 330, { seed: s + 2 });
+const out = process.argv[3] || '/mnt/project-files/chingari-design/progress/d04-truck-shutters-walls.png';
+fs.writeFileSync(out, c.toBuffer('image/png')); console.log(out);

@@ -79,21 +79,21 @@ function panel(g, L) {
 
 function ribbon(g, L) {
   const { x, y, w, h, r, sc, shop } = L, { big, small } = lines(L);
-  letter(g, big.t, { x: x + w / 2, y: y + h * 0.36, size: h * 0.46, maxW: w * 0.88, font: fontFor(big.s, r), fill: r.chance(0.4) ? [mix(sc.letter, '#fff', 0.45), sc.letter, mix(sc.letter, '#000', 0.25)] : sc.letter, shade: sc.shade, depth: 0.1, key: sc.key, keyW: 0.06, shine: true }, r);
+  letter(g, big.t, { x: x + w / 2, y: y + h * 0.33, size: h * 0.4, maxW: w * 0.88, font: fontFor(big.s, r), fill: r.chance(0.4) ? [mix(sc.letter, '#fff', 0.45), sc.letter, mix(sc.letter, '#000', 0.25)] : sc.letter, shade: sc.shade, depth: 0.1, key: sc.key, keyW: 0.06, shine: true }, r);
   // a painted scroll ribbon carrying the services line
-  const ry = y + h * 0.78, rh = h * 0.22, rw = w * 0.7, rx = x + (w - rw) / 2;
+  const ry = y + h * 0.83, rh = h * 0.2, rw = w * 0.7, rx = x + (w - rw) / 2;
   g.fillStyle = mix(sc.accent, '#000', 0.3);
   for (const s of [-1, 1]) { const ex = s < 0 ? rx - rh * 0.6 : rx + rw + rh * 0.6; g.beginPath(); g.moveTo(s < 0 ? rx : rx + rw, ry - rh * 0.35); g.lineTo(ex, ry - rh * 0.35); g.lineTo(ex + s * -rh * 0.3, ry); g.lineTo(ex, ry + rh * 0.65); g.lineTo(s < 0 ? rx : rx + rw, ry + rh * 0.65); g.fill(); }
   g.fillStyle = sc.accent; g.fillRect(rx, ry - rh / 2, rw, rh);
   letter(g, shop.line.toUpperCase(), { x: x + w / 2, y: ry, size: rh * 0.62, maxW: rw * 0.92, font: 'Teko', fill: sc.ground, depth: 0, tracking: 0.04 }, r);
-  letter(g, small.t, { x: x + w * 0.13, y: y + h * 0.78, size: h * 0.12, maxW: w * 0.12, font: fontFor(small.s, r), fill: sc.letter, depth: 0 }, r);
+  letter(g, small.t, { x: x + w / 2, y: y + h * 0.62, size: h * 0.15, maxW: w * 0.6, font: fontFor(small.s, r), fill: sc.accent, depth: 0 }, r);
 }
 
 function arch(g, L) {
   const { x, y, w, h, r, sc, shop } = L, { big, small } = lines(L);
   // top line set on a gentle arc, the rest straight: a trademark of old firms
   const t = big.s === 'en' ? big.t : small.t;
-  const size = h * 0.3, R = w * 1.2, cx = x + w / 2, cy = y + h * 0.12 + R;
+  const size = h * 0.3, R = w * 3, cx = x + w / 2, cy = y + h * 0.3 + R;
   const chars = [...t];
   g.save(); g.font = `${size}px "Alfa Slab One"`;
   const tw = chars.reduce((s, c) => s + g.measureText(c).width, 0) * 1.05, maxA = (w * 0.86) / R;

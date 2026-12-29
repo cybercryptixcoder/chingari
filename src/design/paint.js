@@ -78,7 +78,19 @@ export function letter(g, text, o, r) {
     o.fill.forEach((c, i) => gr.addColorStop(i / (o.fill.length - 1), c));
     f.fillStyle = gr;
   } else f.fillStyle = o.fill;
-  for (const gl of glyphs) { f.save(); f.translate(gl.x + gl.gw / 2, gl.y); f.rotate(gl.a); f.translate(-gl.gw / 2, 0); f.fillText(gl.c, 0, 0); f.restore(); }
+  glyphs.forEach((gl, i) => {
+    f.save(); f.translate(gl.x + gl.gw / 2, gl.y); f.rotate(gl.a); f.translate(-gl.gw / 2, 0);
+    // satrangi: every letter its own enamel (the "seven-colour" style)
+    if (o.satrangi) f.fillStyle = o.satrangi[i % o.satrangi.length];
+    // bevel: "prismatic" letters, lit top-left facet and shaded bottom-right facet
+    if (o.bevel) {
+      const base = o.satrangi ? o.satrangi[i % o.satrangi.length] : (Array.isArray(o.fill) ? o.fill[1] : o.fill);
+      const bg = f.createLinearGradient(0, -size * 0.45, gl.gw, size * 0.45);
+      bg.addColorStop(0, mix(base, '#ffffff', 0.35)); bg.addColorStop(0.5, mix(base, '#ffffff', 0.35)); bg.addColorStop(0.5, mix(base, '#000000', 0.25)); bg.addColorStop(1, mix(base, '#000000', 0.25));
+      f.fillStyle = bg;
+    }
+    f.fillText(gl.c, 0, 0); f.restore();
+  });
   // 4. shine: short white highlight strokes on the upper-left of each stem,
   //    painted only where the letter face is (source-atop)
   if (o.shine) {

@@ -1,0 +1,13 @@
+import './fonts.mjs';
+import { createCanvas } from '@napi-rs/canvas';
+import fs from 'fs';
+const R = '/mnt/project-files/chingari-design/repo/src/design/';
+const { setCanvasFactory } = await import(R + 'paint.js');
+const { drawHoarding } = await import(R + 'hoarding.js');
+setCanvasFactory((w, h) => createCanvas(w, h));
+const W = 1600, H = 1240, c = createCanvas(W, H), g = c.getContext('2d');
+g.fillStyle = '#6f6a62'; g.fillRect(0, 0, W, H);
+const seeds = (process.argv[2] || '3,14,15,92').split(',').map(Number);
+seeds.forEach((s, i) => { const col = i % 2, row = Math.floor(i / 2); drawHoarding(g, 30 + col * 790, 20 + row * 610, 750, 590, { seed: s, cutout: i % 2 === 0 }); });
+const out = process.argv[3] || '/mnt/project-files/chingari-design/progress/d02-hoardings.png';
+fs.writeFileSync(out, c.toBuffer('image/png')); console.log(out);
