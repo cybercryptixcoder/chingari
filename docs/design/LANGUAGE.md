@@ -15,8 +15,10 @@ hoardings, shutters, walls, trucks, buses, the HUD) follows these rules. Code li
 4. **The trade is pictured.** Every board can carry an emblem of what is sold.
 5. **The city wears it.** Sun bleaches reds first, soot settles on top edges, monsoon streaks run
    down, bolts bleed rust, chips show the older coat underneath.
-6. **Original, never copied.** Shops, films, brands and faces are invented. Real photos are
-   reference only.
+6. **Original, never copied.** Shops, films, brands, cinemas and faces are invented; no real
+   brand names even in small print. Real photos are reference only.
+7. **Readable at 15 m.** The main line carries the board (40–50% of its height); second lines
+   21–24%; anything smaller is texture.
 
 ## 2. Colour (`palettes.js`)
 22 named enamels (`ENAMEL`), with what each is for:

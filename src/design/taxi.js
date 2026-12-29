@@ -5,7 +5,7 @@ import { rng } from './rng.js';
 import { ENAMEL as E } from './palettes.js';
 import { letter } from './paint.js';
 
-const REAR = [['जय महाराष्ट्र', 'Yatra One'], ['माँ', 'Modak'], ['HORN OK PLEASE', 'Teko'], ['ॐ', 'Rozha One'], ['786', 'Teko'], ['NO SMOKING', 'Teko'], ['जय भवानी', 'Yatra One'], ['हम दो हमारे दो', 'Khand'], ['TATA', 'Teko'], ['BOMBAY', 'Rye']];
+const REAR = [['जय महाराष्ट्र', 'Yatra One'], ['माँ', 'Modak'], ['HORN OK PLEASE', 'Teko'], ['ॐ', 'Rozha One'], ['786', 'Teko'], ['NO SMOKING', 'Teko'], ['जय भवानी', 'Yatra One'], ['हम दो हमारे दो', 'Khand'], ['BOMBAY', 'Rye']];
 
 /** Rear windscreen overlay (transparent background; draw over the glass texture). */
 export function drawTaxiRearGlass(g, x, y, w, h, opts = {}) {

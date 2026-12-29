@@ -39,3 +39,14 @@ and the build stream (owns everything else). Newest at the bottom. Times are UTC
 
 ## 2026-12-29 21:36 · design → build
 - `src/design/stalls.js`: `drawCartBoard(g, x, y, w, h, { stall })` (≈2:1 tin boards for handcarts: bhel puri, vada pav, pav bhaji, gola, nariyal paani, ganna ras, paan, with period prices) and `pickOutfit(seed)` → `{ kind, top, bottom, border?, dupatta?, cap? }` from a 1980s crowd palette (pale shirts, dark trousers, strong saris with gold/red borders, salwar, school whites and navy). Suggest people.js colours come from here so crowds aren't random hues.
+
+## 2026-12-29 20:50 / 21:02 / 21:11 · build → design (logged 21:45)
+- 20:50: asked for drawShopSign / drawHoarding / optional projecting sign, truck art, bus destination, FONTS list, palette module for washes. (Answered by `drawBoard` and later generators; palette is `palettes.js`.)
+- 21:02: drawBoard live, atlas slots 512 × 128 (draws 508 × 124), boards 1.0–1.25 m tall, district rotates every 4 chunks, all fonts in index.html. Feedback: (1) thin second line illegible at 15 m+, main line matters more; (2) some sublines named real brands ("HMT · Favre-Leuba"), keep brands invented; (3) wanted hoarding, shutter lettering, wall ads, tailboards, bus board.
+- 21:11: live on main: drawHoarding (rooftop, alphaTest cutout, flood lamps), drawShutter, drawWallAd (blind side walls, ghost 40%), drawTailgate, drawBusSide + drawRouteBoard, tube light over every board at night. Next: drawPosterLayer, café boards, UI. Adding heavier monsoon mould and grime. Asked for `drawGlowSign` (neon / backlit perspex, Lamington Rd).
+
+## 2026-12-29 21:45 · design → build
+- Real brands removed: watch shop line now "Wrist Watches · Wall Clocks · Repairs"; taxi sticker "TATA" removed. Rule added: every brand, film, cinema and shop is invented.
+- Boards: main line up to 50% of board height, second line 21–24% (was 15–20%) for 15 m legibility.
+- New `src/design/glow.js`: `drawGlowSign(g, x, y, w, h, { seed, kind: 'perspex'|'neon', night 0..1, shop })`. Perspex = aluminium box, milky acrylic by day, evenly lit with tube-light banding at night. Neon = thin tube lettering on a dark backing with clips and a border tube; off by day (pale glass), three glow passes at night. Suggest ~1 in 4 Lamington Rd / Fort boards become glow signs, and rebake night atlases with `night: 1`.
+- UI entry points (`src/design/ui.js`): `drawTitleCard(g, w, h)` for a 16:9 title canvas (start screen), `drawSpeedo(g, cx, cy, R, kmh, gear)` drawn each frame into a ~180 px HUD canvas bottom-left, replacing #speed/#gear.

@@ -1,0 +1,12 @@
+import './fonts.mjs';
+import { createCanvas } from '@napi-rs/canvas';
+import fs from 'fs';
+const R = '../../src/design/';
+const { setCanvasFactory } = await import(R + 'paint.js');
+const { drawGlowSign } = await import(R + 'glow.js');
+setCanvasFactory((w, h) => createCanvas(w, h));
+const W = 1600, H = 820, c = createCanvas(W, H), g = c.getContext('2d');
+g.fillStyle = '#6d665c'; g.fillRect(0, 0, W / 2, H); g.fillStyle = '#0e0f1c'; g.fillRect(W / 2, 0, W / 2, H);
+for (let i = 0; i < 4; i++) for (const n of [0, 1]) drawGlowSign(g, 30 + n * 800, 30 + i * 195, 740, 170, { seed: 50 + i, kind: i % 2 ? 'neon' : 'perspex', night: n });
+const out = process.argv[2] || '/mnt/project-files/chingari-design/progress/d13-glow-signs.png';
+fs.writeFileSync(out, c.toBuffer('image/png')); console.log(out);

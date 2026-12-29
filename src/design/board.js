@@ -49,9 +49,9 @@ function lines(L) {
 
 function stack(g, L) {
   const { x, y, w, h, r, sc, shop } = L, { big, small } = lines(L);
-  letter(g, big.t, { x: x + w / 2, y: y + h * 0.36, size: h * 0.44, maxW: w * 0.86, font: fontFor(big.s, r), fill: sc.letter, shade: sc.shade, depth: 0.09, key: sc.key, keyW: 0.05, shine: r.chance(0.6) }, r);
-  divider(g, x + w / 2, y + h * 0.62, w * 0.5, sc.accent, r);
-  letter(g, small.t, { x: x + w / 2, y: y + h * 0.79, size: h * 0.2, maxW: w * 0.8, font: fontFor(small.s, r), fill: sc.accent, shade: null, key: null, depth: 0 }, r);
+  letter(g, big.t, { x: x + w / 2, y: y + h * 0.37, size: h * 0.5, maxW: w * 0.9, font: fontFor(big.s, r), fill: sc.letter, shade: sc.shade, depth: 0.09, key: sc.key, keyW: 0.05, shine: r.chance(0.6) }, r);
+  divider(g, x + w / 2, y + h * 0.65, w * 0.5, sc.accent, r);
+  letter(g, small.t, { x: x + w / 2, y: y + h * 0.8, size: h * 0.24, maxW: w * 0.84, font: fontFor(small.s, r), fill: sc.accent, shade: null, key: null, depth: 0 }, r);
   footer(g, L);
 }
 
@@ -63,7 +63,7 @@ function emblem(g, L) {
   icon(g, shop.icon, cx, y + h / 2, cr * 1.1, sc.ground, r);
   const tx = x + h + (w - h * 1.15) / 2;
   letter(g, big.t, { x: tx, y: y + h * 0.4, size: h * 0.4, maxW: w - h * 1.3, font: fontFor(big.s, r), fill: sc.letter, shade: sc.shade, depth: 0.08, key: sc.key, keyW: 0.05, shine: r.chance(0.5) }, r);
-  letter(g, small.t + (r.chance(0.5) ? '' : '  ·  ' + shop.line), { x: tx, y: y + h * 0.76, size: h * 0.17, maxW: w - h * 1.35, font: fontFor(small.s, r), fill: sc.accent, depth: 0 }, r);
+  letter(g, small.t + (r.chance(0.5) ? '' : '  ·  ' + shop.line), { x: tx, y: y + h * 0.77, size: h * 0.21, maxW: w - h * 1.35, font: fontFor(small.s, r), fill: sc.accent, depth: 0 }, r);
 }
 
 function panel(g, L) {
@@ -74,7 +74,7 @@ function panel(g, L) {
   icon(g, shop.icon, px + pw / 2, y + h * 0.65, h * 0.42, sc.letter, r);
   const tx = side ? x + (w - pw) / 2 : x + pw + (w - pw) / 2;
   letter(g, big.t, { x: tx, y: y + h * 0.38, size: h * 0.44, maxW: (w - pw) * 0.86, font: fontFor(big.s, r), fill: sc.letter, shade: sc.shade, depth: 0.1, key: sc.key, keyW: 0.05, shine: true }, r);
-  letter(g, small.t, { x: tx, y: y + h * 0.78, size: h * 0.19, maxW: (w - pw) * 0.8, font: fontFor(small.s, r), fill: sc.accent, depth: 0 }, r);
+  letter(g, small.t, { x: tx, y: y + h * 0.79, size: h * 0.22, maxW: (w - pw) * 0.8, font: fontFor(small.s, r), fill: sc.accent, depth: 0 }, r);
 }
 
 function ribbon(g, L) {

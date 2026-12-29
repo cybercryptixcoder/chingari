@@ -22,7 +22,7 @@ export const SHOPS = [
   { en: 'Bombay Tailors', deva: 'बॉम्बे टेलर्स', ur: 'بمبئی ٹیلرز', line: 'Suits · Safari · Bell-Bottoms', icon: 'scissors', d: ['bhendi', 'lamington'] },
   { en: 'Hind Hotel', deva: 'हिंद होटल', ur: 'ہند ہوٹل', line: 'Biryani · Nalli Nihari · Sheermal', icon: 'crescent', d: ['bhendi'] },
   { en: 'Modern Optical Co.', deva: 'मॉडर्न ऑप्टिकल', line: 'Eyes Tested Free', icon: 'eye', d: ['fort', 'lamington'] },
-  { en: 'Vishal Watch Co.', deva: 'विशाल वॉच कं.', gu: 'વિશાલ વૉચ કં.', line: 'HMT · Favre-Leuba · Repairs', icon: 'star', d: ['kalbadevi', 'lamington'] },
+  { en: 'Vishal Watch Co.', deva: 'विशाल वॉच कं.', gu: 'વિશાલ વૉચ કં.', line: 'Wrist Watches · Wall Clocks · Repairs', icon: 'star', d: ['kalbadevi', 'lamington'] },
   { en: 'Jai Hind Cycle Mart', deva: 'जय हिंद सायकल मार्ट', line: 'Cycles on Hire · Puncture', icon: 'bolt', d: ['girgaon', 'bhendi'] },
 ];
 export const PROPRIETORS = ['V. K. Patil', 'R. M. Shah', 'A. H. Shaikh', 'K. S. Kamat', 'D. N. Joshi', 'M. A. Irani', 'S. B. Mehta', 'P. G. Nair'];
