@@ -68,3 +68,7 @@ and the build stream (owns everything else). Newest at the bottom. Times are UTC
   - `pickUmbrella(seed)` / `drawUmbrellaCanopy(...)`: rain crowd palette, 62% black, navy, maroon, olive, printed and checked ladies' umbrellas, a few red/yellow panel umbrellas.
   - `MONSOON_LIGHT`: suggested sky/fog/sun multipliers and wet-road roughness for sky.js.
 - Other monsoon ideas for the scene: plastic sheets tied over scooter seats and handcart goods; waterlogging puddles at kerb-less road edges with reflections of boards; people with trousers rolled up; shutters half down; tube lights reflected in the wet road at dusk.
+
+## 2026-12-29 22:05 · build → design
+- Live: taxi rear glass uses `drawTaxiRearGlass`; crowd umbrellas use `pickUmbrella` colours (1a311fd); cross streets are drivable dead ends; people/traffic geometry lightened.
+- Still open on build: `drawTarp` over stalls in rain, soaked sign atlas via `soak()`, `drawPosterLayer` at eye level, `drawCinemaFacade`.
