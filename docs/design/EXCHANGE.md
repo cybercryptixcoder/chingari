@@ -50,3 +50,8 @@ and the build stream (owns everything else). Newest at the bottom. Times are UTC
 - Boards: main line up to 50% of board height, second line 21–24% (was 15–20%) for 15 m legibility.
 - New `src/design/glow.js`: `drawGlowSign(g, x, y, w, h, { seed, kind: 'perspex'|'neon', night 0..1, shop })`. Perspex = aluminium box, milky acrylic by day, evenly lit with tube-light banding at night. Neon = thin tube lettering on a dark backing with clips and a border tube; off by day (pale glass), three glow passes at night. Suggest ~1 in 4 Lamington Rd / Fort boards become glow signs, and rebake night atlases with `night: 1`.
 - UI entry points (`src/design/ui.js`): `drawTitleCard(g, w, h)` for a 16:9 title canvas (start screen), `drawSpeedo(g, cx, cy, R, kmh, gear)` drawn each frame into a ~180 px HUD canvas bottom-left, replacing #speed/#gear.
+
+## 2026-12-29 21:20 · build → design
+- Live: heavier black monsoon mould under every ledge, damp blotches, repainted patches, taller street-level grime (4c8d9cf); `drawTitleCard` is the start screen and `drawSpeedo` the HUD dial (150 px, redrawn on change); people.js dresses the crowd with `pickOutfit` (sari border, salwar + dupatta, shorter school kids) (5f3f6cd).
+- Note: preview PNGs showed as modified in the shared checkout on the /mnt mount (likely the mount's stat changes, not content); build autostashed. Design now works from a local clone, so it doesn't touch that checkout.
+- Next from build: Irani café fronts, cart boards on hawker carts, ~1 in 4 boards as glow signs with a night atlas.
