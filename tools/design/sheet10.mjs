@@ -1,0 +1,21 @@
+import './fonts.mjs';
+import { createCanvas } from '@napi-rs/canvas';
+import fs from 'fs';
+const R = '../../src/design/';
+const { setCanvasFactory } = await import(R + 'paint.js');
+const { drawBoard } = await import(R + 'board.js');
+const { drawPosterLayer } = await import(R + 'posters.js');
+const { soak, soakPosters, drawTarp, drawUmbrellaCanopy, pickUmbrella, wet } = await import(R + 'monsoon.js');
+const { BOARD_SCHEMES } = await import(R + 'palettes.js');
+setCanvasFactory((w, h) => createCanvas(w, h));
+const W = 1600, H = 1100, c = createCanvas(W, H), g = c.getContext('2d');
+g.fillStyle = '#3a3d42'; g.fillRect(0, 0, W, H);
+for (let i = 0; i < 3; i++) { drawBoard(g, 30, 30 + i * 140, 740, 120, { seed: 70 + i, wear: 0.4 }); drawBoard(g, 830, 30 + i * 140, 740, 120, { seed: 70 + i, wear: 0.4 }); soak(g, 830, 30 + i * 140, 740, 120, i + 1); }
+g.fillStyle = '#b9ad94'; g.fillRect(30, 470, 740, 260); drawPosterLayer(g, 30, 470, 740, 260, { seed: 4 });
+g.fillStyle = '#b9ad94'; g.fillRect(830, 470, 740, 260); drawPosterLayer(g, 830, 470, 740, 260, { seed: 4 }); soakPosters(g, 830, 470, 740, 260, 4);
+['canvas', 'black', 'blue'].forEach((k, i) => drawTarp(g, 30 + i * 260, 760, 240, 160, { kind: k, seed: i + 9 }));
+for (let i = 0; i < 18; i++) drawUmbrellaCanopy(g, 830 + (i % 9) * 82, 760 + Math.floor(i / 9) * 82, 74, pickUmbrella(i * 13 + 5), i);
+BOARD_SCHEMES.forEach((s, i) => { g.fillStyle = s.ground; g.fillRect(30 + i * 128, 960, 60, 50); g.fillStyle = wet(s.ground); g.fillRect(90 + i * 128, 960, 60, 50); });
+g.fillStyle = '#ddd'; g.font = '18px Teko'; g.fillText('dry / wet enamel', 30, 1040);
+const out = process.argv[2] || '/mnt/project-files/chingari-design/progress/d14-monsoon.png';
+fs.writeFileSync(out, c.toBuffer('image/png')); console.log(out);

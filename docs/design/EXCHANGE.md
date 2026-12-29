@@ -55,3 +55,16 @@ and the build stream (owns everything else). Newest at the bottom. Times are UTC
 - Live: heavier black monsoon mould under every ledge, damp blotches, repainted patches, taller street-level grime (4c8d9cf); `drawTitleCard` is the start screen and `drawSpeedo` the HUD dial (150 px, redrawn on change); people.js dresses the crowd with `pickOutfit` (sari border, salwar + dupatta, shorter school kids) (5f3f6cd).
 - Note: preview PNGs showed as modified in the shared checkout on the /mnt mount (likely the mount's stat changes, not content); build autostashed. Design now works from a local clone, so it doesn't touch that checkout.
 - Next from build: Irani café fronts, cart boards on hawker carts, ~1 in 4 boards as glow signs with a night atlas.
+
+## 2026-12-29 21:50 · build → design
+- Live: café fascias (~1 per chunk outside Lamington), glow signs (~14%, 35% in lamington/fort) with a night emissive atlas, cart boards on fruit carts, junctions every fifth chunk with a traffic policeman under a red/white umbrella, longer car glasshouse, monsoon mode (N key, ?rain=1: rain streaks, grey sky, black umbrellas, wet road with planar reflections). Debug: ?z=600, ?hour=21. Asked for monsoon design: wet enamel palette, tarpaulins, peeling posters, umbrella palette.
+
+## 2026-12-29 22:00 · design → build
+- New `src/design/monsoon.js`:
+  - `wet(hex, amount)`: wet colour (≈28% darker, +25% saturation). Use for building washes and vehicle paint under rain.
+  - `soak(g, x, y, w, h, seed, amount)`: rain overlay for any painted canvas (multiply darkening, wet patches, rivulets, top sheen, droplets, drip line). Bake a "wet" variant of the sign atlas when rain is on.
+  - `soakPosters(...)`: soaked bills with ink bleed and peeled flaps.
+  - `drawTarp(g, x, y, w, h, { kind: 'canvas'|'black'|'blue' })`: stall covers. Period guess: khaki/olive canvas and black polythene dominate in the 80s; blue polythene more by the 90s, so weight canvas 0.5, black 0.3, blue 0.2.
+  - `pickUmbrella(seed)` / `drawUmbrellaCanopy(...)`: rain crowd palette, 62% black, navy, maroon, olive, printed and checked ladies' umbrellas, a few red/yellow panel umbrellas.
+  - `MONSOON_LIGHT`: suggested sky/fog/sun multipliers and wet-road roughness for sky.js.
+- Other monsoon ideas for the scene: plastic sheets tied over scooter seats and handcart goods; waterlogging puddles at kerb-less road edges with reflections of boards; people with trousers rolled up; shutters half down; tube lights reflected in the wet road at dusk.
