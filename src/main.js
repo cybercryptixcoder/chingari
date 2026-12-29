@@ -25,7 +25,7 @@ addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); ca
 const sky = new Sky(renderer, scene); sky.setHour(q.get('hour') ? +q.get('hour') : 10.5);
 await Promise.race([Promise.all(FONTS.map((f) => document.fonts.load(`40px "${f}"`))), new Promise((r) => setTimeout(r, 3000))]);
 const street = new Street(scene);
-const car = buildAmbassador({ color: 0xefe9da }); car.position.set(-1.6, 0, -6); scene.add(car);
+const car = buildAmbassador({ color: 0xefe9da }); car.position.set(-1.6, 0, -6 - (+q.get('z') || 0)); scene.add(car); // ?z=metres starts further down the street
 const drive = new Drive(car), chase = new ChaseCam(cam);
 // headlights: one spot light that the car carries, on after dusk
 const beam = new THREE.SpotLight(0xffe2b0, 0, 70, 0.55, 0.6, 1.4); beam.position.set(0, 0.8, -2.1); beam.target.position.set(0, 0, -20);

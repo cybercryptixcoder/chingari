@@ -30,6 +30,14 @@ npx serve .        # or: python3 -m http.server
 
 Touch screens get on-screen buttons.
 
+URL options, handy for testing: `?hour=21` sets the clock, `?auto=1` skips the
+start card and lets the car drive itself, `?z=600` starts 600 m down the street
+(traffic and people stay near the start).
+
+Shop boards are a mix of hand-painted boards, Irani café fascias and, more often
+in the Lamington Road and Fort districts, backlit perspex and neon signs that
+light up after dark. Each chunk keeps a second "night" sign atlas for that.
+
 ## How it's built
 
 Plain ES modules, no build step. three.js 0.187 loads from jsDelivr via an

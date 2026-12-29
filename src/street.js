@@ -7,6 +7,8 @@ import { rng, hash, canvas, tex } from './util.js';
 import { GeoBuilder, hex, shade } from './geo.js';
 import { roadTexture, roadRoughness, footpathTexture, kerbTexture, plasterTexture, ROAD } from './textures.js';
 import { drawBoard } from './design/board.js';
+import { drawGlowSign } from './design/glow.js';
+import { drawCafeFascia } from './design/cafe.js';
 import { drawHoarding } from './design/hoarding.js';
 import { drawShutter } from './design/shutter.js';
 import { drawWallAd } from './design/wallad.js';
@@ -35,7 +37,7 @@ function materials() {
     pool: new THREE.MeshBasicMaterial({ map: poolTexture(), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, color: 0xffa64a, fog: true }),
     railing: new THREE.MeshStandardMaterial({ map: railingTexture(), vertexColors: true, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.6, metalness: 0.2 }),
     roof: new THREE.MeshStandardMaterial({ map: tileTexture(), vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }),
-    facades: [], signs: [],
+    facades: [], signs: [], boards: [],
   };
   return M;
 }
@@ -428,16 +430,34 @@ export class Chunk {
         this.mats.push(am); this.texList.push(at); this.add(new THREE.Mesh(ag.build(), am), false, true);
       }
       // signs: atlas of 2 x 8 hand-painted boards (512 x 128 each), from the design stream
-      const [cs, gs] = canvas(1024, 1024), sg = new GeoBuilder(), tubes = new GeoBuilder();
+      // a second atlas holds what each board gives off at night: painted boards only catch their tube
+      // light, glow signs (backlit perspex, neon) light up properly
+      const [cs, gs] = canvas(1024, 1024), [cn, gn] = canvas(1024, 1024), sg = new GeoBuilder(), tubes = new GeoBuilder();
+      gn.fillStyle = '#000'; gn.fillRect(0, 0, 1024, 1024);
+      const glowP = this.district === 'lamington' || this.district === 'fort' ? 0.35 : 0.14;
+      let cafes = 0;
       signs.slice(0, 16).forEach((sgn, i) => {
         const col = i % 2, row = i / 2 | 0, X = col * 512, Y = row * 128;
-        try { drawBoard(gs, X + 2, Y + 2, 508, 124, { seed: sgn.seed, district: this.district, wear: 0.25 + (sgn.seed % 100) / 160 }); }
-        catch (e) { gs.fillStyle = '#c8231c'; gs.fillRect(X + 2, Y + 2, 508, 124); }
+        const pick = (sgn.seed % 1000) / 1000;
+        sgn.glow = false;
+        try {
+          if (pick < 0.09 && !cafes && this.district !== 'lamington') { // an Irani café on the corner: long maroon or black board with gold
+            cafes++; drawCafeFascia(gs, X + 2, Y + 2, 508, 124, { seed: sgn.seed });
+            gn.drawImage(cs, X, Y, 512, 128, X, Y, 512, 128); gn.fillStyle = 'rgba(0,0,0,0.78)'; gn.fillRect(X, Y, 512, 128);
+          } else if (pick < 0.09 + glowP) {
+            sgn.glow = true;
+            drawGlowSign(gs, X + 2, Y + 2, 508, 124, { seed: sgn.seed, night: 0 });
+            drawGlowSign(gn, X + 2, Y + 2, 508, 124, { seed: sgn.seed, night: 1 });
+          } else {
+            drawBoard(gs, X + 2, Y + 2, 508, 124, { seed: sgn.seed, district: this.district, wear: 0.25 + (sgn.seed % 100) / 160 });
+            gn.drawImage(cs, X, Y, 512, 128, X, Y, 512, 128); gn.fillStyle = 'rgba(0,0,0,0.78)'; gn.fillRect(X, Y, 512, 128);
+          }
+        } catch (e) { gs.fillStyle = '#c8231c'; gs.fillRect(X + 2, Y + 2, 508, 124); }
         const u0 = X / 1024, u1 = (X + 512) / 1024, v0 = 1 - (Y + 128) / 1024, v1 = 1 - Y / 1024;
         const xs = sgn.sx * (BL - 0.12), len = Math.abs(sgn.zA - sgn.zB), h = Math.min(1.25, len / 4);
         if (sgn.sx < 0) sg.quad([xs, sgn.y, sgn.zA], [xs, sgn.y, sgn.zB], [xs, sgn.y + h, sgn.zB], [xs, sgn.y + h, sgn.zA], [u0, v0, u1, v1]);
         else sg.quad([xs, sgn.y, sgn.zB], [xs, sgn.y, sgn.zA], [xs, sgn.y + h, sgn.zA], [xs, sgn.y + h, sgn.zB], [u0, v0, u1, v1]);
-        tubes.box(Math.min(xs - sgn.sx * 0.25, xs), sgn.y + h + 0.08, Math.min(sgn.zA, sgn.zB) + len * 0.2, Math.max(xs - sgn.sx * 0.25, xs), sgn.y + h + 0.13, Math.max(sgn.zA, sgn.zB) - len * 0.2);
+        if (!sgn.glow) tubes.box(Math.min(xs - sgn.sx * 0.25, xs), sgn.y + h + 0.08, Math.min(sgn.zA, sgn.zB) + len * 0.2, Math.max(xs - sgn.sx * 0.25, xs), sgn.y + h + 0.13, Math.max(sgn.zA, sgn.zB) - len * 0.2);
         const xb = xs + sgn.sx * 0.015; det.box(Math.min(xb, sgn.sx * BL), sgn.y - 0.04, Math.min(sgn.zA, sgn.zB), Math.max(xb, sgn.sx * BL), sgn.y + h + 0.04, Math.max(sgn.zA, sgn.zB), hex('#3a3027'));
       });
       yield;
@@ -451,8 +471,8 @@ export class Chunk {
       this.add(new THREE.Mesh(det.build(), m.detail), true, true);
       if (!rails.empty) this.add(new THREE.Mesh(rails.build(), m.railing), true, false);
       if (this.roofG) { this.add(new THREE.Mesh(this.roofG.build(), m.roof), true, true); this.roofG = null; }
-      const sm = new THREE.MeshStandardMaterial({ map: tex(cs, { aniso: 8 }), roughness: 0.7, emissive: 0xffffff, emissiveMap: null, emissiveIntensity: 0 });
-      sm.emissiveMap = sm.map; m.signs.push(sm); this.mats.push(sm);
+      const sm = new THREE.MeshStandardMaterial({ map: tex(cs, { aniso: 8 }), roughness: 0.7, emissive: 0xffffff, emissiveMap: tex(cn, { aniso: 4 }), emissiveIntensity: 0 });
+      m.boards.push(sm); this.mats.push(sm); this.texList.push(sm.emissiveMap);
       this.add(new THREE.Mesh(sg.build(), sm), true, true);
       if (!tubes.empty) this.add(new THREE.Mesh(tubes.build(), m.tube), false, false);
       this.texList.push(ft, et, sm.map);
@@ -522,7 +542,7 @@ export class Chunk {
   dispose() {
     this.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
     for (const t of this.texList || []) t.dispose();
-    for (const mt of this.mats || []) { mt.dispose(); const L = M.facades.indexOf(mt); if (L >= 0) M.facades.splice(L, 1); const S = M.signs.indexOf(mt); if (S >= 0) M.signs.splice(S, 1); }
+    for (const mt of this.mats || []) { mt.dispose(); const L = M.facades.indexOf(mt); if (L >= 0) M.facades.splice(L, 1); const S = M.signs.indexOf(mt); if (S >= 0) M.signs.splice(S, 1); const B = M.boards.indexOf(mt); if (B >= 0) M.boards.splice(B, 1); }
   }
 }
 
@@ -548,6 +568,7 @@ export class Street {
   setNight(n) { const m = materials();
     for (const f of m.facades) f.emissiveIntensity = n * 2.2;
     for (const s of m.signs) s.emissiveIntensity = n * 0.25;
+    for (const s of m.boards) s.emissiveIntensity = n * 1.1;
     m.lamp.emissiveIntensity = n * 6; m.tube.emissiveIntensity = n * 4; m.pool.opacity = n * 0.55; }
   colliders(z) { const out = []; for (const c of this.chunks.values()) if (c.ready && Math.abs(c.z0 - CHUNK / 2 - z) < CHUNK * 1.2) out.push(...c.colliders); return out; }
 }
