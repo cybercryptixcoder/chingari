@@ -31,7 +31,7 @@ npx serve .        # or: python3 -m http.server
 
 Touch screens get on-screen buttons.
 
-URL options, handy for testing: `?hour=21` sets the clock, `?rain=1` starts in the monsoon, `?auto=1` skips the
+URL options, handy for testing: `?hour=21` sets the clock, `?rain=1` starts in the monsoon, `?cam=1` starts in the driver's seat, `?auto=1` skips the
 start card and lets the car drive itself, `?z=600` starts 600 m down the street
 (traffic and people stay near the start).
 
@@ -44,7 +44,8 @@ wind and your speed, a low grey sky, thicker air, the hiss of rain, black
 umbrellas over most of the crowd, darker wet plaster, and a wet road: the scene
 is rendered a second time at half size from a mirror camera under the tarmac,
 and the road blends that reflection in, strongest in the smooth patches of its
-roughness map (the puddles) and at grazing angles, with a slight ripple.
+roughness map (the puddles) and at grazing angles, with a slight ripple. The wipers sweep while it rains, and from the driver's seat
+(C) drops gather on the windscreen until a wiper stroke clears them.
 
 Every fifth chunk is a junction: a cross street opens on both sides, walled by
 buildings whose side walls carry windows, closed by a building at its far end,

@@ -39,12 +39,30 @@ const people = new People(scene);
 const audio = new Audio();
 const rain = new Rain(scene); // N toggles the monsoon; ?rain=1 starts in it
 if (q.get('rain')) { rain.target = 1; rain.amount = 1; }
+if (q.get('cam')) chase.mode = +q.get('cam') % 3; // ?cam=1 driver's seat, 2 bonnet
 const carVel = new THREE.Vector3();
 // wet-road reflection: a mirror camera under a plane just above the tarmac, rendered at half size only while wet
 const mirror = new Reflector(new THREE.PlaneGeometry(10, 10), { textureWidth: Math.round(innerWidth / 2), textureHeight: Math.round(innerHeight / 2), clipBias: 0.003, multisample: 0 });
 mirror.rotation.x = -Math.PI / 2; mirror.position.y = 0.045; mirror.updateMatrixWorld(true);
 const wetU = { tRefl: { value: mirror.getRenderTarget().texture }, reflMatrix: { value: new THREE.Matrix4() }, wet: { value: 0 }, rtime: { value: 0 } };
 wetRoad(wetU);
+// rain on the windscreen in the driver's seat: drops gather on a 2D canvas and the wiper wipes them in an arc
+const glass = document.getElementById('glass'), gg = glass.getContext('2d'); let wipePhase = 0, lastWipeA = -1.45, drops = [];
+function glassUpdate(dt, k, angle, on) {
+  glass.style.display = on ? 'block' : 'none'; if (!on) { drops.length = 0; return; }
+  const W = Math.round(innerWidth / 2), H = Math.round(innerHeight / 2); if (glass.width !== W || glass.height !== H) { glass.width = W; glass.height = H; }
+  const add = k * dt * 140 * (1 + Math.abs(drive.v) * 0.04); for (let i = 0; i < add; i++) if (drops.length < 900) drops.push({ x: Math.random() * W, y: Math.random() * H * 0.82, r: 0.8 + Math.random() * 2.6 * (W / 640), t: 0 });
+  // the wiper's pivot sits low on the glass; anything its sweep passed since the last frame is cleared
+  const a0 = Math.min(lastWipeA, angle), a1 = Math.max(lastWipeA, angle), py = H * 1.02, L = H * 0.98;
+  if (a1 - a0 > 1e-3) for (const px of [W * 0.12, W * 0.55]) drops = drops.filter((d) => { const ang = Math.atan2(py - d.y, d.x - px) - Math.PI / 2; return !(Math.hypot(d.x - px, d.y - py) < L && ang >= a0 - 0.02 && ang <= a1 + 0.02); });
+  for (const d of drops) { d.t += dt; if (d.r > 2.4 && Math.random() < dt * 0.6) d.y += d.r * 3; } // heavy drops run down
+  gg.clearRect(0, 0, W, H);
+  for (const d of drops) {
+    gg.fillStyle = 'rgba(200,210,220,0.18)'; gg.beginPath(); gg.arc(d.x, d.y, d.r, 0, 7); gg.fill();
+    gg.fillStyle = 'rgba(255,255,255,0.35)'; gg.beginPath(); gg.arc(d.x - d.r * 0.3, d.y - d.r * 0.35, d.r * 0.35, 0, 7); gg.fill();
+  }
+  lastWipeA = angle;
+}
 const mirrorInv = new THREE.Matrix4(), blankTex = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); blankTex.needsUpdate = true;
 for (const ev of ['keydown', 'pointerdown']) addEventListener(ev, () => { audio.start(); document.getElementById('start').classList.add('gone'); });
 if (q.get('auto')) document.getElementById('start').classList.add('gone');
@@ -114,6 +132,11 @@ function frame(now) {
   chase.update(dt, drive);
   carVel.set(-Math.sin(drive.heading) * drive.v, 0, -Math.cos(drive.heading) * drive.v);
   rain.update(dt, cam, carVel, sky.nightLevel);
+  // wipers run while it rains, and finish their stroke before parking
+  if (rain.amount > 0.1 || Math.sin(wipePhase / 2) ** 2 > 0.002) wipePhase += dt * 4.2;
+  const wipeA = -1.45 + 1.55 * Math.sin(wipePhase / 2) ** 2;
+  for (const w of car.userData.wipers) w.rotation.z = wipeA;
+  glassUpdate(dt, rain.amount, wipeA, chase.mode === 1 && rain.amount > 0.05);
   wetU.wet.value = rain.amount; wetU.rtime.value += dt;
   if (rain.amount > 0.02) {
     mirror.position.set(cam.position.x, 0.045, cam.position.z); mirror.updateMatrixWorld(true);

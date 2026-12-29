@@ -316,6 +316,21 @@ export function buildAmbassador(opts = {}) {
     wheels.push({ pivot, wheel: wh, front: az === FRONT_AXLE, side: sx });
   }
   car.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-  car.userData = { body, wheels, lights, paint };
+  // windscreen wipers: two black arms parked at the base of the glass, sweeping in its plane
+  const wipers = [];
+  {
+    const A = new THREE.Vector3(), B = new THREE.Vector3(); cabinPoint(0.982, 0.5, A); cabinPoint(0.87, 0.5, B);
+    const up = B.clone().sub(A).normalize(), right = new THREE.Vector3(1, 0, 0), nrm = new THREE.Vector3().crossVectors(right, up).normalize();
+    const basis = new THREE.Matrix4().makeBasis(right, up, nrm), wm = new THREE.MeshStandardMaterial({ color: 0x0c0c0c, roughness: 0.6, metalness: 0.3 });
+    for (const px of [-0.42, 0.08]) {
+      const frame = new THREE.Group(); frame.quaternion.setFromRotationMatrix(basis); frame.position.copy(A).addScaledVector(nrm, 0.018).add(new THREE.Vector3(px, 0, 0)); body.add(frame);
+      const arm = new THREE.Group(); frame.add(arm);
+      const rod = new THREE.Mesh(new THREE.BoxGeometry(0.007, 0.46, 0.006), wm); rod.position.y = 0.23; arm.add(rod);
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.011, 0.4, 0.009), wm); blade.position.set(0, 0.3, 0.005); arm.add(blade);
+      arm.rotation.z = -1.45; // parked flat along the base of the glass
+      wipers.push(arm);
+    }
+  }
+  car.userData = { body, wheels, lights, paint, wipers };
   return car;
 }
