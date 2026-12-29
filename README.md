@@ -25,18 +25,26 @@ npx serve .        # or: python3 -m http.server
 | T | Jump the clock forward 2 hours |
 | P | Pause or resume the day cycle |
 | H | Horn |
+| N | Monsoon: rain comes in (or clears) over a few seconds |
 | M | Mute |
 | R | Reset the car onto the road |
 
 Touch screens get on-screen buttons.
 
-URL options, handy for testing: `?hour=21` sets the clock, `?auto=1` skips the
+URL options, handy for testing: `?hour=21` sets the clock, `?rain=1` starts in the monsoon, `?auto=1` skips the
 start card and lets the car drive itself, `?z=600` starts 600 m down the street
 (traffic and people stay near the start).
 
 Shop boards are a mix of hand-painted boards, Irani café fascias and, more often
 in the Lamington Road and Fort districts, backlit perspex and neon signs that
 light up after dark. Each chunk keeps a second "night" sign atlas for that.
+
+The monsoon (N) brings ~9,000 GPU-animated rain streaks that slant with the
+wind and your speed, a low grey sky, thicker air, the hiss of rain, black
+umbrellas over most of the crowd, darker wet plaster, and a wet road: the scene
+is rendered a second time at half size from a mirror camera under the tarmac,
+and the road blends that reflection in, strongest in the smooth patches of its
+roughness map (the puddles) and at grazing angles, with a slight ripple.
 
 Every fifth chunk is a junction: a cross street opens on both sides, walled by
 buildings whose side walls carry windows, closed by a building at its far end,

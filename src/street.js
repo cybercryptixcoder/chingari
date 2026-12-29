@@ -23,6 +23,31 @@ export const FOOT = { inner: ROAD.half + 0.2, outer: ROAD.ground, h: 0 };
 const BL = FOOT.outer; // building line
 
 let M; // shared materials
+// Wet road: blend a planar reflection (rendered by main.js when it rains) into the road's own shading,
+// strongest in the smooth patches (puddles in the roughness map) and at grazing angles.
+export function wetRoad(U) {
+  const road = materials().road;
+  road.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, U);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform mat4 reflMatrix; varying vec4 vReflUv; varying vec3 vWp;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvec4 wp4 = modelMatrix * vec4(transformed, 1.0); vWp = wp4.xyz; vReflUv = reflMatrix * wp4;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tRefl; uniform float wet, rtime; varying vec4 vReflUv; varying vec3 vWp;')
+      .replace('#include <opaque_fragment>', `
+        if (wet > 0.01) {
+          float rough = texture2D(roughnessMap, vRoughnessMapUv).g;
+          float puddle = 1.0 - smoothstep(0.62, 0.9, rough);
+          float fr = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 3.0);
+          vec2 rip = vec2(sin(vWp.x * 9.0 + rtime * 3.0) + sin(vWp.z * 7.0 - rtime * 2.3), cos(vWp.z * 8.0 + rtime * 2.7)) * 0.0022;
+          vec4 ru = vReflUv; ru.xy += rip * ru.w;
+          vec3 refl = texture2DProj(tRefl, ru).rgb;
+          float k = wet * clamp((0.12 + 0.7 * puddle) * (0.3 + 0.7 * fr), 0.0, 0.9);
+          outgoingLight = mix(outgoingLight, refl, k);
+        }
+        #include <opaque_fragment>`);
+  };
+  road.customProgramCacheKey = () => 'wetroad';
+  road.needsUpdate = true;
+}
 function materials() {
   if (M) return M;
   const road = roadTexture(4);
@@ -653,5 +678,12 @@ export class Street {
     for (const s of m.signs) s.emissiveIntensity = n * 0.25;
     for (const s of m.boards) s.emissiveIntensity = n * 1.1;
     m.lamp.emissiveIntensity = n * 6; m.tube.emissiveIntensity = n * 4; m.pool.opacity = n * 0.55; }
+  setWet(k) { // rain darkens plaster and turns the road into a dull mirror
+    if (Math.abs(k - (this.wet ?? -1)) < 0.004) return; this.wet = k; const m = materials();
+    m.road.roughness = 0.95 - 0.7 * k; m.road.color.setScalar(1 - 0.42 * k); m.road.envMapIntensity = 1 + 1.5 * k;
+    for (const f of m.facades) f.color.setScalar(1 - 0.2 * k);
+    for (const x of [m.plaster, m.sidewall, m.detail, m.roof]) { x.color.setScalar(1 - 0.22 * k); }
+    m.roof.roughness = 0.85 - 0.45 * k;
+  }
   colliders(z) { const out = []; for (const c of this.chunks.values()) if (c.ready && Math.abs(c.z0 - CHUNK / 2 - z) < CHUNK * 1.2) out.push(...c.colliders); return out; }
 }

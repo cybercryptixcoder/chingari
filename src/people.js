@@ -14,6 +14,8 @@ const PARTS = {
   arm: new THREE.CapsuleGeometry(0.052, 0.5, 4, 6).translate(0, -0.3, 0),
   skirt: new THREE.ConeGeometry(0.34, 0.95, 14, 1, true).translate(0, -0.47, 0),
   drape: new THREE.BoxGeometry(0.06, 0.62, 0.3), // sari pallu over the shoulder
+  umb: new THREE.ConeGeometry(0.52, 0.26, 10, 1, true).translate(0, 0.13, 0), // the black monsoon umbrella
+  stick: new THREE.CylinderGeometry(0.012, 0.012, 0.62, 4).translate(0, -0.31, 0),
 };
 const SARI = ['#c8231c', '#e2a01c', '#2a6b4a', '#7a2a6a', '#1d4fa0', '#e86a8a', '#f0e6d0', '#8a3a1a'];
 const SHIRT = ['#f2efe6', '#e8e4d8', '#c9d6e6', '#d8c49a', '#9aa7b0', '#7d5a3a', '#e6d3a8', '#b0c8b0', '#3a4a6a'];
@@ -22,7 +24,7 @@ const SKIN = ['#6b4430', '#7d5038', '#5a3828', '#8a5c40', '#704a34'];
 
 export class People {
   constructor(scene, n = 170) {
-    this.n = n; this.r = rng(4242); this.list = [];
+    this.n = n; this.r = rng(4242); this.list = []; this.rain = 0;
     const mat = new THREE.MeshStandardMaterial({ roughness: 0.9 });
     this.mesh = {};
     for (const k of Object.keys(PARTS)) {
@@ -34,7 +36,7 @@ export class People {
     for (let i = 0; i < n; i++) {
       const p = { i }; this.reset(p, 0, true); this.list.push(p);
       const set = (k, j, hex) => this.mesh[k].setColorAt(j, c.set(hex));
-      set('torso', i, p.top); set('head', i, p.skin); set('hair', i, '#121010'); set('skirt', i, p.top); set('drape', i, p.drapeC);
+      set('torso', i, p.top); set('head', i, p.skin); set('hair', i, '#121010'); set('skirt', i, p.top); set('drape', i, p.drapeC); set('umb', i, p.umbC); set('stick', i, '#2a2018');
       for (const s of [0, 1]) { set('leg', i * 2 + s, p.sari ? p.skin : p.pants); set('arm', i * 2 + s, p.sleeve ? p.top : p.skin); }
     }
     for (const m of Object.values(this.mesh)) m.instanceColor.needsUpdate = true;
@@ -45,6 +47,7 @@ export class People {
     p.woman = r() < 0.42; p.sari = p.woman && r() < 0.8;
     p.top = p.sari ? r.pick(SARI) : r.pick(SHIRT); p.pants = r.pick(PANTS); p.skin = r.pick(SKIN); p.sleeve = r() < 0.5 || p.sari;
     p.drapeC = p.top; p.kid = false;
+    p.umb = r() < 0.8; p.umbC = r() < 0.82 ? '#141414' : r.pick(['#1d3a8a', '#7a1a1a', '#2a5a3a', '#5a3a6a']);
     try { // 1980s crowd palette from the design stream: pale shirts, dark trousers, strong saris with borders
       const o = pickOutfit(r() * 1e9 | 0);
       p.woman = o.kind === 'sari' || o.kind === 'salwar'; p.sari = o.kind === 'sari'; p.salwar = o.kind === 'salwar';
@@ -97,6 +100,8 @@ export class People {
       put('leg', i * 2, -0.1, hip, 0, sw); put('leg', i * 2 + 1, 0.1, hip, 0, -sw);
       put('arm', i * 2, -0.23, 1.42, 0, -sw * 0.8); put('arm', i * 2 + 1, 0.23, 1.42, 0, sw * 0.8);
       put('skirt', i, 0, p.sari ? hip + 0.08 : p.salwar ? hip + 0.12 : -10, 0, 0, p.salwar ? 0.75 : 1, p.sari ? 1 : p.salwar ? 0.55 : 0.01, p.salwar ? 0.75 : 1); // sari, or a knee-length kameez
+      const ur = p.umb && this.rain > 0.15 ? Math.min(1, (this.rain - 0.15) * 3) : 0.001; // umbrellas open as the rain comes
+      put('umb', i, 0.08, ur > 0.01 ? 2.02 : -10, 0.06, 0.05, ur, ur, ur); put('stick', i, 0.08, ur > 0.01 ? 2.02 : -10, 0.06, 0.05, 1, ur, 1);
       const dr = p.sari || p.salwar; put('drape', i, dr ? 0.12 : 0, dr ? 1.28 : -10, 0.05, 0.1, dr ? 1 : 0.01, 1, 1);
       n++;
     }

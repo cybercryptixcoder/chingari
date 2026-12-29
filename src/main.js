@@ -6,6 +6,9 @@ import { Street } from './street.js';
 import { FONTS as SIGN_FONTS } from './signs.js';
 import { FONTS as DESIGN_FONTS } from './design/paint.js';
 import { drawTitleCard, drawSpeedo } from './design/ui.js';
+import { Rain } from './rain.js';
+import { Reflector } from 'three/addons/objects/Reflector.js';
+import { wetRoad } from './street.js';
 const FONTS = [...new Set([...SIGN_FONTS, ...Object.values(DESIGN_FONTS).flat()])];
 import { Drive, ChaseCam } from './drive.js';
 import { Traffic } from './traffic.js';
@@ -34,6 +37,15 @@ street.update(car.position.z, 0, true);
 const traffic = new Traffic(scene);
 const people = new People(scene);
 const audio = new Audio();
+const rain = new Rain(scene); // N toggles the monsoon; ?rain=1 starts in it
+if (q.get('rain')) { rain.target = 1; rain.amount = 1; }
+const carVel = new THREE.Vector3();
+// wet-road reflection: a mirror camera under a plane just above the tarmac, rendered at half size only while wet
+const mirror = new Reflector(new THREE.PlaneGeometry(10, 10), { textureWidth: Math.round(innerWidth / 2), textureHeight: Math.round(innerHeight / 2), clipBias: 0.003, multisample: 0 });
+mirror.rotation.x = -Math.PI / 2; mirror.position.y = 0.045; mirror.updateMatrixWorld(true);
+const wetU = { tRefl: { value: mirror.getRenderTarget().texture }, reflMatrix: { value: new THREE.Matrix4() }, wet: { value: 0 }, rtime: { value: 0 } };
+wetRoad(wetU);
+const mirrorInv = new THREE.Matrix4(), blankTex = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); blankTex.needsUpdate = true;
 for (const ev of ['keydown', 'pointerdown']) addEventListener(ev, () => { audio.start(); document.getElementById('start').classList.add('gone'); });
 if (q.get('auto')) document.getElementById('start').classList.add('gone');
 
@@ -53,6 +65,7 @@ function onKey(code) {
   if (code === 'KeyR') { drive.heading = 0; drive.v = 0; car.position.x = -1.6; }
   if (code === 'KeyP') sky.auto = !sky.auto;
   if (code === 'KeyM') audio.setMuted(!audio.muted);
+  if (code === 'KeyN') rain.toggle();
 }
 function input() {
   const L = keys.has('ArrowLeft') || keys.has('KeyA'), R = keys.has('ArrowRight') || keys.has('KeyD');
@@ -92,13 +105,23 @@ function frame(now) {
   audio.update(dt, drive, inp);
   for (const h of traffic.honks.splice(0)) audio.honk(h.kind, h.x - car.position.x, h.z - car.position.z);
   drive.update(dt, inp, world);
-  sky.update(dt, car.position);
-  street.setNight(sky.nightLevel);
+  sky.rain = rain.amount; sky.update(dt, car.position);
+  street.setNight(sky.nightLevel); street.setWet(rain.amount); people.rain = rain.amount; audio.setRain(rain.amount);
   beam.intensity = sky.nightLevel * 60;
   for (const l of car.userData.lights.head) l.material.emissiveIntensity = sky.nightLevel * 5;
   for (const l of car.userData.lights.tail) l.material.emissiveIntensity = sky.nightLevel * 2 + (inp.brake ? 3 : 0);
   street.update(car.position.z);
   chase.update(dt, drive);
+  carVel.set(-Math.sin(drive.heading) * drive.v, 0, -Math.cos(drive.heading) * drive.v);
+  rain.update(dt, cam, carVel, sky.nightLevel);
+  wetU.wet.value = rain.amount; wetU.rtime.value += dt;
+  if (rain.amount > 0.02) {
+    mirror.position.set(cam.position.x, 0.045, cam.position.z); mirror.updateMatrixWorld(true);
+    rain.mesh.visible = false; wetU.tRefl.value = blankTex; wetU.wet.value = 0; // the road must not sample the target it is drawn into
+    mirror.onBeforeRender(renderer, scene, cam);
+    rain.mesh.visible = true; wetU.tRefl.value = mirror.getRenderTarget().texture; wetU.wet.value = rain.amount;
+    wetU.reflMatrix.value.copy(mirror.material.uniforms.textureMatrix.value).multiply(mirrorInv.copy(mirror.matrixWorld).invert());
+  }
   renderer.render(scene, cam);
   hud.speed.textContent = Math.round(drive.speedKmh); hud.gear.textContent = drive.v < -0.2 ? 'R' : drive.gear;
   drawHudDial(Math.abs(drive.speedKmh), hud.gear.textContent);

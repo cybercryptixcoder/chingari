@@ -71,7 +71,7 @@ export class Sky {
     // a separate little scene holding only the dome, for environment captures
     this.envScene = new THREE.Scene(); this.envDome = this.dome.clone(); this.envScene.add(this.envDome);
     this.pmrem = new THREE.PMREMGenerator(renderer); this.envRT = null; this.lastEnvHour = -99;
-    this.nightLevel = 0;
+    this.nightLevel = 0; this.rain = 0; this.lastEnvRain = 0;
   }
   setHour(h) { this.hour = ((h % 24) + 24) % 24; }
   update(dt, focus) {
@@ -88,11 +88,17 @@ export class Sky {
     this.hemi.color.copy(s.zen).lerp(s.haze, 0.5); this.hemi.groundColor.set(0x3a3028).lerp(s.haze, 0.25);
     this.hemi.intensity = s.amb * 0.9 + 0.08;
     this.scene.fog.color.copy(s.haze); this.scene.fog.density = s.fog;
+    if (this.rain > 0) { // monsoon: low grey cloud, no sun, thick wet air
+      const k = this.rain, grey = new THREE.Color(0x7c8286).multiplyScalar(0.25 + 0.75 * (1 - night));
+      u.zenith.value.lerp(grey, k * 0.85); u.horizon.value.lerp(grey, k * 0.8); u.haze.value.lerp(grey, k * 0.8); u.sunCol.value.multiplyScalar(1 - k);
+      this.sun.intensity *= 1 - 0.82 * k; this.hemi.intensity *= 1 - 0.2 * k; this.hemi.color.lerp(grey, k * 0.6);
+      this.scene.fog.color.lerp(grey, k * 0.8); this.scene.fog.density = s.fog * (1 + 1.5 * k);
+    }
     this.dome.position.copy(focus);
-    if (Math.abs(this.hour - this.lastEnvHour) > 0.25) this.captureEnv();
+    if (Math.abs(this.hour - this.lastEnvHour) > 0.25 || Math.abs(this.rain - this.lastEnvRain) > 0.08) this.captureEnv();
   }
   captureEnv() {
-    this.lastEnvHour = this.hour;
+    this.lastEnvHour = this.hour; this.lastEnvRain = this.rain;
     this.envDome.material = this.dome.material;
     const rt = this.pmrem.fromScene(this.envScene, 0, 0.1, 1000);
     if (this.envRT) this.envRT.dispose();

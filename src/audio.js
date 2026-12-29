@@ -34,7 +34,12 @@ export class Audio {
     for (const f of [392, 494]) { const o = C.createOscillator(); o.type = 'square'; o.frequency.value = f; o.connect(hf); o.start(); }
     hf.connect(this.hornG); this.hornG.connect(this.master);
     this.bellT = 3;
+    // monsoon: hiss of rain on tin and tar, under the street
+    const rs = C.createBufferSource(); rs.buffer = buf; rs.loop = true; rs.playbackRate.value = 1.7;
+    const rh = C.createBiquadFilter(); rh.type = 'highpass'; rh.frequency.value = 700; this.rainG = C.createGain(); this.rainG.gain.value = 0;
+    rs.connect(rh); rh.connect(this.rainG); this.rainG.connect(this.master); rs.start();
   }
+  setRain(k) { if (this.rainG) this.rainG.gain.setTargetAtTime(0.55 * k, this.ctx.currentTime, 0.5); }
   setMuted(m) { this.muted = m; if (this.master) this.master.gain.value = m ? 0 : 0.7; }
   update(dt, drive, inp) {
     if (!this.ctx) return;
