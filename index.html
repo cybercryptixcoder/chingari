@@ -28,6 +28,14 @@ html,body{margin:0;height:100%;background:#140d09;overflow:hidden;font-family:"T
 #card h1{margin:0;font:400 92px/1 "Yatra One",serif;color:#ffd23a;text-shadow:4px 4px 0 #1a1a1a}
 #card h2{margin:4px 0 14px;font:400 40px/1 "Alfa Slab One",serif;color:#fff3dc;letter-spacing:4px;text-shadow:3px 3px 0 #1a1a1a}
 #card p{margin:6px 0;font:500 22px/1.2 "Teko",sans-serif;color:#fff3dc}
+#titlecard{display:none;width:min(72vw,860px);height:auto;margin:0 auto 8px;box-shadow:0 0 0 4px #16120f}
+#card.painted{background:none;border:0;box-shadow:none;transform:none;padding:0}
+#card.painted h1,#card.painted h2{display:none}
+#card.painted #titlecard{display:block}
+#card.painted p{text-shadow:2px 2px 0 #16120f}
+#speedo{display:none;width:150px;height:150px}
+#hud.painted #speedo{display:block}
+#hud.painted #dial{display:none}
 #card .go{margin-top:14px;font-size:30px;color:#ffd23a}
 
 </style>
@@ -37,12 +45,12 @@ html,body{margin:0;height:100%;background:#140d09;overflow:hidden;font-family:"T
 </head>
 <body>
 <div id="game"></div>
-<div id="start"><div id="card"><h1>चिंगारी</h1><h2>CHINGARI</h2>
+<div id="start"><div id="card"><canvas id="titlecard" width="1280" height="720"></canvas><h1>चिंगारी</h1><h2>CHINGARI</h2>
 <p>Bombay, sometime in the eighties. One Ambassador. Every street.</p>
 <p>Arrows or WASD to drive · Space handbrake · H horn · C camera · T time · M mute</p>
 <p class="go">Press any key or tap to start</p></div></div>
 <div id="title">चिंगारी <span>CHINGARI</span></div>
-<div id="hud"><div id="dial"><span id="speed">0</span><small>km/h</small><span id="gear">1</span></div><div id="clock"></div></div>
+<div id="hud"><canvas id="speedo" width="360" height="360"></canvas><div id="dial"><span id="speed">0</span><small>km/h</small><span id="gear">1</span></div><div id="clock"></div></div>
 <div id="touch"><div><button data-touch="left">◀</button><button data-touch="right">▶</button></div><div><button data-touch="brake">B</button><button data-touch="gas">▲</button></div></div>
 <script type="module" src="src/main.js"></script>
 </body>

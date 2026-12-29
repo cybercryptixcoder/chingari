@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { rng, clamp } from './util.js';
 import { FOOT } from './street.js';
+import { pickOutfit } from './design/stalls.js';
 
 const PARTS = {
   torso: new THREE.CapsuleGeometry(0.17, 0.42, 4, 10),
@@ -33,8 +34,8 @@ export class People {
     for (let i = 0; i < n; i++) {
       const p = { i }; this.reset(p, 0, true); this.list.push(p);
       const set = (k, j, hex) => this.mesh[k].setColorAt(j, c.set(hex));
-      set('torso', i, p.top); set('head', i, p.skin); set('hair', i, '#121010'); set('skirt', i, p.top); set('drape', i, p.top);
-      for (const s of [0, 1]) { set('leg', i * 2 + s, p.woman ? p.skin : p.pants); set('arm', i * 2 + s, p.sleeve ? p.top : p.skin); }
+      set('torso', i, p.top); set('head', i, p.skin); set('hair', i, '#121010'); set('skirt', i, p.top); set('drape', i, p.drapeC);
+      for (const s of [0, 1]) { set('leg', i * 2 + s, p.sari ? p.skin : p.pants); set('arm', i * 2 + s, p.sleeve ? p.top : p.skin); }
     }
     for (const m of Object.values(this.mesh)) m.instanceColor.needsUpdate = true;
     this.d = new THREE.Object3D(); this.base = new THREE.Matrix4(); this.tmp = new THREE.Matrix4();
@@ -43,11 +44,18 @@ export class People {
     const r = this.r;
     p.woman = r() < 0.42; p.sari = p.woman && r() < 0.8;
     p.top = p.sari ? r.pick(SARI) : r.pick(SHIRT); p.pants = r.pick(PANTS); p.skin = r.pick(SKIN); p.sleeve = r() < 0.5 || p.sari;
+    p.drapeC = p.top; p.kid = false;
+    try { // 1980s crowd palette from the design stream: pale shirts, dark trousers, strong saris with borders
+      const o = pickOutfit(r() * 1e9 | 0);
+      p.woman = o.kind === 'sari' || o.kind === 'salwar'; p.sari = o.kind === 'sari'; p.salwar = o.kind === 'salwar';
+      p.kid = o.kind === 'school'; p.top = o.top; p.pants = o.bottom; p.drapeC = o.border || o.dupatta || o.top;
+      if (p.sari) p.top = o.bottom; p.sleeve = r() < 0.5 || p.woman;
+    } catch (e) { /* keep the plain palette */ }
     p.side = r() < 0.5 ? -1 : 1;
     p.x = p.side * (FOOT.inner - 0.3 + r() * 2.9);
     p.z = first ? pz + 40 - r() * 380 : pz - 200 - r() * 160;
     p.dir = r() < 0.5 ? -1 : 1; p.speed = 0.9 + r() * 0.7; p.phase = r() * 10;
-    p.mode = r() < 0.18 ? 'stand' : 'walk'; p.h = 0.92 + r() * 0.14; p.cross = 0; p.crossT = 5 + r() * 40; p.scare = 0;
+    p.mode = r() < 0.18 ? 'stand' : 'walk'; p.h = p.kid ? 0.68 + r() * 0.1 : 0.92 + r() * 0.14; p.cross = 0; p.crossT = 5 + r() * 40; p.scare = 0;
     p.yaw = p.dir < 0 ? 0 : Math.PI;
   }
   update(dt, player, traffic) {
@@ -88,8 +96,8 @@ export class People {
       put('hair', i, 0, 1.62, 0.01, -0.2, 1, p.woman ? 1.25 : 1, 1);
       put('leg', i * 2, -0.1, hip, 0, sw); put('leg', i * 2 + 1, 0.1, hip, 0, -sw);
       put('arm', i * 2, -0.23, 1.42, 0, -sw * 0.8); put('arm', i * 2 + 1, 0.23, 1.42, 0, sw * 0.8);
-      put('skirt', i, 0, p.sari ? hip + 0.08 : -10, 0, 0, 1, p.sari ? 1 : 0.01, 1);
-      put('drape', i, p.sari ? 0.12 : 0, p.sari ? 1.28 : -10, 0.05, 0.1, p.sari ? 1 : 0.01, 1, 1);
+      put('skirt', i, 0, p.sari ? hip + 0.08 : p.salwar ? hip + 0.12 : -10, 0, 0, p.salwar ? 0.75 : 1, p.sari ? 1 : p.salwar ? 0.55 : 0.01, p.salwar ? 0.75 : 1); // sari, or a knee-length kameez
+      const dr = p.sari || p.salwar; put('drape', i, dr ? 0.12 : 0, dr ? 1.28 : -10, 0.05, 0.1, dr ? 1 : 0.01, 1, 1);
       n++;
     }
     for (const m of Object.values(this.mesh)) m.instanceMatrix.needsUpdate = true;

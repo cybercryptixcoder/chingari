@@ -5,6 +5,7 @@ import { Sky } from './sky.js';
 import { Street } from './street.js';
 import { FONTS as SIGN_FONTS } from './signs.js';
 import { FONTS as DESIGN_FONTS } from './design/paint.js';
+import { drawTitleCard, drawSpeedo } from './design/ui.js';
 const FONTS = [...new Set([...SIGN_FONTS, ...Object.values(DESIGN_FONTS).flat()])];
 import { Drive, ChaseCam } from './drive.js';
 import { Traffic } from './traffic.js';
@@ -64,6 +65,20 @@ function input() {
 }
 
 const hud = { speed: document.getElementById('speed'), gear: document.getElementById('gear'), clock: document.getElementById('clock') };
+// painted title card and enamel speed dial from the design stream; plain HTML stays as the fallback
+let speedo = null, speedoKey = '';
+try {
+  const tc = document.getElementById('titlecard');
+  drawTitleCard(tc.getContext('2d'), tc.width, tc.height);
+  document.getElementById('card').classList.add('painted');
+  const sc = document.getElementById('speedo');
+  speedo = sc.getContext('2d'); document.getElementById('hud').classList.add('painted');
+} catch (e) { console.warn('painted UI unavailable', e); speedo = null; }
+function drawHudDial(kmh, gear) {
+  const key = Math.round(kmh) + '|' + gear; if (!speedo || key === speedoKey) return; speedoKey = key;
+  try { speedo.clearRect(0, 0, 360, 360); drawSpeedo(speedo, 180, 180, 170, kmh, String(gear)); }
+  catch (e) { document.getElementById('hud').classList.remove('painted'); speedo = null; }
+}
 const world = { obstacles: [] };
 const auto = q.get('auto') ? 1 : 0; // automated screenshot runs drive themselves
 let last = performance.now(), frames = 0, fpsT = 0;
@@ -86,6 +101,7 @@ function frame(now) {
   chase.update(dt, drive);
   renderer.render(scene, cam);
   hud.speed.textContent = Math.round(drive.speedKmh); hud.gear.textContent = drive.v < -0.2 ? 'R' : drive.gear;
+  drawHudDial(Math.abs(drive.speedKmh), hud.gear.textContent);
   const hh = Math.floor(sky.hour), mm = Math.floor((sky.hour - hh) * 60);
   hud.clock.textContent = `${((hh + 11) % 12) + 1}:${String(mm).padStart(2, '0')} ${hh < 12 ? 'am' : 'pm'}`;
   frames++; fpsT += dt; if (fpsT > 1) { window.__stats = { fps: Math.round(frames / fpsT), calls: renderer.info.render.calls, tris: renderer.info.render.triangles, z: Math.round(car.position.z) }; frames = 0; fpsT = 0; }
