@@ -18,7 +18,7 @@ const scene = new THREE.Scene();
 const cam = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 1400);
 addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); });
 
-const sky = new Sky(renderer, scene); sky.setHour(q.get('hour') ? +q.get('hour') : 17.2);
+const sky = new Sky(renderer, scene); sky.setHour(q.get('hour') ? +q.get('hour') : 10.5);
 await Promise.race([Promise.all(FONTS.map((f) => document.fonts.load(`40px "${f}"`))), new Promise((r) => setTimeout(r, 3000))]);
 const street = new Street(scene);
 const car = buildAmbassador({ color: 0xefe9da }); car.position.set(-1.6, 0, -6); scene.add(car);

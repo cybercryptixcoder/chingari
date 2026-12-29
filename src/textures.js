@@ -42,13 +42,15 @@ export function roadTexture(seed = 1) {
   for (let x = 0; x < W; x += 4) {
     const d = Math.abs(x / PX - G) / ROAD.half; g.fillStyle = `rgba(150,128,98,${Math.min(0.5, d ** 4 * 0.45 + 0.05)})`; g.fillRect(x, 0, 4, H);
   }
-  // potholes: dark rough bowls with a lighter crumbling rim, some holding muddy water
-  for (let i = 0; i < 9; i++) {
-    const x = X(-ROAD.half + 0.5 + r() * (ROAD.half * 2 - 1)), y = r() * H, s = (0.25 + r() * 0.6) * PX;
-    g.fillStyle = 'rgba(120,104,84,0.8)'; g.beginPath(); g.ellipse(x, y, s * 1.25, s * 0.95, r() * 3, 0, 7); g.fill();
-    g.fillStyle = r() < 0.4 ? '#4a3e30' : '#1d1a17'; g.beginPath();
-    for (let k = 0; k < 12; k++) { const a = k / 12 * 7, rr = s * (0.7 + r() * 0.4); k ? g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr * 0.8) : g.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr * 0.8); }
-    g.fill();
+  // potholes: ragged dark hollows with crumbled edges, some holding muddy water
+  for (let i = 0; i < 10; i++) {
+    const x = X(-ROAD.half + 0.5 + r() * (ROAD.half * 2 - 1)), y = r() * H, s = (0.2 + r() * 0.55) * PX, wet = r() < 0.35;
+    const pts = []; for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, rr = s * (0.55 + r() * 0.7); pts.push([x + Math.cos(a) * rr * 1.3, y + Math.sin(a) * rr]); }
+    const path = (grow) => { g.beginPath(); pts.forEach(([px, py], k) => { const qx = x + (px - x) * grow, qy = y + (py - y) * grow; k ? g.lineTo(qx, qy) : g.moveTo(qx, qy); }); g.closePath(); };
+    g.fillStyle = 'rgba(70,62,52,0.55)'; path(1.25); g.fill();             // broken edge
+    g.fillStyle = wet ? 'rgba(78,66,50,0.95)' : 'rgba(24,22,19,0.95)'; path(1); g.fill();
+    for (let k = 0; k < 30; k++) { g.fillStyle = `rgba(${90 + r() * 50},${80 + r() * 40},${60 + r() * 30},0.8)`; g.fillRect(x + (r() - 0.5) * s * 2.2, y + (r() - 0.5) * s * 1.6, 2 + r() * 3, 2 + r() * 3); }
+    if (wet) { g.fillStyle = 'rgba(160,170,175,0.25)'; path(0.6); g.fill(); }
   }
   // oil drips down the lane centres, tyre polish
   const lanes = [-4.5, -1.6, 1.6, 4.5];

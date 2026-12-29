@@ -35,16 +35,16 @@ void main(){
 
 // Keyframes over the day (hour -> colours). Warm, smoggy 80s Bombay.
 const K = [
-  { h: 0,  zen: '#060a18', hor: '#151a2c', haze: '#1c1a22', sun: '#000000', amb: 0.10, fog: 0.016 },
-  { h: 5,  zen: '#0d1430', hor: '#2a2640', haze: '#2e2a34', sun: '#000000', amb: 0.14, fog: 0.016 },
-  { h: 6.3,zen: '#3b4e78', hor: '#d98a64', haze: '#c49377', sun: '#ff9a5a', amb: 0.45, fog: 0.014 },
-  { h: 8,  zen: '#5a86b8', hor: '#e2c2a2', haze: '#d8bba0', sun: '#ffd9a8', amb: 0.8,  fog: 0.010 },
-  { h: 12, zen: '#5f93c9', hor: '#d7cdbf', haze: '#d2c6b4', sun: '#fff2dc', amb: 1.0,  fog: 0.0085 },
-  { h: 16, zen: '#5b88bd', hor: '#e2c49c', haze: '#d9b991', sun: '#ffd59a', amb: 0.85, fog: 0.0095 },
-  { h: 17.6,zen:'#4c6596', hor: '#f0a265', haze: '#d9946a', sun: '#ff9548', amb: 0.62, fog: 0.012 },
-  { h: 18.6,zen:'#283158', hor: '#c8644a', haze: '#9a5a52', sun: '#ff5a2a', amb: 0.35, fog: 0.014 },
-  { h: 19.6,zen:'#0e1330', hor: '#3a2c44', haze: '#3a2e3a', sun: '#000000', amb: 0.16, fog: 0.016 },
-  { h: 24, zen: '#060a18', hor: '#151a2c', haze: '#1c1a22', sun: '#000000', amb: 0.10, fog: 0.016 },
+  { h: 0,  zen: '#060a18', hor: '#151a2c', haze: '#1c1a22', sun: '#000000', amb: 0.10, fog: 0.0104 },
+  { h: 5,  zen: '#0d1430', hor: '#2a2640', haze: '#2e2a34', sun: '#000000', amb: 0.14, fog: 0.0104 },
+  { h: 6.3,zen: '#3b4e78', hor: '#d98a64', haze: '#c49377', sun: '#ff9a5a', amb: 0.45, fog: 0.0091 },
+  { h: 8,  zen: '#5a86b8', hor: '#e2c2a2', haze: '#d8bba0', sun: '#ffd9a8', amb: 0.8,  fog: 0.0065 },
+  { h: 12, zen: '#5f93c9', hor: '#d7cdbf', haze: '#d2c6b4', sun: '#fff2dc', amb: 1.0,  fog: 0.0055 },
+  { h: 16, zen: '#5b88bd', hor: '#e2c49c', haze: '#d9b991', sun: '#ffd59a', amb: 0.85, fog: 0.0062 },
+  { h: 17.6,zen:'#4c6596', hor: '#f0a265', haze: '#d9946a', sun: '#ff9548', amb: 0.62, fog: 0.0078 },
+  { h: 18.6,zen:'#283158', hor: '#c8644a', haze: '#9a5a52', sun: '#ff5a2a', amb: 0.35, fog: 0.0091 },
+  { h: 19.6,zen:'#0e1330', hor: '#3a2c44', haze: '#3a2e3a', sun: '#000000', amb: 0.16, fog: 0.0104 },
+  { h: 24, zen: '#060a18', hor: '#151a2c', haze: '#1c1a22', sun: '#000000', amb: 0.10, fog: 0.0104 },
 ];
 const tmpA = new THREE.Color(), tmpB = new THREE.Color();
 function sample(hour) {
@@ -83,10 +83,10 @@ export class Sky {
     u.sunDir.value.copy(dir); u.zenith.value.copy(s.zen); u.horizon.value.copy(s.hor); u.haze.value.copy(s.haze);
     u.sunCol.value.copy(s.sun); u.time.value += dt;
     const night = 1 - smooth(-0.12, 0.12, dir.y); this.nightLevel = night; u.night.value = night;
-    this.sun.color.copy(s.sun); this.sun.intensity = 3.2 * smooth(-0.02, 0.18, dir.y);
+    this.sun.color.copy(s.sun); this.sun.intensity = 4.0 * smooth(-0.02, 0.18, dir.y);
     this.sun.position.copy(focus).addScaledVector(dir, 120); this.sun.target.position.copy(focus);
     this.hemi.color.copy(s.zen).lerp(s.haze, 0.5); this.hemi.groundColor.set(0x3a3028).lerp(s.haze, 0.25);
-    this.hemi.intensity = s.amb * 1.1 + 0.08;
+    this.hemi.intensity = s.amb * 0.9 + 0.08;
     this.scene.fog.color.copy(s.haze); this.scene.fog.density = s.fog;
     this.dome.position.copy(focus);
     if (Math.abs(this.hour - this.lastEnvHour) > 0.25) this.captureEnv();
