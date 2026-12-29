@@ -95,11 +95,14 @@ function planSide(r, side) {
 }
 
 // --- facade painting --------------------------------------------------------
-function streaks(g, x, y, w, r, n = 6, len = 60) { // monsoon water stains under ledges
-  for (let i = 0; i < n; i++) {
-    const sx = x + r() * w, l = len * (0.4 + r());
-    const gr = g.createLinearGradient(0, y, 0, y + l); gr.addColorStop(0, `rgba(30,32,28,${0.25 + r() * 0.3})`); gr.addColorStop(1, 'rgba(30,32,28,0)');
-    g.fillStyle = gr; g.fillRect(sx, y, 2 + r() * 8, l);
+function streaks(g, x, y, w, r, n = 6, len = 60) { // black monsoon mould running down from every ledge
+  // a soft dark band right under the ledge, then drips of different lengths
+  const band = g.createLinearGradient(0, y, 0, y + len * 0.35); band.addColorStop(0, 'rgba(22,24,20,0.7)'); band.addColorStop(1, 'rgba(22,24,20,0)');
+  g.fillStyle = band; g.fillRect(x, y, w, len * 0.35);
+  for (let i = 0; i < n * 2; i++) {
+    const sx = x + r() * w, l = len * (0.4 + r() * 1.8), wd = 3 + r() * 16;
+    const gr = g.createLinearGradient(0, y, 0, y + l); gr.addColorStop(0, `rgba(20,22,18,${0.45 + r() * 0.45})`); gr.addColorStop(1, 'rgba(20,22,18,0)');
+    g.fillStyle = gr; g.fillRect(sx, y, wd, l);
   }
 }
 function windowPx(g, ge, b, x, y, w, h, r, kind) {
@@ -186,6 +189,16 @@ function paintBuilding(g, ge, b, x0, r) {
   g.fillStyle = b.wall; g.fillRect(x0, top, wpx, hpx);
   // plaster mottling and soot
   for (let i = 0; i < wpx * hpx / 90; i++) { g.fillStyle = `rgba(${r() < 0.5 ? '255,250,240' : '40,36,30'},${r() * 0.07})`; g.fillRect(x0 + r() * wpx, top + r() * hpx, 3 + r() * 12, 3 + r() * 12); }
+  for (let i = 0; i < 3; i++) if (r() < 0.5) { // patches repainted in a slightly different wash
+    const c = new THREE.Color(b.wall).offsetHSL((r() - 0.5) * 0.04, (r() - 0.5) * 0.2, (r() - 0.5) * 0.12);
+    const px = x0 + r() * wpx * 0.8, pw = Math.min(40 + r() * 120, x0 + wpx - px);
+    g.fillStyle = '#' + c.getHexString(); g.fillRect(px, top + r() * hpx * 0.7, pw, 30 + r() * 90);
+  }
+  for (let i = 0; i < wpx / 30; i++) { // blotchy greenish-black damp creeping across the wall
+    const px = x0 + r() * wpx, py = top + r() * hpx, rr = 6 + r() * 26;
+    const gd = g.createRadialGradient(px, py, 0, px, py, rr); gd.addColorStop(0, `rgba(34,40,28,${0.18 + r() * 0.25})`); gd.addColorStop(1, 'rgba(34,40,28,0)');
+    g.fillStyle = gd; g.fillRect(px - rr, py - rr, rr * 2, rr * 2);
+  }
   if (r() < 0.35) for (let i = 0; i < 3; i++) { // fallen plaster showing brick
     const px = x0 + r() * wpx, py = top + r() * hpx * 0.8, pw = 20 + r() * 40, ph = 14 + r() * 24;
     g.fillStyle = '#9a5a40'; g.fillRect(px, py, pw, ph); g.fillStyle = 'rgba(60,30,20,0.5)';
@@ -227,8 +240,8 @@ function paintBuilding(g, ge, b, x0, r) {
     g.fillStyle = shade3(b.wall, 1.15); g.fillText(b.name.toUpperCase(), x0 + wpx / 2, top + PXM * 0.5);
   }
   // dark band of grime along the bottom (splash from the road)
-  const bg = g.createLinearGradient(0, AH - PXM * 0.8, 0, AH); bg.addColorStop(0, 'rgba(50,40,30,0)'); bg.addColorStop(1, 'rgba(50,40,30,0.6)');
-  g.fillStyle = bg; g.fillRect(x0, AH - PXM * 0.8, wpx, PXM * 0.8);
+  const bg = g.createLinearGradient(0, AH - PXM * 1.6, 0, AH); bg.addColorStop(0, 'rgba(50,40,30,0)'); bg.addColorStop(1, 'rgba(50,40,30,0.7)');
+  g.fillStyle = bg; g.fillRect(x0, AH - PXM * 1.6, wpx, PXM * 1.6);
   return shops;
 }
 
