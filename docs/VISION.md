@@ -427,3 +427,6 @@ Next, in order:
 - Every coach has 4-5 windows along each span.
 - Near people are 15% bigger and posed: the mother turned three-quarters with her hand out to her child, the man in the white kurta mid-step, the cook leaning over his kadhai.
 - Motion (round 19b): every lit thing breathes on its own phase (bulbs, shop interiors, train windows), and now and then a bulb on a loose wire stutters. Already moving: the train every 40 s with its sound, rumble and shake; crows that lift as it passes and kites that dip; steam off the kadhai; walkers swinging their arms and legs; the auto-rickshaw; the car's idle shiver and swinging charms.
+
+### The opening (Dec 30, ~16:45 UTC), his idea of Dec 30 09:48 with the game's own Chingari board (his 10:03 pick)
+- The page opens looking up at the evening sky: the painted title board (src/design/ui.js, the in-game "चिंगारी / CHINGARI" card) drops in on two chains, bounces and sways, the left chain snaps and it swings on the right one, then that one goes and the board falls away down through the picture while the camera follows it down from the sky into the street (the painted sky turns with the camera). It lasts about 5.6 s; the train reaches its hero moment just as the board falls away. A tap or any key fast-forwards it; `?nointro` or `?still` leaves it out.

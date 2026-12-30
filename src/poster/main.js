@@ -8,6 +8,7 @@ import { drawFrame } from './frame.js';
 import { loadFonts, signTexture } from './signs.js';
 import { buildLife, animateLife, charm } from './life.js';
 import { Sound } from './sound.js';
+import { Intro } from './intro.js';
 
 const q = new URLSearchParams(location.search);
 const V = '1';
@@ -41,6 +42,7 @@ const meta = await fetch(new URL(`../../assets/models/city_set.json?v=${V}`, imp
 const cam = meta.camera;   // Blender (x, y, z) -> game (x, z, -y)
 camera.position.set(cam.pos[0], cam.pos[2], -cam.pos[1]); camera.rotation.set(THREE.MathUtils.degToRad(cam.pitch_deg), 0, 0); camera.fov = cam.vfov_deg; camera.updateProjectionMatrix();
 const base = camera.position.clone();
+const basePitch = camera.rotation.x;
 const fontsReady = loadFonts();
 const setMat = paintMaterial();
 const gltf = await loader.loadAsync(new URL(`../../assets/models/city_set.glb?v=${V}`, import.meta.url).href);
@@ -114,10 +116,12 @@ for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => sound.st
 
 // ---- the loop ----
 const clock = new THREE.Clock(); let t = 0;
+let intro = (q.has('still') || q.has('nointro')) ? null : new Intro(wrap);
+if (intro) await intro.ready;
 const tv = new THREE.Vector3(), sparkP = new THREE.Vector3();
 const glowP = pic.mat.uniforms.uGlowP.value, glowC = pic.mat.uniforms.uGlowC.value;
 const STILL = q.has('still');
-const t0 = +(q.get('train') ?? 5.7);   // the hero still: the cab's face about a third in from the left     // seconds into the cycle at load (the screenshot shows it on the bridge)
+const t0 = +(q.get('train') ?? (q.has('still') || q.has('nointro') ? 5.7 : 5.7 - 5.6));   // with the opening, the train reaches its hero moment just as the board falls away   // the hero still: the cab's face about a third in from the left     // seconds into the cycle at load (the screenshot shows it on the bridge)
 function frame() {
   const dt = Math.min(0.05, clock.getDelta()); t += dt;
   hazeUniforms.uTime.value = t;
@@ -142,6 +146,12 @@ function frame() {
   for (const [i, c] of (car.userData.charms || []).entries()) c.rotation.z = Math.sin(t * 2.3 + i) * 0.12 + Math.sin(t * 31) * 0.02;
   const shake = near * near * 0.012;     // the ground trembles as the rake thunders over
   camera.position.x = base.x + Math.sin(t * 0.21) * 0.35 + (Math.random() - 0.5) * shake; camera.position.y = base.y + Math.sin(t * 0.13) * 0.06 + (Math.random() - 0.5) * shake;
+  if (intro) {   // the opening: the board drops, the camera follows it down from the sky into the street
+    intro.update(dt, frameCv.width, frameCv.height);
+    camera.rotation.x = basePitch + intro.lookUp * THREE.MathUtils.degToRad(34);
+    pic.mat.uniforms.uSkyShift.value = intro.lookUp * 0.55;
+    if (intro.done) { intro = null; pic.mat.uniforms.uSkyShift.value = 0; }
+  }
   pic.render(scene, camera, t);
   requestAnimationFrame(frame);
 }

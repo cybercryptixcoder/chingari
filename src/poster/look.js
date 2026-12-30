@@ -157,7 +157,7 @@ const postFS = /* glsl */`
 precision highp float;
 varying vec2 vUv;
 uniform sampler2D tColor, tDepth; uniform vec2 uRes; uniform float uNear, uFar, uTime, uShake, uInk;
-uniform vec3 uSkyA, uSkyB, uSkyC, uSkyD, uSkyE, uSkyF; uniform float uSkyLine;
+uniform vec3 uSkyA, uSkyB, uSkyC, uSkyD, uSkyE, uSkyF; uniform float uSkyLine, uSkyShift;
 uniform vec4 uGlowP[6]; uniform vec3 uGlowC[6];
 float lin(float z){ float n = uNear, f = uFar; return (2.0 * n) / (f + n - (z * 2.0 - 1.0) * (f - n)); }
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -165,7 +165,7 @@ float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
   return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y); }
 float fbm(vec2 p){ float a = 0.5, s = 0.0; for (int i = 0; i < 5; i++){ s += a * noise(p); p *= 2.03; a *= 0.5; } return s; }
 vec3 sky(vec2 p){            // the painted sky: orange dominant over the rooftops, through coral and violet to blue
-  float y = p.y;
+  float y = p.y + uSkyShift; p.y = y;      // when the camera looks up (the opening), the painted sky turns with it
   float t = clamp((y - uSkyLine) / (0.985 - uSkyLine), 0.0, 1.0);
   vec3 c = mix(uSkyF, uSkyE, smoothstep(0.08, 0.3, t));
   c = mix(c, uSkyD, smoothstep(0.3, 0.5, t));
@@ -245,7 +245,7 @@ export class Picture {
     this.mat = new THREE.ShaderMaterial({ vertexShader: postVS, fragmentShader: postFS, depthTest: false, depthWrite: false, uniforms: {
       tColor: { value: this.rt.texture }, tDepth: { value: this.rt.depthTexture }, uRes: { value: new THREE.Vector2() },
       uNear: { value: 0.3 }, uFar: { value: 400 }, uTime: { value: 0 }, uShake: { value: 0 }, uInk: { value: 1.4 },
-      uSkyA: { value: sky[0] }, uSkyB: { value: sky[1] }, uSkyC: { value: sky[2] }, uSkyD: { value: sky[3] }, uSkyE: { value: sky[4] }, uSkyF: { value: sky[5] }, uSkyLine: { value: 0.70 },
+      uSkyA: { value: sky[0] }, uSkyB: { value: sky[1] }, uSkyC: { value: sky[2] }, uSkyD: { value: sky[3] }, uSkyE: { value: sky[4] }, uSkyF: { value: sky[5] }, uSkyLine: { value: 0.70 }, uSkyShift: { value: 0 },
     } });
     this.mat.uniforms.uGlowP = { value: Array.from({ length: 6 }, () => new THREE.Vector4()) };
     this.mat.uniforms.uGlowC = { value: Array.from({ length: 6 }, () => new THREE.Color()) };
