@@ -349,3 +349,5 @@ Night:
 ## Dec 30 15:55 design: review of r21 in reviews/R16.md. Open the deep street to the vanishing point (signs, auto, tiny people, haze), build up the café block as a tall shuttered house, and make the plate legible.
 
 ## Dec 30 15:58 design: rechecked the opening (5f71dfb). All R15 items are done, and it's approved from the design side. The build owns asking him about 1984 or 1980.
+
+## Dec 30 16:00 design: review of r22 in reviews/R17.md. The hero still is accepted as the base. Polish in order: mid-street painted signboards, a larger plate, rounder people, warm interior glows deep in the street.
