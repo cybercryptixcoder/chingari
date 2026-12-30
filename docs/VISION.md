@@ -73,6 +73,25 @@ before the blur; without it the bloom blacked out the frame.
   breaks, post-monsoon Oct), with transitions instead of an on/off rain toggle.
   Humidity, wind, cloud cover, light and puddles all follow it.
 
+## Real map: what's built (Dec 30, 01:30 UTC)
+
+- OpenStreetMap's own servers (Overpass, Geofabrik) are blocked from the build
+  machine, but **Overture Maps** (which includes OpenStreetMap) works: 58,404
+  building footprints and 19,218 road segments for Colaba to Dadar, packed by
+  `tools/map/build_tiles.py` into `data/map/` (1 km region files).
+- `src/map.js` streams 200 m cells around the car: roads at their real widths,
+  buildings extruded on their real footprints and dressed from a painted facade
+  atlas (district washes, shopfronts with the design stream's boards, lit windows
+  at night), procedural infill where the map has gaps, street lamps, walls you
+  collide with. Minimap with the road's period name and the district.
+- `src/citytraffic.js` and city mode in `src/people.js`: traffic keeps left on the
+  real road graph and picks a road at each junction; people walk the road edges.
+- `?mode=street` still opens the old endless street.
+
+Dec 30 01:16 UTC, his words: "get everything going full steam ahead. Make sure
+it's all working, and get the ball rolling" (build and design streams both resume
+in the same conversation).
+
 ## Working rules
 
 - The game stays playable at the same private claude.ai link, updated as it
