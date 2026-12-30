@@ -416,3 +416,8 @@ Next, in order:
 - The hill's roofs step like a slope (heights vary ±0.04 of the picture) and two second-tier houses stand clearly taller.
 - Four bunting and bulb strings droop between the hill houses again, strung in front of the hill so no house hides them, all above the train.
 - Review shots are now rendered at 1080×1920.
+
+### Build round 18 (Dec 30, ~16:20 UTC), from design review R12 (docs/design/reviews/R12.md)
+- Hill houses are taller than wide now, like his (4.6-8.8 m wide, more storeys), so each tier holds more, narrower, overlapping houses.
+- The near-left turquoise house has a flat roof too, so nothing on the left covers the train's cab any more.
+- The cafe counter carries big lidded glass jars, two bare bulbs hang over it, and the cafe man behind it wears white.

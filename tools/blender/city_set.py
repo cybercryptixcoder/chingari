@@ -242,7 +242,7 @@ def street_side(sg, seeds, start_y, end_y, P, names, heights, looks=()):
 # his image: on the left a big orange house with wooden shutters and laundry, then a turquoise one under a tiled roof;
 # on the right a cream-ochre house under tiles. The rest stay each their own.
 street_side(-1, 1000, 3.0, 19.0, P_near, [SHOP_NAMES[i] for i in (2, 4, 6, 8)], [2, 2, 2, 2, 2],
-            [dict(wall=H('#E07A3A'), roof='flat', eave=0.3, balconies=True, gable=False, style=0), dict(wall=H('#4FB3A0'), roof='tile', eave=0.9, gable=True, balconies=True)])
+            [dict(wall=H('#E07A3A'), roof='flat', eave=0.3, balconies=True, gable=False, style=0), dict(wall=H('#4FB3A0'), roof='flat', eave=0.3, gable=False, balconies=True)])
 street_side(1, 2000, 3.0, 19.0, P_near, [SHOP_NAMES[i] for i in (1, 5, 7, 9)], [2, 2, 2, 3, 2], [dict(wall=H('#E9C27A'), roof='tile', eave=1.0, balconies=True, gable=False)])
 near = P_near.build(); shops = P_shop.build()
 
@@ -267,11 +267,11 @@ def jar_counter(P, M, w, r):
     P.box(L(0, -0.42, 0.12), w - 0.1, 0.04, 0.6, {'front': H('#F2D59A')}, glow=True)          # the lit glass front
     for tier, (yy, zz) in enumerate(((-0.15, 0.85), (0.15, 1.17))):
         if tier: P.box(L(0, yy, zz - 0.06), w - 0.2, 0.36, 0.06, {'front': H('#7A4A22')})
-        n = int((w - 0.3) / 0.36)
+        n = int((w - 0.3) / 0.45)
         for k in range(n):
             jx = -w / 2 + 0.3 + k * (w - 0.5) / max(1, n - 1)
             fill = r.choice([H('#E8B060'), H('#D48A3A'), H('#F2D59A'), H('#C0703A'), H('#E8D9B0')])
-            P.cyl(L(jx, yy, zz), 0.14, 0.32, fill, 10, top=H('#C0251A'), glow=True)
+            P.cyl(L(jx, yy, zz), 0.19, 0.42, fill, 10, top=H('#C0251A'), glow=True)    # big lidded glass jars
 def crates(P, x, y, n, r):
     z = 0.0
     for k in range(n):
@@ -286,6 +286,9 @@ rs = random.Random(4242)
 shopfront(P_sp, frame(-4.75, 4.6, 0, math.pi / 2 - 0.55), 6.4, 2.9, 7101, 'cafe')
 shopfront(P_sp, frame(4.75, 4.9, 0, -(math.pi / 2 - 0.55)), 6.0, 2.9, 7102, 'shop')
 jar_counter(P_sp, frame(-2.7, 3.0, 0, -0.55), 2.4, rs)
+for k in range(2):   # two bare bulbs hanging over the cafe counter
+    P_sp.box(frame(-3.0 + k * 0.9, 3.2 + k * 0.4, 2.0), 0.02, 0.02, 0.9, {'front': INK})
+    P_sp.cyl(frame(-3.0 + k * 0.9, 3.2 + k * 0.4, 1.88), 0.1, 0.16, H('#FFE7A0'), 8, glow=True)
 # (no crate stack at the lower left: the cafe's lit interior shows there, design R7)
 for k in range(3): P_sp.cyl(frame(-2.9 + k * 0.3, 5.4, 2.2), 0.07, 0.14, H('#FFE7A0'), 8, glow=True)
 P_sp.box(frame(-2.6, 7.0, 0, -0.2), 1.6, 0.4, 0.45, {'front': H('#7A4A22'), 'top': H('#9B6A32')})          # a bench
@@ -396,7 +399,7 @@ for ti, (P, ty, tz, (xa, xb), ytop, base) in enumerate(TIERS):
     x = xa; i = 0
     while x < xb:
         r = random.Random(base + i * 13)
-        w = (8.5 + r.random() * 4.5) if ti < 2 else (7.0 + r.random() * 4.0) if ti == 2 else (6.0 + r.random() * 4.0)   # 2-3x bigger houses (design R3)
+        w = (6.0 + r.random() * 2.8) if ti < 2 else (5.2 + r.random() * 2.4) if ti == 2 else (4.6 + r.random() * 2.2)   # taller than wide, like his (design R12)   # 2-3x bigger houses (design R3)
         tower = ti in (2, 3) and r.random() < 0.16    # now and then a tall narrow tower among them
         if tower: w = 3.6 + r.random() * 1.2
         if r.random() < 0.12: x += 0.6 + r.random() * 1.5     # a gap now and then: a tree or a lane

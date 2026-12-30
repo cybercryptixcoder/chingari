@@ -102,7 +102,8 @@ export function buildLife(scene, meta) {
   place('man', 3.4, -9.4, 2.4); place('child', -2.3, -16.5, 0.1);
   // right beside the car, at the stalls spilling onto the road: the cafe's man behind his jars, a mother and child buying,
   // the cook at his kadhai and a customer waiting
-  place('cap', -3.45, -4.9, Math.PI - 0.45, 0, 1); place('woman', -1.35, -2.4, 0.9, 0, 0, { sari: 0xd4384e }); place('child', -1.15, -3.0, 1.3);   // his poster's red-sari mother and child, lower left   // his poster's red-sari mother, lower left 
+  place('cap', -3.2, -3.9, Math.PI - 0.55, 0, 1, { shirt: 0xf7f0dc });   // the cafe man in white behind his jars
+  place('woman', -1.35, -2.4, 0.9, 0, 0, { sari: 0xd4384e }); place('child', -1.15, -3.0, 1.3);   // his poster's red-sari mother and child, lower left
   place('man', 3.55, -5.7, Math.PI / 2 + 0.3, 0, 1); place('man', 1.75, -6.3, -Math.PI / 2 + 0.5);
   for (let i = 0; i < 34; i++) {     // the crowd thickens down the street, the way it does near a station
     const side = r() < 0.5 ? -1 : 1, kind = pick(r, ['man', 'man', 'woman', 'cap', 'man', 'woman', 'child']);
