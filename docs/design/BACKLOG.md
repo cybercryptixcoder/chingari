@@ -11,8 +11,11 @@ Running list, worked top to bottom. ✓ done · ✱ in progress · ○ next. New
 - ✓ Irani café + provision store interiors (interior.js)
 - ✓ Crowd looks by district and season (pickLook)
 - ✓ Style guide: STYLE-GUIDE.md + one-page PNG
-- ○ Flora Fountain detail: pavement booksellers, traffic island, fountain lamps
-- ○ Help land landmark + season sets in the game; verify in screenshots
+- ✓ Flora Fountain set: palette + notes, booksellers' spreads and spine stacks (flora.js)
+- ✱ Help land landmark + season sets in the game; verify in screenshots (integration order sent 02:20)
+- ○ VT set: Gothic detail (dome, statues, gargoyles), forecourt taxi rank, VT station board
+- ○ Crawford Market set: frieze panel texture, fruit and bird stalls
+- ○ Marine Drive set: Deco row variety, sea wall, tetrapods, Queen's Necklace lamp spacing
 
 ## Done (see EXCHANGE.md for details)
 - Palette, lettering, boards, hoardings, faces, trucks, shutters, wall ads, posters, bus, café, cinema, UI, taxi glass, stalls + clothing, glow signs, monsoon kit, real-map districts + building dress, landmarks, seasons

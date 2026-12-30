@@ -1,0 +1,12 @@
+import './fonts.mjs';
+import { createCanvas } from '@napi-rs/canvas';
+import fs from 'fs';
+const R = '../../src/design/';
+const { setCanvasFactory } = await import(R + 'paint.js');
+const { drawBookSpread, drawBookSpines } = await import(R + 'flora.js');
+const { drawBusStopPlate, drawMilestone } = await import(R + 'furniture.js');
+setCanvasFactory((w, h) => createCanvas(w, h));
+const c = createCanvas(1600, 600), g = c.getContext('2d'); g.fillStyle = '#2a211b'; g.fillRect(0, 0, 1600, 600);
+drawBookSpread(g, 20, 20, 900, 360); drawBookSpines(g, 940, 20, 160, 560); drawBusStopPlate(g, 1130, 20, 440, 260, { routes: [1, 3, 21, 66, 103, 108, 123, 138] }); drawMilestone(g, 1130, 310, 200, 270, { miles: 'ONE' });
+drawBookSpread(g, 20, 400, 900, 180, { seed: 5 });
+fs.writeFileSync('/mnt/project-files/chingari-design/progress/d20-flora-fountain.png', c.toBuffer('image/png')); console.log('ok');

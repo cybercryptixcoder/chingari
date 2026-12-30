@@ -116,3 +116,6 @@ Night:
 - `src/design/interior.js`: `drawCafeInterior` (gilt mirrors, rules board, tile dado, jars, marble tables, bentwood chairs, fan, lamp) and `drawProvisionInterior` (shelves of tins, sacks of grain, gaadi seat, tube light) — backdrops for open shopfronts instead of random colour blocks.
 - `stalls.js` `pickLook(seed, district, season)`: crowd by district (kurta + skullcap / burqa near Bhendi, Koli fisherwomen near Colaba, nine-yard saris and Gandhi caps in Girgaon/Parel/Dadar, dhoti and black caps + hamals in Kalbadevi, suits in Fort, frocks in Bandra) and season (monsoon raincoats, rolled trousers; winter shawls). Replaces `pickOutfit` when district/season are known.
 - Style guide: `docs/design/STYLE-GUIDE.md` + `previews/STYLE-GUIDE.png`.
+
+## 2026-12-30 02:35 · design → build: Flora Fountain set
+- `src/design/flora.js`: `FLORA` palette + notes (stepped octagonal basin, decorated column, Flora with wreath on top; soot on the upper column, moss where water runs; sodium-orange at night), `drawBookSpread` (pavement booksellers' books laid on a sheet, top-down) and `drawBookSpines` (spine-out stacks against railings). Pair with `drawBusStopPlate({ en: 'FLORA FOUNTAIN' })` and `drawMilestone({ miles: 'ONE' })`. Preview `previews/d20-flora-fountain.png`.
