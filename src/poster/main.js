@@ -114,7 +114,7 @@ const TRACK0 = new THREE.Vector3(0, meta.bridge.rail, -meta.bridge.y), TRACK = n
 // belly. Like his image, the rake leans its top toward us about 13° so its side, windows and roof read.
 train.rotation.order = 'YXZ'; train.rotation.y = YAW; train.rotation.x = THREE.MathUtils.degToRad(13); train.position.copy(TRACK0); scene.add(train);
 const PANTO = new THREE.Vector3(-1.5, 6.35 / 1.25, 0);   // the pantograph's contact, in the cab coach's frame (coach_0 is centred on 0)
-const LAMP = new THREE.Vector3(-10.4, 3.2, 0);          // the cab's headlamp, on its front face
+const LAMP = new THREE.Vector3(-9.95, 3.54, 0);   // the cab's headlamp, high on the raked face (train model v2)          // the cab's headlamp, on its front face
 const RAKE = 4 * 20.35 * TS, PERIOD = 40, SPEED = 13;     // a 4-coach rake, one crossing every 40 s
 const life = buildLife(scene, meta);
 const sound = new Sound();
