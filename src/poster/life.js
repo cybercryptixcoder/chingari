@@ -18,14 +18,14 @@ function limb(color, len, r0, r1, x, y, z) {          // a hanging limb whose pi
   const B = new Bucket(); B.add(new THREE.CylinderGeometry(r0, r1, len, 7), color, 0, -len / 2, 0);
   const m = B.mesh(mat); m.position.set(x, y, z); return m;
 }
-export function person(seed, kind = 'man') {
+export function person(seed, kind = 'man', opt = {}) {
   const r = rng(seed), B = new Bucket(), sk = pick(r, SKIN), child = kind === 'child';
   const h = child ? 1.1 + r() * 0.15 : kind === 'woman' ? 1.58 + r() * 0.12 : 1.66 + r() * 0.16;
   const g = new THREE.Group(), legs = [], arms = [];
   const hip = h * 0.48, sh = h * 0.8, head = child ? 0.13 : 0.115;
   let sleeve;
   if (kind === 'woman') {
-    const sari = pick(r, SARI), border = pick(r, [0xf6c445, 0xd4384e, 0x2b6fb3, 0x3fbf7f].filter((c) => c !== sari));
+    const sari = opt.sari ?? pick(r, SARI), border = pick(r, [0xf6c445, 0xd4384e, 0x2b6fb3, 0x3fbf7f].filter((c) => c !== sari));
     B.add(new THREE.CylinderGeometry(0.17, 0.3, hip + 0.06, 10), sari, 0, (hip + 0.06) / 2, 0);            // the pleated skirt
     B.add(new THREE.CylinderGeometry(0.302, 0.305, 0.07, 10), border, 0, 0.05, 0);                          // its border
     B.add(new THREE.CylinderGeometry(0.15, 0.17, sh - hip, 9), shade(sari, 0.88), 0, (sh + hip) / 2, 0);   // the blouse under it
@@ -89,8 +89,8 @@ export function buildLife(scene, meta) {
   const r = rng(9);
   // people: a few hand-placed groups like his image (left: a mother and child, a man in a cap, a shopkeeper; right: the
   // vegetable cart woman, the cook) plus walkers going up and down the street
-  const place = (kind, x, z, ry = 0, walk = 0, pose = 0) => {
-    const p = person(Math.floor(r() * 1e6), kind); p.position.set(x, 0, z); p.rotation.y = ry; scene.add(p);
+  const place = (kind, x, z, ry = 0, walk = 0, pose = 0, opt = {}) => {
+    const p = person(Math.floor(r() * 1e6), kind, opt); p.position.set(x, 0, z); p.rotation.y = ry; scene.add(p);
     if (pose) for (const a of p.userData.arms) a.rotation.x = -pose * (0.6 + r() * 0.5);    // reaching, gesturing, holding
     live.people.push({ m: p, walk, x0: x, z0: z, ph: r() * 6, speed: 0.9 + r() * 0.5, idle: !walk }); return p;
   };
@@ -100,7 +100,7 @@ export function buildLife(scene, meta) {
   place('man', 3.4, -9.4, 2.4); place('child', -2.3, -16.5, 0.1);
   // right beside the car, at the stalls spilling onto the road: the cafe's man behind his jars, a mother and child buying,
   // the cook at his kadhai and a customer waiting
-  place('cap', -3.45, -4.9, Math.PI - 0.45, 0, 1); place('woman', -1.75, -3.5, Math.PI / 2 + 0.5); place('child', -1.55, -2.9, Math.PI / 2 + 0.7);
+  place('cap', -3.45, -4.9, Math.PI - 0.45, 0, 1); place('woman', -1.75, -3.5, Math.PI / 2 + 0.5, 0, 0, { sari: 0xd4384e });   // his poster's red-sari mother, lower left place('child', -1.55, -2.9, Math.PI / 2 + 0.7);
   place('man', 3.55, -5.7, Math.PI / 2 + 0.3, 0, 1); place('man', 1.75, -6.3, -Math.PI / 2 + 0.5);
   for (let i = 0; i < 34; i++) {     // the crowd thickens down the street, the way it does near a station
     const side = r() < 0.5 ? -1 : 1, kind = pick(r, ['man', 'man', 'woman', 'cap', 'man', 'woman', 'child']);

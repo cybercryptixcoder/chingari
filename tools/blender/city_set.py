@@ -238,8 +238,8 @@ def street_side(sg, seeds, start_y, end_y, P, names, heights, looks=()):
         i += 1
 # his image: on the left a big orange house with wooden shutters and laundry, then a turquoise one under a tiled roof;
 # on the right a cream-ochre house under tiles. The rest stay each their own.
-street_side(-1, 1000, 3.0, 24.0, P_near, [SHOP_NAMES[i] for i in (2, 4, 6, 8)], [3, 2, 2, 2, 2],
-            [dict(wall=H('#E07A3A'), roof='tile', eave=1.1, balconies=True, gable=False), dict(wall=H('#4FB3A0'), roof='tile', eave=0.9, gable=True)])
+street_side(-1, 1000, 3.0, 24.0, P_near, [SHOP_NAMES[i] for i in (2, 4, 6, 8)], [2, 2, 2, 2, 2],
+            [dict(wall=H('#E07A3A'), roof='tile', eave=0.7, balconies=True, gable=False), dict(wall=H('#4FB3A0'), roof='tile', eave=0.9, gable=True)])
 street_side(1, 2000, 3.0, 24.0, P_near, [SHOP_NAMES[i] for i in (1, 5, 7, 9)], [2, 2, 2, 3, 2], [dict(wall=H('#E9C27A'), roof='tile', eave=1.0, balconies=True, gable=False)])
 near = P_near.build(); shops = P_shop.build()
 
@@ -420,15 +420,18 @@ for k in range(0):                       # bunting across the street (none: his 
     for j in range(len(pts) - 1):
         a, b = pts[j], pts[j + 1]; m = (a + b) / 2 - Vector((0, 0, 0.32))
         P_w.poly([a, b, m], rw.choice(CLOTH)); P_w.poly([b, a, m], rw.choice(CLOTH))
-for ti, (P, ty, tz, (xa, xb), _, _) in enumerate(TIERS):     # bunting and coloured bulbs strung along each tier
-    for k in range(5):
-        x0 = xa + rw.random() * (xb - xa - 8); x1 = x0 + 6 + rw.random() * 8
-        z0 = tz + 6 + rw.random() * 4; pts = sag(Vector((x0, ty - 3.5, z0)), Vector((x1, ty - 3.5, z0 + rw.random() * 2 - 1)), 1.0, 20)
-        P_w.tube(pts, 0.03, INK, 3)
+for ti, (P, ty, tz, (xa, xb), _, _) in enumerate(TIERS):     # bunting and coloured bulbs looping from house to house
+    sc = 1.6 + ti * 0.35            # bigger further up the hill, so they read at poster size (design R4)
+    for k in range(6):
+        x0 = xa + rw.random() * (xb - xa - 10); x1 = x0 + 8 + rw.random() * 10
+        z0 = (9.6 if ti == 0 else tz) + 5 + rw.random() * 4
+        pts = sag(Vector((x0, ty - 4.0, z0)), Vector((x1, ty - 4.0, z0 + rw.random() * 2 - 1)), 1.2 + rw.random(), 16)
+        P_w.tube(pts, 0.03 * sc, INK, 3)
         for j, p in enumerate(pts[1:-1]):
-            if k % 2: P_w.cyl(frame(p.x, p.y, p.z - 0.2), 0.11, 0.2, rw.choice([H('#FFE070'), H('#FF6A5A'), H('#7AE0FF'), H('#9AFF7A'), H('#FF9AE0')]), 6, glow=True)
+            if k % 2: P_w.cyl(frame(p.x, p.y, p.z - 0.12 * sc), 0.12 * sc, 0.2 * sc, rw.choice([H('#FFE070'), H('#FF6A5A'), H('#7AE0FF'), H('#9AFF7A'), H('#FF9AE0')]), 6, glow=True)
             else:
-                m = p - Vector((0, 0, 0.55)); P_w.poly([p - Vector((0.25, 0, 0)), p + Vector((0.25, 0, 0)), m], rw.choice(CLOTH))
+                m = p - Vector((0, 0, 0.5 * sc)); c = rw.choice(CLOTH)
+                P_w.poly([p - Vector((0.28 * sc, 0, 0)), p + Vector((0.28 * sc, 0, 0)), m], c); P_w.poly([p + Vector((0.28 * sc, 0, 0)), p - Vector((0.28 * sc, 0, 0)), m], c)
 wires = P_w.build()
 
 # =====================================================================================================================

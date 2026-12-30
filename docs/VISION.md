@@ -369,3 +369,8 @@ Next, in order:
 - Sky: orange dominates over the rooftops, through coral, mauve and violet to blue; a flat coral cloud streak on the left.
 - Four big crows on the left and two small far ones; the three kites moved nearer so the evening haze doesn't swallow them.
 - Steam now rises from the cook's kadhai beside the car; the soda sign moved so the house's balcony no longer covers it.
+
+### Build round 10 (Dec 30, ~15:10 UTC), from design review R4 (docs/design/reviews/R4.md)
+- The train reads as a train: like his poster, the rake leans its top about 13° toward the viewer (honestly, from 2 m below a 7 m deck we'd only see its belly), so its roof, side, windows and doors show. The near-left orange house is a storey lower so its eave no longer crosses the train.
+- Bunting and coloured bulb strings loop from house to house across every tier of the hill, sized up so they read at poster scale.
+- The mother in the red sari (#D4384E) stands large at the lower left, as in his image.
