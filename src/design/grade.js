@@ -23,6 +23,9 @@ export const GRADE_PRESETS = {
 };
 // The hero (Dec 30): evening blue hour. Teal-blue shadows (green added so they never go magenta), gold highlights, cream whites.
 GRADE_PRESETS.bluehour = { toe: 0.05, shoulder: 0.80, contrast: 1.08, warm: -0.012, shTint: [-0.022, 0.012, 0.052], hiTint: [0.034, 0.018, -0.020], sat: 1.10, redBoost: 0.10, skyShift: 0.20, olive: 0.15, black: [0.028, 0.034, 0.046], white: [1.0, 0.94, 0.84], grain: 0.045, vignette: 0.30, haze: [0.62, 0.63, 0.72], hazeAmt: 0.06, bloom: { strength: 0.45, threshold: 0.95, radius: 0.65, tint: [1.0, 0.66, 0.46] } };
+// Dreamlight (Dec 30 09:40): moved here from main.js, owned by design. Bright, clean, no grain.
+GRADE_PRESETS.illustrated = { toe: 0.03, shoulder: 0.86, contrast: 1.08, warm: 0.02, shTint: [-0.02, 0.0, 0.05], hiTint: [0.03, 0.015, -0.01], sat: 1.38, redBoost: 0.06, skyShift: 0.0, olive: 0.0,
+  black: [0.05, 0.04, 0.09], white: [1.0, 0.98, 0.94], grain: 0.0, vignette: 0.16, haze: [0.98, 0.86, 0.80], hazeAmt: 0.0, bloom: { strength: 0.35, threshold: 0.9, radius: 0.55, tint: [1.0, 0.75, 0.55] } };
 // season nudges applied on top of the time-of-day look
 export const SEASON_NUDGE = {
   winter:     { hazeAmt: +0.08, haze: [0.84, 0.78, 0.68], sat: -0.04, warm: +0.010 }, // smoggy, dusty Dec-Jan

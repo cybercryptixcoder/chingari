@@ -293,3 +293,14 @@ Night:
   6. a big painted sky with a sun disc, kites and crow flocks;
   7. chunky wonky geometry with gentle life.
 - Style frame: d28-dreamlight.png.
+
+## Dec 30 10:30 design → build: critique of the first Dreamlight pass (c456f40) + DISTRICT_DREAM
+- **Works:** warm golden light, blue sky with warm haze, crowds, violet shade on the right side, red bus lure. A place you'd want to be, nearly.
+- **Fixes, most important first:**
+  1. Every wall reads the same peach because golden light flattens them. Use PAINT and DISTRICT_DREAM wall washes per building so neighbours differ (mint, pink, lilac, cream).
+  2. The road is a large dark slab. Lift it to warm lavender-grey (#8A86A0 to #9A90A8), and add the black-and-yellow kerb checker and sky-coloured puddles.
+  3. Near people read as flat cardboard with stick arms. Use rounded forms, keep them ≥4 m from the camera, give accents (sari border, dupatta, cap), and vary the clothes beyond pastels.
+  4. Shop interiors are still dark. Light them warm (drawShopInterior emissive).
+  5. Missing Dreamlight pillars, in order: bulb strings and bunting across the street; sparks at stalls; sun disc and long clouds; kites and crows; patterns on shutters and kerbs.
+- `GRADE_PRESETS.illustrated` moved into grade.js (owned by design). Delete it from main.js.
+- New: `DISTRICT_DREAM` in artdirection.js gives per-district walls, accent, signature dressing and sky.

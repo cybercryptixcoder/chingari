@@ -98,3 +98,17 @@ export const DREAMLIGHT = {
   sky: { sunDisc: { radiusDeg: 3.2, color: '#FFE2A8', halo: 0.35, sitsOnHorizonWest: true }, birds: { flocks: [1, 3], boids: true, size: 'crow' }, kites: { count: [3, 8], colors: ['#E5197A', '#FFD21F', '#3DAA3A', '#1F6E9C', '#FF5A3C'], tails: true } },
   life: { laundryFlutter: true, buntingSway: true, signSwing: 0.03, lampFlicker: 0.04, peopleBob: true, crowsOnWires: true },
 };
+
+// Dreamlight per district: wall washes, accents, signature dressing. Each district should be recognisable in one glance.
+export const DISTRICT_DREAM = {
+  colaba:    { walls: ['#F3E4C8', '#F2C7C0', '#BFDCCF', '#F1D9A7'], accent: '#2B7A8C', dressing: ['cafe awnings in stripes', 'gulmohar and palm trees', 'horse carriage (victoria) at the kerb', 'bulb strings over cafe doors'], sky: 'sea-light: a touch more blue and pink' },
+  fort:      { walls: ['#E8CFA0', '#D6B98A', '#F3E4C8', '#C9AB7C'], accent: '#7A2B4A', dressing: ['stone arcades glowing gold inside', 'pavement booksellers', 'black-and-yellow taxis', 'clock faces lit'], sky: 'gold, statues and domes in silhouette' },
+  kalbadevi: { walls: ['#F4B860', '#7FD0C8', '#F2C7C0', '#F4E3A6'], accent: '#E5197A', dressing: ['signs stacked three high', 'bulb strings every 8 m', 'cloth bolts spilling out', 'handcarts'], sky: 'mostly hidden by signs and strings' },
+  bhendi:    { walls: ['#BFDCCF', '#D9EFE6', '#F3E4C8', '#AFC9E6'], accent: '#1F6E5C', dressing: ['green louvres everywhere', 'lanterns and tube lights', 'food stalls with sparks', 'carved timber balconies'], sky: 'warm haze through steam' },
+  girgaon:   { walls: ['#F1D9A7', '#BFDCCF', '#D9C2E6', '#F4E3A6'], accent: '#E2A33A', dressing: ['chawl galleries with laundry', 'festival bunting', 'tulsi pots and rangoli at doors', 'carrom under a tube light'], sky: 'kites' },
+  lamington: { walls: ['#F3E4C8', '#AFC9E6', '#F2C7C0'], accent: '#B3341F', dressing: ['cinema neon', 'Irani cafe corner', 'radio shop with a speaker'], sky: 'neon against blue' },
+  marine:    { walls: ['#F4E3D0', '#F2D0C4', '#D9EFE6', '#F3E6B8'], accent: '#3FB7C9', dressing: ['ice-cream pastel deco fronts', 'the sea wall and a long curve of lamps', 'bhel carts with sparks', 'couples on the wall'], sky: 'the biggest sky: sun on the sea' },
+  parel:     { walls: ['#C9714E', '#E8B48A', '#F1D9A7', '#BFDCCF'], accent: '#F2C318', dressing: ['mill chimneys with soft smoke', 'chawls', 'workers with tiffins', 'a temple bell and lamps'], sky: 'chimney silhouettes and smoke' },
+  dadar:     { walls: ['#F4E3A6', '#BFDCCF', '#F2C7C0', '#F3E4C8'], accent: '#F7A823', dressing: ['marigold garlands heaped at the flower market', 'deco blocks', 'a temple spire', 'BEST depot'], sky: 'gold' },
+  bandra:    { walls: ['#F2C7C0', '#AFC9E6', '#F4E3A6', '#C9E0A8', '#FFFFFF'], accent: '#2B5D8C', dressing: ['cottages with porches and crosses', 'bougainvillea in magenta', 'church lamps', 'the sea at the lane ends'], sky: 'pink sea light' },
+};
