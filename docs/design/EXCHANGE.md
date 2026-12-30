@@ -325,3 +325,5 @@ Night:
 ## Dec 30 14:55 design: review of r9 in reviews/R4.md. The train is still unreadable (3rd round): cheat the perspective (pitch the bridge and train group 12–15° toward the camera, or raise and scale it), clear what's in front, and test it alone. Clear the band between the hill and the train, stagger the hill, add the strings and laundry (still missing), shop interiors, the sari woman, the spark.
 
 ## Dec 30 15:00 design: review of r10 in reviews/R5.md. The train reads in the crop, but it's half size and broken up. Targets: body 0.10 of the height from x 0.31 to the right edge, roof 15 / yellow 60 / maroon 25%, 7–9 single-pane rounded windows, people inside the doors, no masts crossing it, cab face, spark. Hill laundry, shop interiors.
+
+## Dec 30 15:05 design: review of r11 in reviews/R6.md. The composition matches for the first time. Train: longer coaches with 4–5 windows and a lit door each, thin gaps, cab face, spark. Next biggest gap: the lower-half shopfronts (lit interiors, striped awnings, counters), the near houses above the signs, the hill's side faces and laundry, the deep-street signage.
