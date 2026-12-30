@@ -79,6 +79,46 @@
    "bg": "#f4d03f",
    "fg": "#C0251A",
    "font": "rozha"
+  },
+  {
+   "name": "sign_D0",
+   "w": 2.6,
+   "h": 1.15,
+   "hi": "न्यू इंडिया स्टोअर्स",
+   "en": "NEW INDIA STORES",
+   "bg": "#f2e2a8",
+   "fg": "#1F4FA0",
+   "font": "rozha"
+  },
+  {
+   "name": "sign_D1",
+   "w": 2.6,
+   "h": 1.15,
+   "hi": "मास्टर टेलर्स",
+   "en": "MASTER TAILORS",
+   "bg": "#3fa58c",
+   "fg": "#FFFFFF",
+   "font": "rozha"
+  },
+  {
+   "name": "sign_D2",
+   "w": 2.6,
+   "h": 1.15,
+   "hi": "शिवाजी मेडिकल",
+   "en": "SHIVAJI MEDICAL",
+   "bg": "#ffffff",
+   "fg": "#C0251A",
+   "font": "rozha"
+  },
+  {
+   "name": "sign_D3",
+   "w": 2.6,
+   "h": 1.15,
+   "hi": "लकी",
+   "en": "LUCKY HAIR CUTTING",
+   "bg": "#f4d03f",
+   "fg": "#2D57A8",
+   "font": "rozha"
   }
  ],
  "camera": {

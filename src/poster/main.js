@@ -88,7 +88,7 @@ charm(car);
     g.fillStyle = '#1E1614'; g.font = '58px "CG Alfa Slab One", serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('MAR 4417', 128, 40, 236);
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.NoColorSpace;
     const sz = best.getSize(new THREE.Vector3()), c = best.getCenter(new THREE.Vector3());
-    const pl = new THREE.Mesh(tint(new THREE.PlaneGeometry(sz.x * 0.96, sz.y * 0.9), 0xffffff, 0, 0), paintMaterial({ map: tex }));
+    const pl = new THREE.Mesh(tint(new THREE.PlaneGeometry(sz.x * 1.25, sz.y * 1.25), 0xffffff, 0, 0), paintMaterial({ map: tex }));
     pl.position.set(c.x, c.y, best.max.z + 0.004); scene.add(pl); car.attach(pl);
   }
 }
@@ -121,6 +121,7 @@ if (intro) { await intro.ready; intro.sound = sound; }
 const tv = new THREE.Vector3(), sparkP = new THREE.Vector3();
 const glowP = pic.mat.uniforms.uGlowP.value, glowC = pic.mat.uniforms.uGlowC.value;
 const STILL = q.has('still');
+const DEEP_GLOW = [new THREE.Vector3(-4.2, 1.6, -34), new THREE.Vector3(4.2, 1.6, -44), new THREE.Vector3(-4.2, 1.6, -58), new THREE.Vector3(3.8, 1.6, -72)];
 const t0 = +(q.get('train') ?? (q.has('still') || q.has('nointro') ? 5.7 : 5.7 - 5.6));   // with the opening, the train reaches its hero moment just as the board falls away   // the hero still: the cab's face about a third in from the left     // seconds into the cycle at load (the screenshot shows it on the bridge)
 function frame() {
   const dt = Math.min(0.05, clock.getDelta()); t += dt;
@@ -139,6 +140,11 @@ function frame() {
   // the cab's headlamp
   const hp = tv.copy(LAMP).applyMatrix4(train.matrixWorld).project(camera);
   glowP[1].set((hp.x + 1) / 2, (hp.y + 1) / 2, 0.05, 0.35); glowC[1].setRGB(1.0, 0.85, 0.5);
+  // warm light spilling from shop interiors deep down the street, so it glows toward the vanishing point like his
+  for (let i = 0; i < 4; i++) {
+    const w = DEEP_GLOW[i], p = tv.copy(w).project(camera), fl = 0.85 + 0.15 * Math.sin(t * (1.3 + i * 0.4) + i * 2);
+    glowP[2 + i].set((p.x + 1) / 2, (p.y + 1) / 2, 0.035 - i * 0.004, 0.22 * fl); glowC[2 + i].setRGB(1.0, 0.72, 0.38);
+  }
   animateLife(life, t, dt, near);
   sound.update(dist, SPEED, near, t);
   // the car idles: a slow engine shiver, and the camera breathes a little so the layers slide against each other

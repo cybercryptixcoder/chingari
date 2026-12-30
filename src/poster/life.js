@@ -50,7 +50,7 @@ export function person(seed, kind = 'man', opt = {}) {
     sleeve = r() < 0.5 ? shirt : sk;
   }
   B.add(new THREE.CylinderGeometry(0.045, 0.05, 0.08, 6), sk, 0, sh + 0.04, 0);                             // neck
-  B.add(new THREE.IcosahedronGeometry(head, 1), sk, 0, sh + 0.08 + head, 0);                                 // head
+  B.add(new THREE.IcosahedronGeometry(head, 2), sk, 0, sh + 0.08 + head, 0);                                 // head
   const hair = pick(r, HAIR), hy = sh + 0.08 + head;
   const cap = new THREE.SphereGeometry(head * 1.06, 9, 5, 0, Math.PI * 2, 0, Math.PI * 0.5); cap.rotateX(-0.35);
   B.add(cap, hair, 0, hy + 0.005, 0.012);
@@ -62,7 +62,7 @@ export function person(seed, kind = 'man', opt = {}) {
     const body = B.mesh(mat); g.add(body);
   for (const sx of [-1, 1]) {
     const a = limb(sleeve, sh - hip - 0.05, 0.045, 0.04, sx * 0.21, sh - 0.03, 0); a.rotation.z = sx * 0.12; g.add(a); arms.push(a);
-    const hand = new Bucket(); hand.add(new THREE.IcosahedronGeometry(0.045, 0), sk, 0, -(sh - hip) + 0.02, 0); a.add(hand.mesh(mat));
+    const hand = new Bucket(); hand.add(new THREE.IcosahedronGeometry(0.05, 1), sk, 0, -(sh - hip) + 0.02, 0); a.add(hand.mesh(mat));
   }
   for (const l of legs) g.add(l);
   for (const l of legs) { const f = new Bucket(); f.box(0.09, 0.05, 0.2, 0x2a1a14, 0, -l.position.y + 0.025, -0.04); l.add(f.mesh(mat)); }

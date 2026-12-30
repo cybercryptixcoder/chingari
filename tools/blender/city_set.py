@@ -178,6 +178,8 @@ SHOP_NAMES = [   # every name invented
     ('लकी', 'LUCKY HAIR CUTTING SALOON', H('#F2E2A8'), '#2D57A8'), ('गणेश मेडिकल', 'GANESH MEDICAL', H('#3FA58C'), '#FFFFFF'),
     ('कमल रेडिओ', 'KAMAL RADIO HOUSE', H('#C0251A'), '#F4D03F'), ('नवीन फोटो स्टुडिओ', 'NAVIN PHOTO STUDIO', H('#F2E2A8'), '#1F6B3A'),
     ('महालक्ष्मी साडी', 'MAHALAXMI SAREE CENTRE', H('#F4D03F'), '#8E1F3A'), ('जय हिंद', 'JAI HIND CYCLE MART', H('#2D57A8'), '#F4D03F'),
+    ('न्यू इंडिया स्टोअर्स', 'NEW INDIA STORES', H('#F2E2A8'), '#1F4FA0'), ('मास्टर टेलर्स', 'MASTER TAILORS', H('#3FA58C'), '#FFFFFF'),
+    ('शिवाजी मेडिकल', 'SHIVAJI MEDICAL', H('#FFFFFF'), '#C0251A'), ('लकी', 'LUCKY HAIR CUTTING', H('#F4D03F'), '#2D57A8'),
 ]
 P_near = Painter('near'); P_shop = Painter('shops')
 AWN = [(H('#C0251A'), H('#F7F0DC')), (H('#2D57A8'), H('#F7F0DC')), (H('#F4D03F'), H('#F7F0DC')), (H('#2F8F6A'), H('#F7F0DC')), (H('#E56631'), H('#F4D03F'))]
@@ -345,6 +347,14 @@ for sg, ly in ((-1, 30.0), (1, 41.0)):     # cast-iron lamp posts with sodium la
     P_deep.cyl(frame(sg * (STREET_HW - 0.5), ly, 0), 0.09, 5.4, H('#2A3A34'), 8)
     P_deep.box(frame(sg * (STREET_HW - 0.9), ly, 5.3), 0.9, 0.08, 0.08, {'front': H('#2A3A34')})
     P_deep.cyl(frame(sg * (STREET_HW - 1.3), ly, 4.85), 0.2, 0.45, H('#FFC85A'), 8, top=H('#2A3A34'), glow=True)
+# painted boards on the deep street's walls, turned a little toward us so they read (design R17: a general store, a
+# tailor, a medical shop and a Lucky sign mid-street, as in his image)
+for k, (sg, yy) in enumerate(((-1, 30.0), (1, 35.0), (-1, 42.0), (1, 50.0))):   # hung out over the street on iron brackets, facing us
+    hi, en, bg, fg = SHOP_NAMES[10 + k]
+    bx_ = sg * (STREET_HW - 1.9)
+    sign_quad(f'sign_D{k}', frame(bx_, yy, 4.3, 0), 2.6, 1.15, hi, en, bg, fg)
+    P_deep.box(frame(sg * (STREET_HW - 0.6), yy + 0.05, 5.5, 0), 2.6, 0.06, 0.06, {'front': H('#3A3A3A')})
+    for sx in (-1, 1): P_deep.box(frame(bx_ + sx * 1.0, yy + 0.05, 5.45), 0.03, 0.03, 0.05 + 0.05, {'front': H('#3A3A3A')})
 deep = P_deep.build()
 
 # ---- L3: the bridge, a riveted plate girder across the frame on brick abutments, with the overhead wire masts ----
