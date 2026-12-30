@@ -41,8 +41,9 @@ Of ten techniques considered (procedural modelling, procedural textures,
 emissive materials, baked lighting, exponential fog, planar reflection, GPU
 instancing, bloom, motion blur, colour grade), he chose to add **bloom and a
 colour grade** ("Just bloom and grade"). Baked lighting, motion blur and wider
-instancing are not chosen for now. Bloom and grade are in `src/post.js`
-(work in progress, opt in with `?post=1`).
+instancing are not chosen for now. Bloom and grade are in `src/post.js`, on by default
+(G toggles them, `?post=0` starts without). A clamp pass keeps HDR values finite
+before the blur; without it the bloom blacked out the frame.
 
 ## A real map of Bombay (next big step)
 
@@ -63,6 +64,15 @@ instancing are not chosen for now. Bloom and grade are in `src/post.js`
     re-texturing, and it shows today's city.
   - Credit: © OpenStreetMap contributors (ODbL), Overture Maps Foundation.
 
+## Clouds and real weather (asked Dec 30, 00:02 UTC)
+
+- "Add clouds, real weather, and a real climate that changes like real weather."
+- Plan: procedural / volumetric clouds that drift and build; a weather system that
+  evolves over time through Bombay's seasons (dry winter haze Nov–Feb, hot humid
+  pre-monsoon Mar–May with building clouds, monsoon Jun–Sep with downpours and
+  breaks, post-monsoon Oct), with transitions instead of an on/off rain toggle.
+  Humidity, wind, cloud cover, light and puddles all follow it.
+
 ## Working rules
 
 - The game stays playable at the same private claude.ai link, updated as it
@@ -72,10 +82,14 @@ instancing are not chosen for now. Bloom and grade are in `src/post.js`
   attribution.
 - No public repo or public deploy and no spending without his yes.
 - He stopped the 3-minute progress screenshots; he checks in and asks for one.
+- **Every new request he makes gets written into this file** (his rule, Dec 30).
+- Commit and push before anything else when a session may end; screenshots only
+  after the push succeeds (his order, Dec 30).
+- Dec 30 00:03 UTC: he asked for a clean stopping point and for work to resume
+  automatically at 8:10 PM his time (America/New_York) the same day.
 
 ## Open ideas and next steps
 
-- Bloom + grade: finish debugging (renders black in the headless test browser).
 - Real map, as above.
 - Side streets that join other roads (today they are dead ends), bus stops,
   signal phases for the traffic policeman.
@@ -87,3 +101,24 @@ instancing are not chosen for now. Bloom and grade are in `src/post.js`
 - Car: rear and boot still not exact to the real Ambassador.
 - Performance on real hardware is untested; the rain reflection renders the
   scene twice.
+
+## Resume here (written Dec 30, 00:06 UTC)
+
+State: main is playable and matches the claude.ai page. Everything in the
+sections above marked done is live. Bloom + colour grade are on (`src/post.js`).
+
+Test rig (rebuild if the machine is new): headless Chromium via
+`@sparticuz/chromium` + `puppeteer-core` with SwiftShader, serving this folder
+and mapping the three.js CDN to a local copy. URL options: `auto=1` (skip the
+start card, drive itself), `hour=`, `z=` (start further down the street),
+`rain=1`, `cam=1`, `post=0`.
+
+Next, in order:
+1. Real Bombay map: OSM roads + building footprints with heights (Overture to
+   fill gaps), preprocessed into tiles in the repo, streamed around the car;
+   extrude and dress buildings procedurally; landmarks, minimap, period names;
+   credit OSM and Overture.
+2. Clouds and real seasonal weather (above), replacing the N rain toggle with a
+   climate that moves on its own (keep N as an override).
+3. Open ideas listed above (connecting side streets, tarpaulins, bus stops,
+   design items not yet wired in, car rear shape, real-hardware performance).

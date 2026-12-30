@@ -42,7 +42,7 @@ const rain = new Rain(scene); // N toggles the monsoon; ?rain=1 starts in it
 if (q.get('rain')) { rain.target = 1; rain.amount = 1; }
 if (q.get('cam')) chase.mode = +q.get('cam') % 3; // ?cam=1 driver's seat, 2 bonnet
 const carVel = new THREE.Vector3();
-const post = new Post(renderer, scene, cam); post.enabled = q.get('post') === '1'; // bloom + grade: work in progress, opt in with ?post=1 or G
+const post = new Post(renderer, scene, cam, q.get('local') ? 0 : 4); if (q.get('post') === '0') post.enabled = false; // G toggles bloom + grade
 // wet-road reflection: a mirror camera under a plane just above the tarmac, rendered at half size only while wet
 const mirror = new Reflector(new THREE.PlaneGeometry(10, 10), { textureWidth: Math.round(innerWidth / 2), textureHeight: Math.round(innerHeight / 2), clipBias: 0.003, multisample: 0 });
 mirror.rotation.x = -Math.PI / 2; mirror.position.y = 0.045; mirror.updateMatrixWorld(true);

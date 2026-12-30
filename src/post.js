@@ -41,17 +41,22 @@ const NIGHT = { lift: [0.0, 0.03, 0.05], gamma: [1.0, 1.0, 1.04], gain: [1.08, 0
 const RAIN = { lift: [0.01, 0.025, 0.035], gamma: [0.98, 1.0, 1.03], gain: [0.97, 1.0, 1.03], sat: 0.85, contrast: 0.98, fade: 0.7 };
 
 export class Post {
-  constructor(renderer, scene, cam) {
+  constructor(renderer, scene, cam, q4 = 4) {
     this.renderer = renderer; this.enabled = true;
     const size = renderer.getDrawingBufferSize(new THREE.Vector2());
-    const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: 4 });
+    const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: q4 });
     this.composer = new EffectComposer(renderer, rt);
     this.composer.addPass(new RenderPass(scene, cam));
     // half-resolution bloom: only what is brighter than white glows
     this.bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), 0.3, 0.55, 1.0);
-    this.composer.addPass(this.bloom);
+    const dbg = new URLSearchParams(location.search).get('pdbg') || '';
+    // keep HDR values finite and sane before the blur, or one overflowing pixel spreads NaN black over the frame
+    this.clamp = new ShaderPass({ uniforms: { tDiffuse: { value: null } }, vertexShader: GradeShader.vertexShader,
+      fragmentShader: 'uniform sampler2D tDiffuse; varying vec2 vUv; void main(){ vec4 c = texture2D(tDiffuse, vUv); c.rgb = clamp(c.rgb, 0.0, 40.0); if (any(isnan(c.rgb))) c.rgb = vec3(0.0); gl_FragColor = vec4(c.rgb, 1.0); }' });
+    if (!dbg.includes('c')) this.composer.addPass(this.clamp);
+    if (!dbg.includes('b')) this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
-    this.grade = new ShaderPass(GradeShader); this.composer.addPass(this.grade);
+    this.grade = new ShaderPass(GradeShader); if (!dbg.includes('g')) this.composer.addPass(this.grade);
     addEventListener('resize', () => { this.composer.setSize(innerWidth, innerHeight); this.bloom.resolution.set(innerWidth / 2, innerHeight / 2); });
   }
   update(dt, night, rain) {
