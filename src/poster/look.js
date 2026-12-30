@@ -2,6 +2,9 @@
 // underside), the way a sign painter picks one flat shade per plane. Light is a gradient laid over the whole picture
 // afterwards; ink lines are drawn wherever colour or depth breaks; then the image is printed on worn enamelled metal.
 import * as THREE from 'three';
+// Every colour in this scene is a painted sRGB value used as is (the set's vertex colours are stored that way too),
+// so hex colours must not be converted to linear: that made the sky and the cream car darker and more yellow.
+THREE.ColorManagement.enabled = false;
 
 // ---- palette picked from the north-star image (to be replaced by the design stream's spec) ----
 export const PAL = {
@@ -214,7 +217,7 @@ export class Picture {
     this.mat = new THREE.ShaderMaterial({ vertexShader: postVS, fragmentShader: postFS, depthTest: false, depthWrite: false, uniforms: {
       tColor: { value: this.rt.texture }, tDepth: { value: this.rt.depthTexture }, uRes: { value: new THREE.Vector2() },
       uNear: { value: 0.3 }, uFar: { value: 400 }, uTime: { value: 0 }, uShake: { value: 0 }, uInk: { value: 1.4 },
-      uSkyA: { value: sky[0] }, uSkyB: { value: sky[1] }, uSkyC: { value: sky[2] }, uSkyD: { value: sky[3] }, uSkyE: { value: sky[4] }, uSkyF: { value: sky[5] }, uSkyLine: { value: 0.75 },
+      uSkyA: { value: sky[0] }, uSkyB: { value: sky[1] }, uSkyC: { value: sky[2] }, uSkyD: { value: sky[3] }, uSkyE: { value: sky[4] }, uSkyF: { value: sky[5] }, uSkyLine: { value: 0.66 },
     } });
     this.mat.uniforms.uGlowP = { value: Array.from({ length: 6 }, () => new THREE.Vector4()) };
     this.mat.uniforms.uGlowC = { value: Array.from({ length: 6 }, () => new THREE.Color()) };

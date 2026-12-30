@@ -72,7 +72,7 @@ car.traverse((o) => {
   carMats[nm] ??= toonMaterial(CAR[nm] ?? 0xff00ff, nm === 'lens' || nm === 'tail' ? 0.4 : 0);
   o.material = carMats[nm];
 });
-car.position.set(0, 0, -2.165 - 1.6); scene.add(car);
+car.scale.setScalar(0.76); car.position.set(0.15, 0, -2.165 * 0.76 - 1.0); scene.add(car);   // his image: the car fills about 0.27 of the width, people stand taller than it
 const wheels = ['wheel_FL', 'wheel_FR', 'wheel_RL', 'wheel_RR'].map((n) => car.getObjectByName(n)).filter(Boolean);
 charm(car);
 

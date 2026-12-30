@@ -288,11 +288,11 @@ bridge = P_br.build()
 # ---- L4-L6: the hill climbing in tiers above the bridge, every house its own ----
 P_hill = [Painter('hill1'), Painter('hill2'), Painter('hill3')]
 TIERS = [  # (painter, y of the house fronts, ground height, x range, (top in the poster), seed base)
-    (P_hill[0], 38.0, z_at(38, 0.52), (-20, 22), 0.37, 6000),
-    (P_hill[0], 45.0, z_at(45, 0.43), (-22, 24), 0.32, 6500),
-    (P_hill[1], 52.0, z_at(52, 0.37), (-25, 27), 0.28, 7000),
-    (P_hill[1], 60.0, z_at(60, 0.32), (-28, 30), 0.245, 7500),
-    (P_hill[2], 70.0, z_at(70, 0.28), (-32, 34), 0.215, 8000),
+    (P_hill[0], 38.0, z_at(38, 0.52), (-20, 22), 0.38, 6000),
+    (P_hill[0], 45.0, z_at(45, 0.43), (-22, 24), 0.335, 6500),
+    (P_hill[1], 52.0, z_at(52, 0.37), (-25, 27), 0.30, 7000),
+    (P_hill[1], 60.0, z_at(60, 0.32), (-28, 30), 0.27, 7500),
+    (P_hill[2], 70.0, z_at(70, 0.29), (-32, 34), 0.245, 8000),   # his skyline is jagged and sits lower: a third of the picture is sky
 ]
 print('tiers', [(t[1], round(t[2], 1), round(z_at(t[1], t[4]), 1)) for t in TIERS], 'bridge', BZ0, BZ1)
 terrace = H('#9C8C7A')
@@ -315,9 +315,10 @@ for ti, (P, ty, tz, (xa, xb), ytop, base) in enumerate(TIERS):
             P.box(frame(x + w / 2, ty + dy + 1, tz - 9 + dz), w, 7, 9.0, {'front': mul(terrace, 0.9 + r.random() * 0.1), 'side': mul(terrace, 0.75)})   # its plinth on the slope
         M = frame(x + w / 2, ty + dy, tz_house, (r.random() - 0.5) * 0.25)
         fh = 2.9 + r.random() * 0.4
-        room = (z_at(ty, ytop) - tz_house) if ti == 0 else hmax
+        jag = (r.random() - 0.35) * 0.06            # each house finds its own height, so the roofline is jagged, never a band
+        room = z_at(ty, ytop + jag) - tz_house
         fl = max(2, min(6 if ti == 0 else 4, int((room - 1.5) / fh) - (1 if r.random() < 0.45 else 0)))
-        info = house(P, base + i * 37, M, w=w, d=5.5 + r.random() * 2, floors=fl, fh=fh, lit=0.3)
+        info = house(P, base + i * 37, M, w=w, d=5.5 + r.random() * 2, floors=fl, fh=fh, lit=0.3, balconies=r.random() < 0.45)
         if r.random() < 0.18:     # a tree beside it
             tx = x + w + 0.8
             P.cyl(frame(tx, ty + dy + 1, tz), 0.18, 3.0, H('#5A3A1E'), 6)

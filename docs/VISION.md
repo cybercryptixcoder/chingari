@@ -329,3 +329,11 @@ Next, in order:
    climate that moves on its own (keep N as an override).
 3. Open ideas listed above (connecting side streets, tarpaulins, bus stops,
    design items not yet wired in, car rear shape, real-hardware performance).
+
+### Build round 3 (Dec 30, 14:45 UTC), held side by side with NORTH-STAR.jpg
+- Colours are now used exactly as painted: the browser had been converting hex colours to linear light, which made the sky a dark navy and the car's cream yellowish. Sky now runs blue → violet → coral → orange at the rooftops like his image.
+- Hill: the skyline sits lower (about a third of the picture is sky, as in his image) and each house finds its own height, so the roofline is jagged instead of a band; fewer balconies so facades read as solid colour blocks.
+- Car scaled to his proportions (about 0.27 of the picture's width; people stand taller than it).
+- People rebuilt: heads with hair, buns, Gandhi topis, moustaches; saris with pallu and border; lungis; arms and legs swing when they walk; standing people gesture now and then. 40-odd people, thicker toward the bridge.
+- A black-and-yellow auto-rickshaw creeps up the deep street, stops, and goes back.
+- Removed src/poster/houses.js (the early JS house builder; Blender builds the houses now).
