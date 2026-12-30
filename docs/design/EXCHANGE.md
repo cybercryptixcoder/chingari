@@ -311,3 +311,5 @@ Night:
 ## Dec 30 10:25 design: he picked A (car drives toward the city wall). Proposed reference board, 3 design languages (pick: Signboard) and the single-scene plan. See SCENE-PLAN.md. Waiting on his pick; no scene building yet. The Blender Ambassador can go ahead.
 
 ## Dec 30 10:05 design: his notes added to SCENE-PLAN.md (sound design with the train heard before it's seen plus a ground rumble and shake; a day/night cycle planned from the start; dense but never homogeneous; keep the in-game Chingari board for the intro, not the storyboard one).
+
+## Dec 30 10:20 design: he likes Signboard ("the entire city look like a certain style, like a stylised artwork"). Made a quick Signboard mockup of view A (previews/S1-signboard-mockup.png, tools/design/signboard.mjs) and an image-generator prompt (IMAGE-PROMPT.md) for him to explore the vibe. His standing rule: document and push everything very regularly.
