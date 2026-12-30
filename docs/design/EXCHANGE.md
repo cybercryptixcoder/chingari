@@ -321,3 +321,5 @@ Night:
 ## Dec 30 14:25 design: review of build round 2 in reviews/R2.md (side-by-side included). The main misses are the hill (shelf rows of stripes instead of about 12 big unique houses), the train (a flat band instead of an angled 3D carriage over the girder), and the near shops and signs. Pixel-stepped ink needs anti-aliasing.
 
 ## Dec 30 14:45 design: review of r6 in reviews/R3.md. Lower the near blocks so the train (the hero) is fully visible at y 0.44 to 0.54, give the train a proper livery, roof and cab, break the hill's grid into fewer, bigger staggered houses with two faces and strings and laundry, rebuild the near-left block without magenta, let orange dominate the sky, add kites.
+
+## Dec 30 14:55 design: review of r9 in reviews/R4.md. The train is still unreadable (3rd round): cheat the perspective (pitch the bridge and train group 12–15° toward the camera, or raise and scale it), clear what's in front, and test it alone. Clear the band between the hill and the train, stagger the hill, add the strings and laundry (still missing), shop interiors, the sari woman, the spark.
