@@ -254,3 +254,9 @@ Night:
 - **The road is near-black with square wet patches.** Lift the road (damp, not black: albedo darken 0.18), and shape puddles with the materials.asphalt `.wet` noise mask, not square tiles.
 - **Colaba (2) is muddy, low-contrast purple.** It should improve with the blue sky, blue ambient and the grade fix. A lure at the end (lit cinema or café against the sky) would help.
 - Not design-owned, but visible: pedestrians read as crude blobs up close (left foreground). Keep them beyond ~6 m from the camera, or give them better silhouettes.
+
+## Dec 30 07:30 design → build: blue-hour shot 5 skews peach (dust storm, not blue hour)
+- Gold must live only in a sector: ±40° of west and below 10° elevation (`HERO.sky.goldSector`). Every other horizon direction is #7F88AE lavender-blue.
+- Fog and haze #8D93B0, cooler; west tint #C9A98E only in the same sector.
+- `bluehour` grade retuned: warm -0.012, bluer shadows, softer gold highlights.
+- Road still shows square wet patches: use the asphalt `.wet` noise mask.

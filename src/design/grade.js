@@ -22,7 +22,7 @@ export const GRADE_PRESETS = {
   monsoon:  { toe: 0.06, shoulder: 0.84, contrast: 0.98, warm: -0.010, shTint: [-0.010, 0.020, 0.030], hiTint: [0.000, 0.010, 0.010], sat: 0.86, redBoost: 0.12, skyShift: 0.15, olive: 0.10, black: [0.034, 0.040, 0.044], white: [0.92, 0.94, 0.92], grain: 0.055, vignette: 0.32, haze: [0.66, 0.70, 0.70], hazeAmt: 0.22, bloom: { strength: 0.35, threshold: 0.82, radius: 0.80, tint: [1.0, 0.70, 0.55] } },
 };
 // The hero (Dec 30): evening blue hour. Teal-blue shadows (green added so they never go magenta), gold highlights, cream whites.
-GRADE_PRESETS.bluehour = { toe: 0.05, shoulder: 0.80, contrast: 1.08, warm: 0.0, shTint: [-0.016, 0.012, 0.040], hiTint: [0.050, 0.026, -0.030], sat: 1.10, redBoost: 0.10, skyShift: 0.20, olive: 0.15, black: [0.028, 0.034, 0.046], white: [1.0, 0.94, 0.84], grain: 0.045, vignette: 0.30, haze: [0.62, 0.63, 0.72], hazeAmt: 0.06, bloom: { strength: 0.45, threshold: 0.95, radius: 0.65, tint: [1.0, 0.66, 0.46] } };
+GRADE_PRESETS.bluehour = { toe: 0.05, shoulder: 0.80, contrast: 1.08, warm: -0.012, shTint: [-0.022, 0.012, 0.052], hiTint: [0.034, 0.018, -0.020], sat: 1.10, redBoost: 0.10, skyShift: 0.20, olive: 0.15, black: [0.028, 0.034, 0.046], white: [1.0, 0.94, 0.84], grain: 0.045, vignette: 0.30, haze: [0.62, 0.63, 0.72], hazeAmt: 0.06, bloom: { strength: 0.45, threshold: 0.95, radius: 0.65, tint: [1.0, 0.66, 0.46] } };
 // season nudges applied on top of the time-of-day look
 export const SEASON_NUDGE = {
   winter:     { hazeAmt: +0.08, haze: [0.84, 0.78, 0.68], sat: -0.04, warm: +0.010 }, // smoggy, dusty Dec-Jan

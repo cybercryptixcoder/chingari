@@ -35,12 +35,12 @@ export const HERO_NIGHT = {
 export const HERO = {
   name: 'blue-hour-evening', hour: 18.92, season: 'monsoon-end', rain: 0, wet: 0.55, // damp road, puddles only
   exposure: 1.0,
-  sky: { zenith: '#2C4A7A', mid: '#6E7FA6', horizonWest: '#F2A65A', horizonWestHigh: '#E7C08A', horizonEast: '#8A86A8', glowHeight: 0.22,
+  sky: { zenith: '#2C4A7A', mid: '#6E7FA6', horizonWest: '#F2A65A', horizonWestHigh: '#E7C08A', horizonEast: '#8A86A8', horizonOther: '#7F88AE', glowHeight: 0.22, goldSector: { azimuthDeg: 40, maxElevationDeg: 10 },
     clouds: { west: '#E89A7A', east: '#A89AB8', coverage: 0.35 } },          // broken post-monsoon cloud, under-lit salmon in the west
   sun: { elevationDeg: -3, color: null },                                       // below the horizon: no hard shadows
   afterglow: { color: '#FFB27A', intensity: 0.25, fromAzimuth: 'west', elevationDeg: 6, shadowSoftness: 'very soft' },
   ambient: { hemiSky: '#8FA6C8', hemiGround: '#5A4636', intensity: 0.9 },     // the main light: soft, blue-violet, everything readable
-  fog: { type: 'exp2', color: '#A7A3B6', westTint: '#D8B08C', density: 0.010, groundMist: { height: 6, extra: 0.006 } }, // ~10% visible at 150 m; distance dissolves into LIGHT haze, never black
+  fog: { type: 'exp2', color: '#8D93B0', westTint: '#C9A98E', westTintSector: { azimuthDeg: 40, maxElevationDeg: 8 }, density: 0.010, groundMist: { height: 6, extra: 0.006 } }, // ~10% visible at 150 m; distance dissolves into LIGHT haze, never black
   lamps: { spacing: [25, 35], height: 8.5, color: '#FF9A3C', intensity: 0.6, radius: 12, warmingUp: 0.15, warmingColor: '#FF6A3C', haloRadius: 4 }, // just switched on; a few still striking pink-orange
   headlights: { color: '#FFE2B0', angleDeg: 34, range: 35, intensity: 1.0 },   // on, but no longer the key light
   shops: { openChance: 0.8, tube: '#E4F7EA', bulb: '#FFC27A', tubeChance: 0.6, spillOnRoad: 2.5 }, // evening is the busiest shopping hour
