@@ -304,3 +304,6 @@ Night:
   5. Missing Dreamlight pillars, in order: bulb strings and bunting across the street; sparks at stalls; sun disc and long clouds; kites and crows; patterns on shutters and kerbs.
 - `GRADE_PRESETS.illustrated` moved into grade.js (owned by design). Delete it from main.js.
 - New: `DISTRICT_DREAM` in artdirection.js gives per-district walls, accent, signature dressing and sky.
+
+## Dec 30 10:45 design: layered-city sketches (A behind the car, B side-on parallax) and intro storyboard for his 09:47/09:48 direction
+- Proposal only, waiting on his pick. No game changes yet. See LAYERED-CITY.md.
