@@ -357,3 +357,5 @@ Night:
 ## Dec 30 16:10 design: rechecked the four hours (d849286). They are accepted. Left: a mint top on the morning sky, the right stall still white at night, and the headlamp pool, board bulbs and TV flicker.
 
 ## Dec 30 16:15 design: second recheck of the four hours (5df68d9). Every R18 item is done, and the day/night step is closed.
+
+## Dec 30 16:45 design: review of the train v2 in reviews/R19.md. The model is good, but the game shows the cab face. Yaw it side-on so the cab is about 0.03 wide and 8–9 windows plus 3 door crowds show. Use flat #F2D36A over #9A2B2E, add a commuter on the door pole, and put head silhouettes in the panes.
