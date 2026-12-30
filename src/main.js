@@ -52,7 +52,7 @@ const course = MAPMODE && q.get('free') !== '1' ? await loadCourse() : null; if 
 const HEROON = q.get('mood') !== 'weather';
 const HERO_HOUR = HERO.hour || 18.9; // blue hour (Shrek, Dec 30 07:04: a decent street, not a dark one)
 if (HEROON && !q.get('hour')) sky.setHour(HERO_HOUR);
-const HC = { zen: new THREE.Color(HERO.sky.zenith), mid: new THREE.Color(HERO.sky.mid || HERO.sky.zenith), west: new THREE.Color(HERO.sky.horizonWest || '#F2A65A'), hs: new THREE.Color(HERO.ambient.hemiSky), hg: new THREE.Color(HERO.ambient.hemiGround), fog: new THREE.Color(HERO.fog.color) };
+const HC = { v: new THREE.Vector3(), lav: new THREE.Color('#7F88AE'), zen: new THREE.Color(HERO.sky.zenith), mid: new THREE.Color(HERO.sky.mid || HERO.sky.zenith), west: new THREE.Color(HERO.sky.horizonWest || '#F2A65A'), hs: new THREE.Color(HERO.ambient.hemiSky), hg: new THREE.Color(HERO.ambient.hemiGround), fog: new THREE.Color(HERO.fog.color), westFog: new THREE.Color(HERO.fog.westTint || '#C9A98E') };
 const street = MAPMODE ? { update() {}, setNight(n) { city.setNight(n); }, setWet(k) { city.setWet(k); }, junctionAt: () => null, colliders: () => [] } : new Street(scene);
 let snapped = !MAPMODE;
 // minimap: the real roads around the car, turned so the way you're facing is up; the road's period name under it
@@ -237,9 +237,10 @@ function frame(now) {
   if (HEROON) { // one mood: blue hour, about 6:50 pm. The sky still glows gold low down under a deep blue, the lamps and shops have just come on,
     // and there's enough light left that faces, buildings and the car read; a little mist ends the view
     sky.nightLevel = Math.max(sky.nightLevel, 0.72);
-    const u = sky.uniforms; u.zenith.value.copy(HC.zen); u.horizon.value.copy(HC.mid); u.haze.value.copy(HC.fog).lerp(HC.west, 0.55); // blue overhead, fading to blue-grey, gold only in the lowest band
+    const u = sky.uniforms; const wf = cam.getWorldDirection(HC.v), westness = Math.max(0, -wf.x / (Math.hypot(wf.x, wf.z) || 1) - 0.77) / 0.23; // gold only when you face within about 40 degrees of west
+    u.zenith.value.copy(HC.zen); u.horizon.value.copy(HC.mid); u.haze.value.copy(HC.lav).lerp(HC.west, 0.7 * westness); // blue overhead, lavender-blue at the horizon, a gold band toward the west
     sky.hemi.color.copy(HC.hs); sky.hemi.groundColor.copy(HC.hg); sky.hemi.intensity = HERO.ambient.intensity; // soft blue-violet ambient is the main light
-    scene.fog.color.copy(HC.fog); scene.fog.density = HERO.fog.density * 0.72; renderer.toneMappingExposure = HERO.exposure; // distance goes into light haze, never black
+    scene.fog.color.copy(HC.fog).lerp(HC.westFog, 0.6 * westness); scene.fog.density = HERO.fog.density * 0.72; renderer.toneMappingExposure = HERO.exposure; // distance goes into light haze, never black
   }  street.setNight(sky.nightLevel); street.setWet(wet); people.rain = rain.amount; audio.setRain(rain.amount);
   beam.intensity = sky.nightLevel * (HEROON ? 140 : 60); // in the hero mood the headlights are the key light
   carFill.intensity = HEROON ? sky.nightLevel * 5 : 0; carFill.position.copy(cam.position).lerp(car.position, 0.35); carFill.position.y += 1.2;
