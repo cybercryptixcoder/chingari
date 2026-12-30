@@ -397,3 +397,9 @@ Next, in order:
 - The hill's bunting is four strings now, drooping deep from a house on one tier to a house on the next, at angles (the many level strings read as stripes).
 - Crows are dark silhouettes with spread wings; three kites in dark violet fly with their strings at the upper right.
 - `?still` holds the train at its hero moment for review shots; the page opens with the cab's face about a third in from the left, the spark crackling on the wire.
+
+### Build round 15 (Dec 30, ~15:50 UTC), from design review R9 (docs/design/reviews/R9.md)
+- The spark is a small crackle at the pantograph's contact (moved mid-coach, so it sits right of the cab like his image): a white core, jagged blue-white strands (#DFF6FF) and a small #9FE8FF glow, no bloom. In `?still` it is always lit.
+- All bunting strings now hang above the train (tiers 2-5 only), so only the wires cross it.
+- Crows: solid #2A1A14 with a round head, a yellow beak, a fanned tail and wings held in a soft V.
+- The mother's child stands a step further back, so the near figure at the lower left is smaller.

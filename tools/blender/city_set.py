@@ -440,7 +440,7 @@ for k in range(0):                       # bunting across the street (none: his 
 def tier_point(ti, x):
     _, ty, tz, _, ytop, _ = TIERS[ti]
     return Vector((x, ty - 3.8, (9.6 if ti == 0 else tz) + 5.5 + rw.random() * 2))
-for k, (ta, tb, xa_, xb_) in enumerate(((0, 1, -16, -2), (1, 2, 3, 16), (0, 2, 8, 20), (2, 3, -20, -6))):
+for k, (ta, tb, xa_, xb_) in enumerate(((1, 2, -16, -2), (1, 3, 3, 16), (2, 3, 8, 20), (2, 4, -20, -6))):   # all above the train (design R9)
     a = tier_point(ta, xa_); b = tier_point(tb, xb_)
     sc = 2.2 + tb * 0.3
     pts = sag(a, b, 3.0 + rw.random() * 1.5, 22)

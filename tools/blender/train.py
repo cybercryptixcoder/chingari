@@ -97,7 +97,7 @@ def coach(name, idx, cab=False):
         for sy in (-1, 1): P.cyl(F(cx - 0.05, sy * 1.25, z0 + 0.35) @ Matrix.Rotation(-math.pi / 2, 4, 'Y'), 0.1, 0.1, H('#FFE7A0'), 10, glow=True)
         P.box(F(cx - 0.3, 0, 0.2) @ Matrix.Rotation(math.pi / 2, 4, 'Z'), Wd - 0.4, 0.5, 0.6, {'front': H('#2A2422')})        # buffer beam
         # the diamond pantograph on the roof, reaching up to the wire (5.2 m above the bridge top, rails +0.13)
-        px = -L / 2 + 4.0; base = zt + 0.45; top = 6.35 / 1.25   # the game scales the rake x1.25; the wire is 6.35 m above the rail
+        px = -1.5; base = zt + 0.45; top = 6.35 / 1.25   # mid-coach, so the spark sits right of the cab, near his image's (design R9)   # the game scales the rake x1.25; the wire is 6.35 m above the rail
         P.box(F(px, 0, zt + 0.35), 1.6, 1.4, 0.12, {'front': H('#4A4442')})
         for a, b in (((px - 0.7, base), (px, (base + top) / 2)), ((px + 0.7, base), (px, (base + top) / 2)), ((px, (base + top) / 2), (px - 0.6, top - 0.05)), ((px, (base + top) / 2), (px + 0.6, top - 0.05))):
             P.tube([Vector((a[0], 0, a[1])), Vector((b[0], 0, b[1]))], 0.035, H('#2A2422'), 5)

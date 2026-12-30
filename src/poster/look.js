@@ -213,6 +213,11 @@ void main(){
     vec4 g = uGlowP[i]; if (g.w <= 0.0) continue;
     vec2 dd = (uv - g.xy) * vec2(uRes.x / uRes.y, 1.0); float r = length(dd) / g.z;
     col += uGlowC[i] * g.w * (exp(-r * r * 1.6) * 0.8 + exp(-r * 7.0) * 1.2);
+    if (i == 0) {   // the spark: a white core and jagged blue-white strands crackling out from the contact
+      float an = atan(dd.y, dd.x);
+      float strand = pow(abs(sin(an * 4.0 + floor(uTime * 24.0) * 1.7 + sin(r * 5.0) * 0.45)), 60.0) * smoothstep(3.5, 0.8, r);
+      col += g.w * (vec3(0.875, 0.965, 1.0) * strand * 1.4 + vec3(1.0) * smoothstep(0.7, 0.0, r) * 1.2);
+    }
   }
   // enamel on metal: a faint pressed grain, a slight emboss, and rust and chips gathering toward the plate's edges
   float g = noise(uv * uRes * 0.55) - 0.5; col += g * 0.035;

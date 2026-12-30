@@ -105,7 +105,7 @@ const TRACK0 = new THREE.Vector3(0, meta.bridge.rail, -meta.bridge.y), TRACK = n
 // the poster's cheat (design R4): the camera stands 2 m up looking at a deck 7 m up, so honestly we would see the train's
 // belly. Like his image, the rake leans its top toward us about 13° so its side, windows and roof read.
 train.rotation.order = 'YXZ'; train.rotation.y = YAW; train.rotation.x = THREE.MathUtils.degToRad(13); train.position.copy(TRACK0); scene.add(train);
-const PANTO = new THREE.Vector3(-6.0, 6.35 / 1.25, 0);   // the pantograph's contact, in the cab coach's frame (coach_0 is centred on 0)
+const PANTO = new THREE.Vector3(-1.5, 6.35 / 1.25, 0);   // the pantograph's contact, in the cab coach's frame (coach_0 is centred on 0)
 const LAMP = new THREE.Vector3(-10.4, 3.2, 0);          // the cab's headlamp, on its front face
 const RAKE = 4 * 20.35 * TS, PERIOD = 40, SPEED = 13;     // a 4-coach rake, one crossing every 40 s
 const life = buildLife(scene, meta);
@@ -128,8 +128,9 @@ function frame() {
   // the spark where the pantograph rides the wire: it crackles while the cab is in view
   train.updateMatrixWorld(); sparkP.copy(PANTO).applyMatrix4(train.matrixWorld);
   const sp = sparkP.clone().project(camera);
-  const on = Math.abs(sparkP.x) < 30 && Math.random() < 0.55;
-  glowP[0].set((sp.x + 1) / 2, (sp.y + 1) / 2, 0.035 + Math.random() * 0.03, on ? 0.8 + Math.random() * 0.8 : 0); glowC[0].setRGB(0.75, 0.95, 1.0);
+  const on = Math.abs(sparkP.x) < 30 && (STILL || Math.random() < 0.55);
+  window.__spark = [sp.x, sp.y, on];
+  glowP[0].set((sp.x + 1) / 2, (sp.y + 1) / 2, 0.012 + Math.random() * 0.006, on ? 0.7 + Math.random() * 0.5 : 0); glowC[0].setRGB(0.62, 0.91, 1.0);   // a small crackle, #9FE8FF
   // the cab's headlamp
   const hp = tv.copy(LAMP).applyMatrix4(train.matrixWorld).project(camera);
   glowP[1].set((hp.x + 1) / 2, (hp.y + 1) / 2, 0.05, 0.35); glowC[1].setRGB(1.0, 0.85, 0.5);
@@ -143,5 +144,5 @@ function frame() {
   pic.render(scene, camera, t);
   requestAnimationFrame(frame);
 }
-window.__stats = { ready: true, fonts: [...document.fonts].map((f) => f.family + ':' + f.status).join(',') };
+window.__stats = { get spark() { return window.__spark; }, ready: true, fonts: [...document.fonts].map((f) => f.family + ':' + f.status).join(',') };
 frame();

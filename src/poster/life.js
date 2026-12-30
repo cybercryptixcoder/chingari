@@ -57,7 +57,9 @@ export function person(seed, kind = 'man', opt = {}) {
   if (kind === 'woman') { B.add(new THREE.IcosahedronGeometry(0.06, 0), hair, 0, hy - 0.01, 0.11); B.add(new THREE.IcosahedronGeometry(0.018, 0), 0xd4384e, 0, hy + 0.04, -head * 0.98); }
   if (kind === 'cap') B.add(new THREE.CylinderGeometry(head * 1.02, head * 1.05, 0.09, 10), 0xf7f0dc, 0, hy + head * 0.55, 0);   // a Gandhi topi
   if (kind === 'man' && r() < 0.4) B.add(new THREE.BoxGeometry(0.14, 0.03, 0.04), hair, 0, hy - head * 0.45, -head * 0.95);       // a moustache
-  const body = B.mesh(mat); g.add(body);
+  B.add(new THREE.IcosahedronGeometry(0.13, 1), 0x2a1a14, 0.33, 0.06, 0); B.add(new THREE.ConeGeometry(0.07, 0.18, 4).rotateZ(Math.PI / 2), 0xd4a020, 0.5, 0.05, 0);   // round head, beak
+    B.add(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([-0.22, 0, 0, -0.55, 0, -0.16, -0.55, 0, 0.16], 3)), 0x2a1a14);   // fanned tail
+    const body = B.mesh(mat); g.add(body);
   for (const sx of [-1, 1]) {
     const a = limb(sleeve, sh - hip - 0.05, 0.045, 0.04, sx * 0.21, sh - 0.03, 0); a.rotation.z = sx * 0.12; g.add(a); arms.push(a);
     const hand = new Bucket(); hand.add(new THREE.IcosahedronGeometry(0.045, 0), sk, 0, -(sh - hip) + 0.02, 0); a.add(hand.mesh(mat));
@@ -100,7 +102,7 @@ export function buildLife(scene, meta) {
   place('man', 3.4, -9.4, 2.4); place('child', -2.3, -16.5, 0.1);
   // right beside the car, at the stalls spilling onto the road: the cafe's man behind his jars, a mother and child buying,
   // the cook at his kadhai and a customer waiting
-  place('cap', -3.45, -4.9, Math.PI - 0.45, 0, 1); place('woman', -1.35, -2.4, 0.9, 0, 0, { sari: 0xd4384e }); place('child', -1.0, -2.0, 1.1);   // his poster's red-sari mother and child, lower left   // his poster's red-sari mother, lower left 
+  place('cap', -3.45, -4.9, Math.PI - 0.45, 0, 1); place('woman', -1.35, -2.4, 0.9, 0, 0, { sari: 0xd4384e }); place('child', -1.15, -3.0, 1.3);   // his poster's red-sari mother and child, lower left   // his poster's red-sari mother, lower left 
   place('man', 3.55, -5.7, Math.PI / 2 + 0.3, 0, 1); place('man', 1.75, -6.3, -Math.PI / 2 + 0.5);
   for (let i = 0; i < 34; i++) {     // the crowd thickens down the street, the way it does near a station
     const side = r() < 0.5 ? -1 : 1, kind = pick(r, ['man', 'man', 'woman', 'cap', 'man', 'woman', 'child']);
@@ -127,10 +129,12 @@ export function buildLife(scene, meta) {
   live.steamAt = new THREE.Vector3(2.54, 1.2, -5.03);     // the cook's kadhai (city_set.py: table at (2.9, 5.2), turned 0.45)
   // crows: flat dark shapes that flap; kites: diamonds with tails on long strings
   for (let i = 0; i < 6; i++) {
-    const g = new THREE.Group(); const B = new Bucket(); B.box(0.5, 0.18, 0.18, 0x1a1412, 0, 0, 0); B.box(0.16, 0.12, 0.16, 0x1a1412, 0.3, 0.05, 0);
+    const g = new THREE.Group(); const B = new Bucket(); B.box(0.5, 0.18, 0.18, 0x2a1a14, 0, 0, 0);
+    B.add(new THREE.IcosahedronGeometry(0.13, 1), 0x2a1a14, 0.33, 0.06, 0); B.add(new THREE.ConeGeometry(0.07, 0.18, 4).rotateZ(Math.PI / 2), 0xd4a020, 0.5, 0.05, 0);   // round head, beak
+    B.add(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([-0.22, 0, 0, -0.55, 0, -0.16, -0.55, 0, 0.16], 3)), 0x2a1a14);   // fanned tail
     const body = B.mesh(mat); g.add(body);
     const wings = [];
-    for (const s of [-1, 1]) { const W = new Bucket(); W.add(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, -0.35, 0, s * 1.3, 0.3, 0, s * 0.5, 0, 0, 0, -0.1, 0, s * 1.1, -0.45, 0, s * 1.15], 3)), 0x1a1412); const w = W.mesh(mat); g.add(w); wings.push({ w, s }); }
+    for (const s of [-1, 1]) { const W = new Bucket(); W.add(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, -0.35, 0, s * 1.3, 0.3, 0, s * 0.5, 0, 0, 0, -0.1, 0, s * 1.1, -0.45, 0, s * 1.15], 3)), 0x2a1a14); const w = W.mesh(mat); g.add(w); wings.push({ w, s }); }
     g.scale.setScalar(i < 4 ? 3.4 : 1.6); scene.add(g);      // four big crows on the left, two small ones further off
     live.crows.push({ g, wings, cx: i < 4 ? -16 + r() * 9 : -4 + r() * 8, cy: i < 4 ? 56 + r() * 10 : 64 + r() * 6, cz: i < 4 ? -72 - r() * 8 : -95, rad: 4 + r() * 6, sp: 0.25 + r() * 0.2, ph: r() * 6 });
   }
@@ -175,7 +179,7 @@ export function animateLife(live, t, dt, trainNear) {
     const lift = trainNear * 6;
     const a = t * c.sp + c.ph; c.g.position.set(c.cx + Math.cos(a) * c.rad, c.cy + Math.sin(a * 1.3) * 1.2 + lift, c.cz + Math.sin(a) * c.rad * 0.4);
     c.g.rotation.y = -a + Math.PI / 2;
-    const f = Math.sin(t * (5 + trainNear * 8) + c.ph) * 0.45; for (const w of c.wings) w.w.rotation.x = w.s * f;
+    const f = Math.sin(t * (5 + trainNear * 8) + c.ph) * 0.45; for (const w of c.wings) w.w.rotation.x = w.s * (0.3 + f);    // a soft V, flapping
   }
   for (const k of live.kites) {
     const dip = trainNear * 1.5;
