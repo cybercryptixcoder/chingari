@@ -143,6 +143,19 @@ Built (Dec 30, 02:05 UTC):
 - Performance on real hardware is untested; the rain reflection renders the
   scene twice.
 
+## A decent evening street, not a dark one (asked Dec 30, 07:04 UTC)
+
+His words: "Right now, it looks like it's a street to get murdered on, and I don't want that to be the look. I still want it to be looking like a decent street... maybe instead of complete dark, we make it just late evening or something like that, where the sky is also in its golden blue hour."
+
+Done:
+- The hero time is now blue hour, about 6:50 pm. The sky is deep blue above with gold low down, and the mist is blue-grey.
+- Lamps and shops are on, but there's enough daylight left that people, buildings and the car read clearly.
+- The road is only lightly wet.
+- A "bluehour" grade (in src/main.js, built on the design stream's hero grade) has lifted blacks, a lighter vignette and less contrast.
+- The course, the closed side streets, the camera and the lane lamps are unchanged.
+
+The night look is still in the code: ?hour=19.7 gives the darker version.
+
 ## Hide the seams: one route, a tight frame, one mood (asked Dec 30, 04:40 UTC)
 
 His words: "use some game trickery and some game magic... bring your focus and attention to just a very narrow part of the screen... not in a very obvious sense... nail down one: proper lighting. Right now, everything is too bright... Get rid of open world... take one path in that map and go down that path... the streets are too wide... Do research on how that's done... lighting trickery... fog, making it darker, using the night version of it, adding bloom... Now we just need to be able to hide the seams well." Physics comes last.

@@ -24,6 +24,9 @@ import { bakeOut } from './street.js';
 import { updateSodium, SODIUM } from './sodium.js';
 import { loadCourse, CourseDressing, CourseTraffic } from './course.js';
 import { HERO } from './design/heromood.js';
+import { GRADE_PRESETS } from './design/grade.js';
+// blue hour: the hero grade's cool shadows and warm lamps, but lifted blacks, a lighter vignette and less contrast, so it reads as a decent evening street
+GRADE_PRESETS.bluehour = { ...GRADE_PRESETS.hero, contrast: 1.06, shTint: [-0.02, 0.004, 0.055], hiTint: [0.05, 0.026, -0.03], sat: 1.12, black: [0.03, 0.036, 0.055], white: [1.0, 0.94, 0.84], grain: 0.05, vignette: 0.3, haze: [0.2, 0.22, 0.3], hazeAmt: 0.04 };
 
 const q = new URLSearchParams(location.search);
 const LOAD = window.__load = { start: Math.round(performance.now()) }; const mark = (k) => { if (LOAD[k] === undefined) LOAD[k] = Math.round(performance.now()); };
@@ -48,8 +51,9 @@ const city = MAPMODE ? new City(scene) : null; mark('cityMade');
 const course = MAPMODE && q.get('free') !== '1' ? await loadCourse() : null; if (course) city.course = course;
 // the hero mood: a monsoon night just after the shower (?mood=weather for the changing weather and time of day)
 const HEROON = q.get('mood') !== 'weather';
-if (HEROON && !q.get('hour')) sky.setHour(HERO.hour);
-const HC = { zen: new THREE.Color(HERO.sky.zenith), hor: new THREE.Color(HERO.sky.horizon), glow: new THREE.Color(HERO.sky.glow), hs: new THREE.Color(HERO.ambient.hemiSky), hg: new THREE.Color(HERO.ambient.hemiGround), fog: new THREE.Color(HERO.fog.color) };
+const HERO_HOUR = 18.85; // blue hour (Shrek, Dec 30 07:04: a decent street, not a dark one)
+if (HEROON && !q.get('hour')) sky.setHour(HERO_HOUR);
+const HC = { zen: new THREE.Color(HERO.sky.zenith), hor: new THREE.Color(HERO.sky.horizon), glow: new THREE.Color(HERO.sky.glow), hs: new THREE.Color(HERO.ambient.hemiSky), hg: new THREE.Color(HERO.ambient.hemiGround), fog: new THREE.Color(HERO.fog.color), blue: new THREE.Color('#4a5a8c'), bz: new THREE.Color('#1d2f63'), bh: new THREE.Color('#e3a35e'), bhaze: new THREE.Color('#9c8c9a'), bfog: new THREE.Color('#5d6585') };
 const street = MAPMODE ? { update() {}, setNight(n) { city.setNight(n); }, setWet(k) { city.setWet(k); }, junctionAt: () => null, colliders: () => [] } : new Street(scene);
 let snapped = !MAPMODE;
 // minimap: the real roads around the car, turned so the way you're facing is up; the road's period name under it
@@ -229,15 +233,16 @@ function frame(now) {
   drive.update(dt, inp, world);
   if (course && snapped) course.clampCar(drive);
   weather.update(dt, sky.hour); weather.apply(sky); if (post.enabled && post.flags.air && quality === 'high') sky.fogMul *= 0.5; rain.target = weather.rain; if (weather.firstFrame) rain.amount = weather.rain;
-  const wet = HEROON && !q.get('rain') ? 1 : weather.updateWet(dt, rain.amount);
+  const wet = HEROON && !q.get('rain') ? 0.55 : weather.updateWet(dt, rain.amount);
   sky.rain = rain.amount; sky.update(dt, car.position);
-  if (HEROON) { // one mood: deep blue-violet sky with sodium glow low down, a dim violet ambient, mist that ends the view at about 90 m
-    const u = sky.uniforms; u.zenith.value.copy(HC.zen); u.horizon.value.copy(HC.hor).lerp(HC.glow, 0.08); u.haze.value.copy(HC.fog);
-    sky.hemi.color.copy(HC.hs); sky.hemi.groundColor.copy(HC.hg); sky.hemi.intensity = HERO.ambient.intensity * 2.1; sky.sun.intensity = 0;
-    scene.fog.color.copy(HC.fog); scene.fog.density = HERO.fog.density; renderer.toneMappingExposure = HERO.exposure * 1.15;
-  }
-  street.setNight(sky.nightLevel); street.setWet(wet); people.rain = rain.amount; audio.setRain(rain.amount);
-  beam.intensity = sky.nightLevel * (HEROON ? 420 : 60); // in the hero mood the headlights are the key light
+  if (HEROON) { // one mood: blue hour, about 6:50 pm. The sky still glows gold low down under a deep blue, the lamps and shops have just come on,
+    // and there's enough light left that faces, buildings and the car read; a little mist ends the view
+    sky.nightLevel = Math.max(sky.nightLevel, 0.72);
+    const u = sky.uniforms; u.zenith.value.copy(HC.bz); u.horizon.value.copy(HC.bh); u.haze.value.copy(HC.bhaze); // deep blue above, a band of gold low down
+    sky.hemi.intensity = Math.max(sky.hemi.intensity, 0.62); sky.hemi.color.lerp(HC.blue, 0.35);
+    scene.fog.color.copy(HC.bfog); scene.fog.density = 0.0115; renderer.toneMappingExposure = 1.0;
+  }  street.setNight(sky.nightLevel); street.setWet(wet); people.rain = rain.amount; audio.setRain(rain.amount);
+  beam.intensity = sky.nightLevel * (HEROON ? 260 : 60); // in the hero mood the headlights are the key light
   carFill.intensity = HEROON ? sky.nightLevel * 5 : 0; carFill.position.copy(cam.position).lerp(car.position, 0.35); carFill.position.y += 1.2;
   for (const l of car.userData.lights.head) l.material.emissiveIntensity = sky.nightLevel * 5;
   for (const l of car.userData.lights.tail) l.material.emissiveIntensity = sky.nightLevel * 2 + (inp.brake ? 3 : 0);
@@ -259,25 +264,25 @@ function frame(now) {
     wetU.reflMatrix.value.copy(mirror.material.uniforms.textureMatrix.value).multiply(mirrorInv.copy(mirror.matrixWorld).invert());
   }
   updateCarEnv(dt);
-  if (MAPMODE) { cam.updateMatrixWorld(); updateSodium(dressing ? dressing.lampsNear(car.position.x, car.position.z) : city.lampsNear(), cam, sky.nightLevel * (HEROON ? 1.8 : 1), sky.sun); SODIUM.giOn.value = quality === 'high' ? 1 : 0; }
+  if (MAPMODE) { cam.updateMatrixWorld(); updateSodium(dressing ? dressing.lampsNear(car.position.x, car.position.z) : city.lampsNear(), cam, sky.nightLevel * (HEROON ? 1.2 : 1), sky.sun); SODIUM.giOn.value = quality === 'high' ? 1 : 0; }
   { // light shafts: strongest with a low sun in hazy or misty air, gone under cloud and at night
     const sd = sky.uniforms.sunDir.value, low = 1 - Math.min(1, Math.max(0, (sd.y - 0.08) / 0.5));
     const k = (0.35 + 0.65 * low) * Math.max(0, Math.min(1, sd.y * 8)) * sky.sunMul * (1 - rain.amount) * Math.min(1.6, weather.fogMul + 0.3) * (quality === 'high' ? 1.2 : 0);
     post.setSun(cam, sd, k, sky.sun.color);
   }
   { // smoke and air, focus on the car
-    const sc = sky.sun.color.clone().multiplyScalar(sky.sun.intensity * 0.12);
+    const sc = sky.sun.color.clone().multiplyScalar(sky.sun.intensity * (HEROON ? 0.03 : 0.12));
     post.setAir({ sunDir: sky.uniforms.sunDir.value, sunCol: sc, haze: scene.fog.color, density: scene.fog.density * 0.6 + 0.0004, falloff: weather.season === 'winter' ? 24 : 34,
       mist: weather.mistNow || 0, wind: weather.wind, lampsV: SODIUM.lampV.value, lampK: sky.nightLevel * (HEROON ? 0.9 : 2.2), time: performance.now() / 1000,
       focus: Math.max(15, chase.mode === 0 ? cam.position.distanceTo(car.position) + 0.3 : 30), quality });
   }
-  post.preset = HEROON ? 'hero' : null; post.update(dt, sky.nightLevel, rain.amount, sky.hour, weather.season); post.render(scene, cam);
+  post.preset = HEROON ? 'bluehour' : null; post.update(dt, sky.nightLevel, rain.amount, sky.hour, weather.season); post.render(scene, cam);
   if (MAPMODE) drawMinimap(dt);
   hud.speed.textContent = Math.round(drive.speedKmh); hud.gear.textContent = drive.v < -0.2 ? 'R' : drive.gear;
   drawHudDial(Math.abs(drive.speedKmh), hud.gear.textContent);
   const hh = Math.floor(sky.hour), mm = Math.floor((sky.hour - hh) * 60);
   hud.clock.textContent = `${((hh + 11) % 12) + 1}:${String(mm).padStart(2, '0')} ${hh < 12 ? 'am' : 'pm'}`;
-  if (hud.season) hud.season.textContent = HEROON ? 'July · after the rain' : weather.label;
+  if (hud.season) hud.season.textContent = HEROON ? 'Evening · after the rain' : weather.label;
   { const ft = performance.now() - fStart; if (frameN === 1) mark('firstFrameEnd'); if (frameN > 5) { ftAcc += ft; ftN++; LOAD.frameMs = +(ftAcc / ftN).toFixed(1); LOAD.lastFrameMs = +ft.toFixed(1); }
     if (MAPMODE && city.index && frameN % 10 === 0) { const st = city.loadState(car.position); if (st.near) mark('streetReady'); if (st.kit) mark('buildingsReady'); LOAD.cells = st.cells; LOAD.tris = renderer.info.render.triangles; } }
   frames++; fpsT += dt; if (fpsT > 1) { window.__stats = { fps: Math.round(frames / fpsT), calls: renderer.info.render.calls, tris: renderer.info.render.triangles, z: Math.round(car.position.z), x: +car.position.x.toFixed(1), car: [car.position.x, car.position.z].map((v) => +v.toFixed(1)), cam: [cam.position.x, cam.position.y, cam.position.z].map((v) => +v.toFixed(1)), heading: +drive.heading.toFixed(2) }; frames = 0; fpsT = 0; }
