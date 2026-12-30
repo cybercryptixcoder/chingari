@@ -18,6 +18,7 @@ import { periodName } from './design/landmarks.js';
 const BASE = './data/map/';
 export const CELL = 200;
 const LOAD_R = 430, DROP_R = 620;
+const NOCAR = { service: 1, living_street: 1 };
 
 // --- facade atlas: 8 x 8 cells of 256 px --------------------------------------
 const STYLE_KEYS = ['colaba', 'fort', 'marine', 'kalbadevi', 'girgaon', 'bhendi', 'lamington', 'parel', 'dadar', 'bandra'];
@@ -160,6 +161,7 @@ export class City {
     const gt = groundTexture(); gt.repeat.set(400, 400);
     this.ground = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600), new THREE.MeshStandardMaterial({ map: gt, roughness: 1 }));
     this.ground.rotation.x = -Math.PI / 2; this.ground.position.y = -0.03; this.ground.receiveShadow = true; scene.add(this.ground);
+    this.nodes = new Map(); // road graph: rounded end point -> roads that start or end there
     this.ready = this.load();
   }
   async load() {
@@ -225,7 +227,7 @@ export class City {
     const rg = new GeoBuilder(), lamps = new GeoBuilder(), heads = new GeoBuilder();
     for (const rd of roads) {
       const y = 0.015 + (RANK[rd.cls] || 0) * 0.004, hw = rd.w / 2; let v = 0;
-      c.roads.push(rd);
+      c.roads.push(rd); this.indexRoad(rd);
       for (let k = 0; k + 1 < rd.pts.length; k++) {
         const [x0, z0] = rd.pts[k], [x1, z1] = rd.pts[k + 1], dx = x1 - x0, dz = z1 - z0, L = Math.hypot(dx, dz) || 1e-6;
         const nx = -dz / L * hw, nz = dx / L * hw, v1 = v + L / ROAD.tileLen, ext = Math.min(hw, 2) / L; // overlap a little at bends
@@ -331,6 +333,36 @@ export class City {
       const mw = new THREE.Mesh(g, m.wall); mw.castShadow = true; mw.receiveShadow = true; c.group.add(mw);
     }
     if (!roof.empty) { const mr = new THREE.Mesh(roof.build(), m.roof); mr.castShadow = true; mr.receiveShadow = true; c.group.add(mr); }
+  }
+  indexRoad(rd) {
+    if (rd.cum) return;
+    rd.cum = [0]; for (let k = 1; k < rd.pts.length; k++) rd.cum.push(rd.cum[k - 1] + Math.hypot(rd.pts[k][0] - rd.pts[k - 1][0], rd.pts[k][1] - rd.pts[k - 1][1]));
+    rd.len = rd.cum[rd.cum.length - 1];
+    for (const end of [0, 1]) {
+      const p = end ? rd.pts[rd.pts.length - 1] : rd.pts[0], key = Math.round(p[0] * 2) + ',' + Math.round(p[1] * 2);
+      if (!this.nodes.has(key)) this.nodes.set(key, []); this.nodes.get(key).push({ rd, end }); rd['n' + end] = key;
+    }
+  }
+  // point and forward direction at distance s along a road (dir +1 along its points, -1 against)
+  along(rd, s, dir, out) {
+    const d = dir > 0 ? clamp(s, 0, rd.len) : clamp(rd.len - s, 0, rd.len);
+    let k = 0; while (k < rd.cum.length - 2 && rd.cum[k + 1] < d) k++;
+    const a = rd.pts[k], b = rd.pts[k + 1], L = rd.cum[k + 1] - rd.cum[k] || 1e-6, t = (d - rd.cum[k]) / L;
+    out.x = a[0] + (b[0] - a[0]) * t; out.z = a[1] + (b[1] - a[1]) * t; out.fx = (b[0] - a[0]) / L * dir; out.fz = (b[1] - a[1]) / L * dir;
+    return out;
+  }
+  // roads that continue from where a vehicle on (rd, dir) arrives
+  next(rd, dir) {
+    const key = dir > 0 ? rd.n1 : rd.n0, opts = (this.nodes.get(key) || []).filter((o) => o.rd !== rd && o.rd.len > 4 && !NOCAR[o.rd.cls]);
+    return opts.map((o) => ({ rd: o.rd, dir: o.end === 0 ? 1 : -1 }));
+  }
+  randomRoadNear(x, z, rMin, rMax, rand, cars = true) {
+    const list = []; for (const rd of this.roadsNear(x, z, rMax)) if (rd.len > 15 && (!cars || !NOCAR[rd.cls])) list.push(rd);
+    for (let tries = 0; tries < 12 && list.length; tries++) {
+      const rd = list[(rand() * list.length) | 0], s = rand() * rd.len, p = this.along(rd, s, 1, {}), d = Math.hypot(p.x - x, p.z - z);
+      if (d > rMin && d < rMax) return { rd, s };
+    }
+    return null;
   }
   // --- queries used by the game --------------------------------------------
   wallsNear(x, z, R = 14) {

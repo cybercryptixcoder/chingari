@@ -15,6 +15,7 @@ import { Drive, ChaseCam } from './drive.js';
 import { Traffic } from './traffic.js';
 import { People } from './people.js';
 import { City } from './map.js';
+import { CityTraffic } from './citytraffic.js';
 import { Audio } from './audio.js';
 
 const q = new URLSearchParams(location.search);
@@ -62,8 +63,8 @@ const drive = new Drive(car), chase = new ChaseCam(cam);
 const beam = new THREE.SpotLight(0xffe2b0, 0, 70, 0.55, 0.6, 1.4); beam.position.set(0, 0.8, -2.1); beam.target.position.set(0, 0, -20);
 car.add(beam, beam.target);
 street.update(car.position.z, 0, true);
-const traffic = MAPMODE ? { update() {}, setNight() {}, obstacles: () => [], honks: [] } : new Traffic(scene);
-const people = MAPMODE ? { update() {}, rain: 0 } : new People(scene);
+const traffic = MAPMODE ? new CityTraffic(scene, city) : new Traffic(scene);
+const people = new People(scene, 170, MAPMODE ? city : null);
 const audio = new Audio();
 const rain = new Rain(scene); // N toggles the monsoon; ?rain=1 starts in it
 if (q.get('rain')) { rain.target = 1; rain.amount = 1; }

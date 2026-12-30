@@ -24,7 +24,8 @@ const PANTS = ['#2a2a30', '#4a4038', '#c8bfa8', '#5a5a62', '#e8e2d0'];
 const SKIN = ['#6b4430', '#7d5038', '#5a3828', '#8a5c40', '#704a34'];
 
 export class People {
-  constructor(scene, n = 170) {
+  constructor(scene, n = 170, city = null) {
+    this.city = city; this.tmp2 = {};
     this.n = n; this.r = rng(4242); this.list = []; this.rain = 0;
     const mat = new THREE.MeshStandardMaterial({ roughness: 0.9 });
     this.mesh = {};
@@ -57,6 +58,10 @@ export class People {
       if (p.sari) p.top = o.bottom; p.sleeve = r() < 0.5 || p.woman;
     } catch (e) { /* keep the plain palette */ }
     p.side = r() < 0.5 ? -1 : 1;
+    if (this.city) { // walk the edge of a real road: in the dust between the tarmac and the shops
+      const spot = this.city.nodes.size > 20 && this.city.randomRoadNear(this.px || 0, this.pz || 0, first ? 5 : 60, first ? 160 : 170, r, false);
+      p.rd = spot ? spot.rd : null; p.s = spot ? spot.s : 0; p.off = 0.8 + r() * 2.6;
+    }
     p.x = p.side * (FOOT.inner - 0.3 + r() * 2.9);
     p.z = first ? pz + 40 - r() * 380 : pz - 200 - r() * 160;
     p.dir = r() < 0.5 ? -1 : 1; p.speed = 0.9 + r() * 0.7; p.phase = r() * 10;
@@ -65,11 +70,20 @@ export class People {
   }
   update(dt, player, traffic) {
     const pz = player.pos.z, r = this.r;
+    this.px = player.pos.x; this.pz = pz;
     let n = 0;
     for (const p of this.list) {
-      if (p.z - pz > 60 || p.z - pz < -380) this.reset(p, pz, false);
+      if (!this.city && (p.z - pz > 60 || p.z - pz < -380)) this.reset(p, pz, false);
       let moving = 0;
-      if (p.cross) { // crossing the road, nervously
+      if (this.city) {
+        if (!p.rd || Math.hypot(p.x - player.pos.x, p.z - pz) > 190) { this.reset(p, pz, !p.rd); if (!p.rd) { p.x = 1e5; } }
+        if (p.rd) {
+          if (p.mode === 'walk') { p.s += p.speed * dt; moving = p.speed; } else if (r() < dt * 0.02) p.mode = 'walk';
+          if (p.s > p.rd.len) { const o = this.city.next(p.rd, p.dir); if (o.length) { const q = o[(r() * o.length) | 0]; p.s -= p.rd.len; p.rd = q.rd; p.dir = q.dir; } else { p.s = 0; p.dir = -p.dir; } }
+          const P = this.city.along(p.rd, p.s, p.dir, this.tmp2), off = p.rd.w / 2 + p.off;
+          p.x = P.x + P.fz * off * p.side; p.z = P.z - P.fx * off * p.side; p.yaw = Math.atan2(-P.fx, -P.fz);
+        }
+      } else if (p.cross) { // crossing the road, nervously
         const tx = -p.side * (FOOT.inner + 1.2);
         let danger = false;
         for (const o of [player.pos, ...traffic.list.map((a) => ({ x: a.x, z: a.z }))]) if (Math.abs(o.z - p.z) < 9 && Math.abs(o.x - p.x) < 2.4) danger = true;
@@ -89,7 +103,7 @@ export class People {
       if (d < 2.6 && d > 0.01) { p.x += dx / d * (2.6 - d) * 0.5; p.z += dz / d * (2.6 - d) * 0.5; }
       p.phase += dt * moving * 4.6;
       const sw = Math.sin(p.phase) * clamp(moving, 0, 1.5) * 0.42, bob = Math.abs(Math.cos(p.phase)) * 0.03 * clamp(moving, 0, 1);
-      const y0 = (Math.abs(p.x) > FOOT.inner ? FOOT.h : 0) + bob, hip = 0.86 * p.h;
+      const y0 = (!this.city && Math.abs(p.x) > FOOT.inner ? FOOT.h : 0) + bob, hip = 0.86 * p.h;
       this.base.compose(new THREE.Vector3(p.x, y0, p.z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.yaw), new THREE.Vector3(p.h, p.h, p.h));
       const put = (k, j, x, y, z, rx = 0, sx = 1, sy = 1, sz = 1) => {
         this.d.position.set(x, y, z); this.d.rotation.set(rx, 0, 0); this.d.scale.set(sx, sy, sz); this.d.updateMatrix();
