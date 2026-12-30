@@ -25,7 +25,7 @@ repainting the same board at different hours. Solid colours stay solid; only the
 - Sound follows the hour: morning birds and milk-van bells, noon horns, evening crowd, night crickets and a distant radio.
 
 ## Order of work (after the poster matches his image)
-1. Palette records for the four hours and the blend, with `?hour=`.
+1. Palette records for the four hours and the blend, with `?hour=`. **Built Dec 30 (round 24):** src/poster/hours.js holds the four records; `?hour=H` pins an hour (0-24), `?daycycle` turns a whole day in 8 minutes from the evening. With neither, the page is the poster's evening exactly as before. Night adds hard little stars and a flat moon. Picture of all four: docs/design/four-hours-r1.png.
 2. Per-window random attribute and switching windows on at dusk.
 3. Night halos, sodium pools on the road, stars and moon.
 4. Hour-aware life and sound.

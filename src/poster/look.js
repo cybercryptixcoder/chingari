@@ -51,7 +51,7 @@ void main(){
 const fs = /* glsl */`
 precision highp float;
 varying vec3 vCol; varying float vGlow; varying float vTone; varying vec3 vWorld; varying vec3 vView;
-uniform vec3 uHaze; uniform float uHazeNear, uHazeFar, uTime;
+uniform vec3 uHaze; uniform float uHazeNear, uHazeFar, uTime; uniform vec3 uDark; uniform float uGlowGain;
 #ifdef USE_MAP
 uniform sampler2D map; varying vec2 vUv;
 #endif
@@ -73,6 +73,7 @@ void main(){
     if (hb > 0.9) fl *= 0.55 + 0.45 * step(0.25, fract(uTime * (0.7 + hb) + hb * 13.0));
     c *= fl;
   }
+  c *= mix(uDark, vec3(uGlowGain), vGlow);   // the hour: unlit paint takes the hour's light, lit things glow by the hour's gain
   // distance haze toward the evening air, in steps, so far layers stay flat colour fields too
   float d = length(vView);
   float h = clamp((d - uHazeNear) / (uHazeFar - uHazeNear), 0.0, 1.0);
@@ -84,10 +85,11 @@ void main(){
   gl_FragColor = vec4(c, 1.0);
   #endif
 }`;
-export const hazeUniforms = { uHaze: { value: new THREE.Color(0xf0a070) }, uHazeNear: { value: 30 }, uHazeFar: { value: 140 }, uTime: { value: 0 } };
+export const hazeUniforms = { uHaze: { value: new THREE.Color(0xf0a070) }, uHazeNear: { value: 30 }, uHazeFar: { value: 140 }, uTime: { value: 0 },
+  uDark: { value: new THREE.Vector3(1, 1, 1) }, uGlowGain: { value: 1 } };   // the hour of day: paint darkened toward night, lit things brighter
 const toonFS = /* glsl */`
 precision highp float;
-uniform vec3 uColor; uniform float uGlow; uniform vec3 uHaze; uniform float uHazeNear, uHazeFar, uTime;
+uniform vec3 uColor; uniform float uGlow; uniform vec3 uHaze; uniform float uHazeNear, uHazeFar, uTime; uniform vec3 uDark; uniform float uGlowGain;
 varying vec3 vN; varying vec3 vView;
 void main(){
   vec3 n = normalize(vN); vec3 L = normalize(vec3(-0.35, 0.75, 0.55));
@@ -95,6 +97,7 @@ void main(){
   float t = d > 0.35 ? 1.0 : d > -0.15 ? 0.86 : 0.7;          // three painted bands, hard edges
   if (n.y < -0.6) t = 0.6;
   vec3 c = mix(uColor * t, uColor, uGlow);
+  c *= mix(uDark, vec3(uGlowGain), uGlow);
   float dist = length(vView); float h = clamp((dist - uHazeNear) / (uHazeFar - uHazeNear), 0.0, 1.0);
   c = mix(c, uHaze, floor(h * 5.0 + 0.5) / 5.0 * 0.55);
   gl_FragColor = vec4(c, 1.0);
@@ -168,6 +171,7 @@ precision highp float;
 varying vec2 vUv;
 uniform sampler2D tColor, tDepth; uniform vec2 uRes; uniform float uNear, uFar, uTime, uShake, uInk;
 uniform vec3 uSkyA, uSkyB, uSkyC, uSkyD, uSkyE, uSkyF; uniform float uSkyLine, uSkyShift;
+uniform vec3 uCloud, uWashLo, uWashHi, uDust; uniform float uDustAmt, uStars;
 uniform vec4 uGlowP[6]; uniform vec3 uGlowC[6];
 float lin(float z){ float n = uNear, f = uFar; return (2.0 * n) / (f + n - (z * 2.0 - 1.0) * (f - n)); }
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -187,7 +191,12 @@ vec3 sky(vec2 p){            // the painted sky: orange dominant over the roofto
   float k1 = step(abs(y - w1), 0.0075 * smoothstep(0.03, 0.12, p.x) * smoothstep(0.5, 0.36, p.x));
   float w2 = 0.835 + 0.004 * sin(p.x * 31.0 + 1.0);
   float k2 = step(abs(y - w2), 0.0045 * smoothstep(0.12, 0.2, p.x) * smoothstep(0.42, 0.3, p.x));
-  c = mix(c, vec3(0.910, 0.502, 0.416), max(k1, k2));
+  c = mix(c, uCloud, max(k1, k2));
+  // at night a few stars, hard little dots, thinning toward the rooftops
+  if (uStars > 0.0) { vec2 sg = floor(p * vec2(120.0, 210.0)); float st = step(0.9965, fract(sin(dot(sg, vec2(12.9898, 78.233))) * 43758.5453));
+    c = mix(c, vec3(1.0, 0.95, 0.82), st * uStars * smoothstep(0.15, 0.6, t) * (0.6 + 0.4 * sin(uTime * 1.7 + sg.x)));
+    // and a moon: a flat cream disc, high on the right
+    vec2 md = (p - vec2(0.78, 0.9 - uSkyShift)) * vec2(0.5625, 1.0); c = mix(c, vec3(0.98, 0.93, 0.78), smoothstep(0.0215, 0.02, length(md)) * uStars); }
   return c;
 }
 void main(){
@@ -210,11 +219,11 @@ void main(){
   }
   float far = smoothstep(0.08, 0.5, d0);
   col = mix(col, vec3(0.165, 0.102, 0.078), e * (1.0 - far * 0.55) * 0.9);     // warm sign-painter's ink, #2A1A14
-  if (!isSky) col = mix(col, vec3(0.91, 0.72, 0.44), smoothstep(0.05, 0.3, d0) * 0.16); // dusty evening air down the deep street
+  if (!isSky) col = mix(col, uDust, smoothstep(0.05, 0.3, d0) * uDustAmt); // dusty evening air down the deep street
   // the light: a warm evening wash, stronger low in the frame, cooler at the top
   if (!isSky) {
     float l = dot(col, vec3(0.299, 0.587, 0.114)); col = mix(vec3(l), col, 1.18);        // poster pop: richer pigment
-    col *= mix(vec3(1.08, 0.99, 0.90), vec3(1.0, 0.95, 0.98), smoothstep(0.2, 0.9, uv.y)); // the evening wash from behind the hill
+    col *= mix(uWashLo, uWashHi, smoothstep(0.2, 0.9, uv.y)); // the evening wash from behind the hill
   }
   // pressed tin: the picture is embossed into the metal, so every edge catches light on its upper left and shadow below right
   {
@@ -256,6 +265,8 @@ export class Picture {
       tColor: { value: this.rt.texture }, tDepth: { value: this.rt.depthTexture }, uRes: { value: new THREE.Vector2() },
       uNear: { value: 0.3 }, uFar: { value: 400 }, uTime: { value: 0 }, uShake: { value: 0 }, uInk: { value: 1.4 },
       uSkyA: { value: sky[0] }, uSkyB: { value: sky[1] }, uSkyC: { value: sky[2] }, uSkyD: { value: sky[3] }, uSkyE: { value: sky[4] }, uSkyF: { value: sky[5] }, uSkyLine: { value: 0.70 }, uSkyShift: { value: 0 },
+      uCloud: { value: new THREE.Color(0.910, 0.502, 0.416) }, uWashLo: { value: new THREE.Vector3(1.08, 0.99, 0.90) }, uWashHi: { value: new THREE.Vector3(1.0, 0.95, 0.98) },
+      uDust: { value: new THREE.Color(0.91, 0.72, 0.44) }, uDustAmt: { value: 0.16 }, uStars: { value: 0 },
     } });
     this.mat.uniforms.uGlowP = { value: Array.from({ length: 6 }, () => new THREE.Vector4()) };
     this.mat.uniforms.uGlowC = { value: Array.from({ length: 6 }, () => new THREE.Color()) };

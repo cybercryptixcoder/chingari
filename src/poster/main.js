@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Picture, paintMaterial, toonMaterial, tint, PAL, hazeUniforms } from './look.js';
+import { paletteAt, applyPalette } from './hours.js';
 import { drawFrame } from './frame.js';
 import { loadFonts, signTexture } from './signs.js';
 import { buildLife, animateLife, charm } from './life.js';
@@ -122,11 +123,14 @@ if (intro) { await intro.ready; intro.sound = sound; }
 const tv = new THREE.Vector3(), sparkP = new THREE.Vector3();
 const glowP = pic.mat.uniforms.uGlowP.value, glowC = pic.mat.uniforms.uGlowC.value;
 const STILL = q.has('still');
+const DAYCYCLE = q.has('daycycle'); const HOUR = q.has('hour') ? +q.get('hour') : DAYCYCLE ? 18 : null; let GAIN = 1;
 const DEEP_GLOW = [new THREE.Vector3(-4.2, 1.6, -34), new THREE.Vector3(4.2, 1.6, -44), new THREE.Vector3(-4.2, 1.6, -58), new THREE.Vector3(3.8, 1.6, -72)];
 const t0 = +(q.get('train') ?? (q.has('still') || q.has('nointro') ? 5.7 : 5.7 - 5.6));   // with the opening, the train reaches its hero moment just as the board falls away   // the hero still: the cab's face about a third in from the left     // seconds into the cycle at load (the screenshot shows it on the bridge)
 function frame() {
   const dt = Math.min(0.05, clock.getDelta()); t += dt;
   hazeUniforms.uTime.value = t;
+  // the hour: pinned with ?hour=H (0-24), or turning through a whole day in 8 minutes with ?daycycle; otherwise the poster's evening
+  if (HOUR !== null) { const hr = DAYCYCLE ? (HOUR + t * 24 / 480) % 24 : HOUR; applyPalette(paletteAt(hr), hazeUniforms, pic); GAIN = hazeUniforms.uGlowGain.value; }
   // the train: enters from the right, crosses, leaves on the left; the cab leads
   const ph = STILL ? t0 : ((t + t0) % PERIOD);      // ?still holds the train at the hero moment, for review shots
   const x = 70 - ph * SPEED;            // the cab's x
@@ -140,11 +144,11 @@ function frame() {
   glowP[0].set((sp.x + 1) / 2, (sp.y + 1) / 2, 0.012 + Math.random() * 0.006, on ? 0.7 + Math.random() * 0.5 : 0); glowC[0].setRGB(0.62, 0.91, 1.0);   // a small crackle, #9FE8FF
   // the cab's headlamp
   const hp = tv.copy(LAMP).applyMatrix4(train.matrixWorld).project(camera);
-  glowP[1].set((hp.x + 1) / 2, (hp.y + 1) / 2, 0.05, 0.35); glowC[1].setRGB(1.0, 0.85, 0.5);
+  glowP[1].set((hp.x + 1) / 2, (hp.y + 1) / 2, 0.05, 0.35 * Math.max(0.6, GAIN)); glowC[1].setRGB(1.0, 0.85, 0.5);
   // warm light spilling from shop interiors deep down the street, so it glows toward the vanishing point like his
   for (let i = 0; i < 4; i++) {
     const w = DEEP_GLOW[i], p = tv.copy(w).project(camera), fl = 0.85 + 0.15 * Math.sin(t * (1.3 + i * 0.4) + i * 2);
-    glowP[2 + i].set((p.x + 1) / 2, (p.y + 1) / 2, 0.035 - i * 0.004, 0.22 * fl); glowC[2 + i].setRGB(1.0, 0.72, 0.38);
+    glowP[2 + i].set((p.x + 1) / 2, (p.y + 1) / 2, 0.035 - i * 0.004, 0.22 * fl * GAIN); glowC[2 + i].setRGB(1.0, 0.72, 0.38);
   }
   animateLife(life, t, dt, near);
   sound.update(dist, SPEED, near, t);
