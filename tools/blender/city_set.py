@@ -174,6 +174,7 @@ SHOP_NAMES = [   # every name invented
     ('शर्मा टेलर्स', 'SHARMA TAILORS', H('#F4D03F'), '#C0251A'), ('ताजा सोडा वॉटर', 'चहा आणि नाश्ता', H('#F4D03F'), '#C0251A'),
     ('लकी', 'LUCKY HAIR CUTTING SALOON', H('#F2E2A8'), '#2D57A8'), ('गणेश मेडिकल', 'GANESH MEDICAL', H('#3FA58C'), '#FFFFFF'),
     ('कमल रेडिओ', 'KAMAL RADIO HOUSE', H('#C0251A'), '#F4D03F'), ('नवीन फोटो स्टुडिओ', 'NAVIN PHOTO STUDIO', H('#F2E2A8'), '#1F6B3A'),
+    ('महालक्ष्मी साडी', 'MAHALAXMI SAREE CENTRE', H('#F4D03F'), '#8E1F3A'), ('जय हिंद', 'JAI HIND CYCLE MART', H('#2D57A8'), '#F4D03F'),
 ]
 P_near = Painter('near'); P_shop = Painter('shops')
 AWN = [(H('#C0251A'), H('#F7F0DC')), (H('#2D57A8'), H('#F7F0DC')), (H('#F4D03F'), H('#F7F0DC')), (H('#2F8F6A'), H('#F7F0DC')), (H('#E56631'), H('#F4D03F'))]
@@ -231,15 +232,15 @@ def street_side(sg, seeds, start_y, end_y, P, names, heights, looks=()):
         shopfront(P_shop, Ms @ Matrix.Translation((0, 0, 0)), w - 0.3, 2.9, seeds + i * 7, 'cafe' if (i == 0 and sg < 0) else 'shop')
         if i < len(names):
             hi, en, bg, fg = names[i]
-            sw = min(w - 0.2, 3.0 + r.random() * 1.4); sh = 1.25 + r.random() * 0.4
+            sw = min(w - 0.1, 3.6 + r.random() * 1.2); sh = 1.5 + r.random() * 0.4
             sign_quad(f'sign_{"L" if sg < 0 else "R"}{i}', Ms @ Matrix.Translation(((r.random() - 0.5) * (w - sw), -0.25 - r.random() * 0.3, 3.45 + r.random() * 0.3)) @ Matrix.Rotation(sg * 0.42, 4, 'Z'), sw, sh, hi, en, bg, fg)
         y += w + 0.05 + (r.random() * 0.6 if r.random() < 0.3 else 0)
         i += 1
 # his image: on the left a big orange house with wooden shutters and laundry, then a turquoise one under a tiled roof;
 # on the right a cream-ochre house under tiles. The rest stay each their own.
-street_side(-1, 1000, 3.0, 24.0, P_near, SHOP_NAMES[0::2], [3, 3, 3, 2, 2],
+street_side(-1, 1000, 3.0, 24.0, P_near, [SHOP_NAMES[i] for i in (2, 4, 6, 8)], [3, 3, 3, 2, 2],
             [dict(wall=H('#E8892F'), roof='tile', eave=1.1, balconies=True, gable=False), dict(wall=H('#2FB5AE'), roof='tile', eave=0.9, gable=True)])
-street_side(1, 2000, 3.0, 24.0, P_near, SHOP_NAMES[1::2], [3, 2, 2, 3, 2], [dict(wall=H('#E9C27A'), roof='tile', eave=1.0, balconies=True, gable=False)])
+street_side(1, 2000, 3.0, 24.0, P_near, [SHOP_NAMES[i] for i in (1, 5, 7, 9)], [3, 2, 2, 3, 2], [dict(wall=H('#E9C27A'), roof='tile', eave=1.0, balconies=True, gable=False)])
 near = P_near.build(); shops = P_shop.build()
 
 # ---- what spills onto the road right beside the car (his image: no pavement; counters, stalls and crates at both
@@ -294,6 +295,11 @@ for k in range(3): P_sp.cyl(frame(3.3 + (rs.random() - 0.5) * 0.3, 2.6 + k * 0.6
 P_sp.cyl(frame(2.3, 3.3, 0), 0.2, 0.38, H('#2D57A8'), 10)                                               # a bucket
 crates(P_sp, 3.2, 7.6, 2, rs)
 for k in range(2): P_sp.cyl(frame(2.8 + k * 0.6, 6.2, 2.15), 0.07, 0.14, H('#FFE7A0'), 8, glow=True)
+# the two hero signs of his image stand on the canopies' front edges, facing us: the Irani cafe on the left, the soda
+# and tea stall on the right (big, cream and yellow, the first things the eye reads)
+for nm, (hi, en, bg, fg), x, y, rz, w_ in (('sign_LC', SHOP_NAMES[0], -2.6, 7.6, 0.26, 2.6), ('sign_RC', SHOP_NAMES[3], 3.15, 8.3, -0.26, 2.7)):
+    sign_quad(nm, frame(x, y, 3.05, rz), w_, 1.35, hi, en, bg, fg)
+    for sx in (-1, 1): P_sp.box(frame(x + sx * w_ * 0.42, y + 0.08, 2.4, rz), 0.07, 0.07, 0.75, {'front': H('#3A3A3A')})   # its iron legs
 spill = P_sp.build()
 
 

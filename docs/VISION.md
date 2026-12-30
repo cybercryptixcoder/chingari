@@ -358,3 +358,6 @@ Next, in order:
 ### Build round 7 (Dec 30, ~15:10 UTC)
 - Near houses like his image: on the left a big orange house with a wooden balcony and laundry under a deep red-tile eave, then a turquoise house with its tiled gable to the street; on the right a cream-ochre house under tiles with a balcony.
 - Day and night: the plan is written in docs/DAY-NIGHT.md (four painted hours, blended; windows switch on one by one).
+
+### Build round 8 (Dec 30, ~15:20 UTC): the hero signs
+- His two biggest signs stand on the canopies' front edges, facing the viewer on iron legs: "ईराणी कॅफे / IRANI CAFE & BAKERY" (cream, red letters) on the left and "ताजा सोडा वॉटर / चहा आणि नाश्ता" (yellow) on the right. The near shop signs behind them are bigger (3.6-4.8 m wide). Two more invented names: Mahalaxmi Saree Centre, Jai Hind Cycle Mart.
