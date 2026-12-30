@@ -55,7 +55,7 @@ def coach(name, idx, cab=False):
         P.box(F(vx * 2.0, 0, zt + 0.36), 0.9, 0.7, 0.16, {'front': mul(ROOF, 0.8), 'top': mul(ROOF, 1.05)})
     # the near side: three wide doorways, windows between them, people
     fy = -Wd / 2
-    doors = [-L / 2 + 2.6, 0.0, L / 2 - 2.6] if not cab else [-L / 2 + 4.6, 1.6, L / 2 - 2.6]
+    doors = [-L / 2 + 2.6, 0.0, L / 2 - 2.6] if not cab else [-L / 2 + 6.4, 2.4, L / 2 - 2.6]   # the cab coach keeps a run of windows behind the cab (design R14)
     dw = 1.35
     for dx in doors:
         P.box(F(dx, fy - 0.01, z0 + 0.05), dw, 0.05, 2.35, {'front': H('#E8963A')}, glow=True)   # the open doorway, warm-lit inside

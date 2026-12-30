@@ -302,7 +302,11 @@ P_sp.box(T, 2.2, 1.0, 0.85, {'front': H('#3A78B8'), 'side': H('#2E5F92'), 'top':
 P_sp.cyl(T @ Matrix.Translation((-0.4, 0, 0.85)), 0.22, 0.18, H('#2A2A2E'))                             # the stove
 P_sp.cyl(T @ Matrix.Translation((-0.4, 0, 1.03)), 0.42, 0.12, H('#3A3430'), 14, top=H('#E8A040'))      # the kadhai, oil hot
 for k in range(3): P_sp.cyl(T @ Matrix.Translation((0.25 + k * 0.28, 0.15, 0.85)), 0.12, 0.22 + k * 0.05, H('#C9CED2'), 10, top=H('#E8D9B0'))
-P_sp.cyl(T @ Matrix.Translation((0.7, -0.25, 0.85)), 0.1, 0.2, H('#8A8F94'), 10)                      # the tea kettle
+P_sp.cyl(T @ Matrix.Translation((0.7, -0.25, 0.85)), 0.12, 0.22, H('#B8862E'), 10, top=H('#D4A84A'))  # the brass tea kettle
+for k, c in enumerate((H('#C0251A'), H('#2F8F6A'), H('#F2B632'))):   # tins of tea, sugar and biscuits
+    P_sp.box(T @ Matrix.Translation((0.95, 0.25 - k * 0.22, 0.85)), 0.18, 0.18, 0.26 + k * 0.04, {'front': c, 'side': mul(c, 0.8), 'top': H('#C9CED2')})
+P_sp.box(T @ Matrix.Translation((0, -0.52, 0.3)), 2.2, 0.03, 0.22, {'front': H('#F2B632')})           # a painted yellow stripe
+P_sp.box(T @ Matrix.Translation((0, -0.53, 0.36)), 1.4, 0.03, 0.1, {'front': H('#C0251A')})            # and a red line through it
 for k in range(3): P_sp.cyl(frame(3.3 + (rs.random() - 0.5) * 0.3, 2.6 + k * 0.6, 0), 0.28, 0.62, H('#C8B48A'), 10, top=rs.choice([H('#F2E2B0'), H('#E8C060'), H('#D9A040')]))   # gunny sacks of rice, dal, sugar
 P_sp.cyl(frame(2.3, 3.3, 0), 0.2, 0.38, H('#2D57A8'), 10)                                               # a bucket
 crates(P_sp, 3.2, 7.6, 2, rs)

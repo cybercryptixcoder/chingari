@@ -132,15 +132,20 @@ export function buildLife(scene, meta) {
   for (let i = 0; i < 5; i++) { const b = new Bucket(); b.add(new THREE.IcosahedronGeometry(0.07, 0), 0xf7f0dc); const m = b.mesh(mat); scene.add(m); live.steam.push({ m, ph: i / 5 }); }
   live.steamAt = new THREE.Vector3(2.54, 1.2, -5.03);     // the cook's kadhai (city_set.py: table at (2.9, 5.2), turned 0.45)
   // crows: flat dark shapes that flap; kites: diamonds with tails on long strings
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 9; i++) {     // four near crows, five tiny far birds
     const g = new THREE.Group(); const B = new Bucket(); B.box(0.5, 0.18, 0.18, 0x2a1a14, 0, 0, 0);
     B.add(new THREE.IcosahedronGeometry(0.13, 1), 0x2a1a14, 0.33, 0.06, 0); B.add(new THREE.ConeGeometry(0.07, 0.18, 4).rotateZ(Math.PI / 2), 0xd4a020, 0.5, 0.05, 0);   // round head, beak
     B.add(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([-0.22, 0, 0, -0.55, 0, -0.16, -0.55, 0, 0.16], 3)), 0x2a1a14);   // fanned tail
     const body = B.mesh(mat); g.add(body);
     const wings = [];
-    for (const s of [-1, 1]) { const W = new Bucket(); W.add(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, -0.35, 0, s * 1.3, 0.3, 0, s * 0.5, 0, 0, 0, -0.1, 0, s * 1.1, -0.45, 0, s * 1.15], 3)), 0x2a1a14); const w = W.mesh(mat); g.add(w); wings.push({ w, s }); }
-    g.scale.setScalar(i < 4 ? 3.4 : 1.6); scene.add(g);      // four big crows on the left, two small ones further off
-    live.crows.push({ g, wings, cx: i < 4 ? -16 + r() * 9 : -4 + r() * 8, cy: i < 4 ? 56 + r() * 10 : 64 + r() * 6, cz: i < 4 ? -72 - r() * 8 : -95, rad: 4 + r() * 6, sp: 0.25 + r() * 0.2, ph: r() * 6 });
+    for (const s of [-1, 1]) {   // a crow's wing: the arm up to a raised wrist, then the hand swept back, ending in fingered primaries
+      const v = [0, 0, 0, 0.22, 0, s * 0.12, -0.05, 0.12, s * 0.55,   0, 0, 0, -0.05, 0.12, s * 0.55, -0.28, 0, s * 0.2,
+                 -0.05, 0.12, s * 0.55, 0.08, 0.08, s * 0.62, -0.42, 0.02, s * 1.05];
+      for (let f = 0; f < 4; f++) { const a0 = -0.42 + f * 0.1; v.push(a0, 0.02, s * (1.05 - f * 0.04), a0 + 0.08, 0.03, s * (1.02 - f * 0.05), a0 - 0.02, 0.0, s * (1.22 - f * 0.05)); }
+      const W = new Bucket(); W.add(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(v, 3)), 0x2a1a14); const w = W.mesh(mat); g.add(w); wings.push({ w, s });
+    }
+    g.scale.setScalar(i < 4 ? 1.8 : 0.8); scene.add(g);      // four big crows on the left, two small ones further off
+    live.crows.push({ g, wings, cx: i < 4 ? -16 + r() * 9 : -12 + r() * 24, cy: i < 4 ? 56 + r() * 10 : 60 + r() * 10, cz: i < 4 ? -72 - r() * 8 : -95 - r() * 10, rad: 4 + r() * 6, sp: 0.25 + r() * 0.2, ph: r() * 6 });
   }
   for (let i = 0; i < 3; i++) {
     const B = new Bucket(); const c = pick(r, [0x4a2a6a, 0x3a2058, 0x5a2f7a]);
@@ -183,7 +188,7 @@ export function animateLife(live, t, dt, trainNear) {
     const lift = trainNear * 6;
     const a = t * c.sp + c.ph; c.g.position.set(c.cx + Math.cos(a) * c.rad, c.cy + Math.sin(a * 1.3) * 1.2 + lift, c.cz + Math.sin(a) * c.rad * 0.4);
     c.g.rotation.y = -a + Math.PI / 2;
-    const f = Math.sin(t * (5 + trainNear * 8) + c.ph) * 0.45; for (const w of c.wings) w.w.rotation.x = w.s * (0.3 + f);    // a soft V, flapping
+    const f = Math.sin(t * (2.6 + trainNear * 8) + c.ph) * 0.35;   // a slow, heavy flap for (const w of c.wings) w.w.rotation.x = w.s * (0.3 + f);    // a soft V, flapping
   }
   for (const k of live.kites) {
     const dip = trainNear * 1.5;
