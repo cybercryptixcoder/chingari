@@ -1,0 +1,117 @@
+// What moves: the commuters' train crossing, the spark, crows and kites, people on the street, the lemon-and-chilli
+// charm under the car. Everything is painted flat like the set (look.js), built here from simple solids.
+import * as THREE from 'three';
+import { Bucket, paintMaterial, PAL } from './look.js';
+import { rng, pick, shade } from './util.js';
+
+const mat = paintMaterial({ side: THREE.DoubleSide });
+const SKIN = [0x8a5a3a, 0xa06a44, 0x6e4630, 0xb07a50, 0x7a4e34];
+const SARI = [0xd4384e, 0xff8a2a, 0xf6c445, 0x2ec4c4, 0x8e5bd6, 0x3fbf7f, 0xe8413c];
+const SHIRT = [0xf7f0dc, 0x3d8bd8, 0xe8413c, 0xf6c445, 0x3fbf7f, 0xe9e2cf, 0xff8a2a, 0x2b6fb3];
+
+// a person as one small painted mesh, facing -z (toward the far end of the street) unless turned
+export function person(seed, kind = 'man') {
+  const r = rng(seed), B = new Bucket(), sk = pick(r, SKIN), h = kind === 'child' ? 1.05 : 1.55 + r() * 0.2;
+  if (kind === 'woman') {
+    const s = pick(r, SARI);
+    B.add(new THREE.CylinderGeometry(0.2, 0.3, h * 0.6, 8), s, 0, h * 0.3, 0, 0, 0);
+    B.box(0.38, h * 0.22, 0.24, shade(s, 0.85), 0, h * 0.7, 0);
+    B.box(0.1, h * 0.55, 0.06, s, -0.16, h * 0.55, 0.12);       // the pallu over the shoulder
+  } else {
+    B.box(0.32, h * 0.47, 0.22, kind === 'child' ? 0x2b4a8a : pick(r, [0xf7f0dc, 0x2a2a3a, 0x5a4a3a, 0x3a4a6a]), 0, h * 0.235, 0);
+    B.box(0.42, h * 0.33, 0.26, kind === 'child' ? 0xe8413c : pick(r, SHIRT), 0, h * 0.63, 0);
+  }
+  B.box(0.2, h * 0.14, 0.2, sk, 0, h * 0.87, 0);
+  B.box(0.22, 0.05, 0.22, kind === 'cap' ? 0xffffff : 0x1a1412, 0, h * 0.95, 0);
+  if (kind === 'cap') B.box(0.22, 0.09, 0.22, 0xffffff, 0, h * 0.97, 0);
+  for (const s of [-1, 1]) B.box(0.08, h * 0.36, 0.1, kind === 'woman' ? sk : pick(r, SHIRT), s * 0.25, h * 0.56, 0);
+  const m = B.mesh(mat); m.userData.h = h; return m;
+}
+
+export function buildLife(scene, meta) {
+  const live = { people: [], crows: [], kites: [] };
+  const r = rng(9);
+  // people: a few hand-placed groups like his image (left: a mother and child, a man in a cap, a shopkeeper; right: the
+  // vegetable cart woman, the cook) plus walkers going up and down the street
+  const place = (kind, x, z, ry = 0, walk = 0) => {
+    const p = person(Math.floor(r() * 1e6), kind); p.position.set(x, 0, z); p.rotation.y = ry; scene.add(p);
+    live.people.push({ m: p, walk, x0: x, z0: z, ph: r() * 6, speed: 0.9 + r() * 0.5 }); return p;
+  };
+  place('woman', -3.6, -9.5, 0.5); place('child', -3.0, -9.3, 0.3); place('cap', -2.6, -12.5, 0.2, 0);
+  place('man', -4.2, -13.8, 1.2); place('woman', 3.2, -12.0, -0.6); place('man', 3.9, -9.8, -1.3);
+  for (let i = 0; i < 14; i++) {
+    const side = r() < 0.5 ? -1 : 1, kind = pick(r, ['man', 'man', 'woman', 'cap', 'man']);
+    place(kind, side * (1.0 + r() * 3.2), -14 - r() * 40, r() < 0.5 ? 0 : Math.PI, r() < 0.7 ? (r() < 0.5 ? 1 : -1) : 0);
+  }
+  // the vegetable handcart on the right and the cook's stall
+  const cart = new Bucket();
+  cart.box(1.6, 0.12, 0.9, 0x8f6123, 0, 0.75, 0); cart.box(1.7, 0.2, 1.0, 0x5a3a1e, 0, 0.62, 0);
+  for (let i = 0; i < 26; i++) cart.add(new THREE.IcosahedronGeometry(0.09 + r() * 0.05, 0), pick(r, [0xe8413c, 0xff8a2a, 0x3fbf7f, 0xf6c445, 0x9ad04f]), (r() - 0.5) * 1.4, 0.88 + r() * 0.12, (r() - 0.5) * 0.7);
+  for (const s of [-1, 1]) cart.add(new THREE.CylinderGeometry(0.42, 0.42, 0.06, 12).rotateZ(Math.PI / 2), 0x5a3a1e, s * 0.4 + 0.1, 0.42, 0.52 * 1, 0, 0);
+  const cm = cart.mesh(mat); cm.position.set(2.6, 0, -11.2); cm.rotation.y = -0.4; scene.add(cm);
+  const stall = new Bucket();
+  stall.box(1.3, 0.95, 0.8, 0x9aa3a8, 0, 0.47, 0); stall.box(1.35, 0.06, 0.85, 0x6a6a6a, 0, 0.97, 0);
+  stall.add(new THREE.CylinderGeometry(0.28, 0.2, 0.12, 12), 0x2a2a2e, -0.3, 1.06, 0); stall.add(new THREE.CylinderGeometry(0.12, 0.14, 0.24, 10), 0x8a8f94, 0.35, 1.12, 0);
+  const st = stall.mesh(mat); st.position.set(4.1, 0, -8.6); st.rotation.y = -0.9; scene.add(st);
+  live.steam = []; // little puffs off the kettle
+  for (let i = 0; i < 5; i++) { const b = new Bucket(); b.add(new THREE.IcosahedronGeometry(0.07, 0), 0xf7f0dc); const m = b.mesh(mat); scene.add(m); live.steam.push({ m, ph: i / 5 }); }
+  live.steamAt = new THREE.Vector3(4.1, 1.3, -8.6).add(new THREE.Vector3(0.3, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), -0.9));
+  // crows: flat dark shapes that flap; kites: diamonds with tails on long strings
+  for (let i = 0; i < 6; i++) {
+    const g = new THREE.Group(); const B = new Bucket(); B.box(0.5, 0.18, 0.18, 0x1a1412, 0, 0, 0); B.box(0.16, 0.12, 0.16, 0x1a1412, 0.3, 0.05, 0);
+    const body = B.mesh(mat); g.add(body);
+    const wings = [];
+    for (const s of [-1, 1]) { const W = new Bucket(); W.add(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, -0.25, 0, s * 0.9, 0.25, 0, s * 0.35], 3)), 0x1a1412); const w = W.mesh(mat); g.add(w); wings.push({ w, s }); }
+    g.scale.setScalar(2.2); scene.add(g);
+    live.crows.push({ g, wings, cx: -14 + r() * 10, cy: 52 + r() * 14, cz: -70 - r() * 10, rad: 4 + r() * 6, sp: 0.25 + r() * 0.2, ph: r() * 6 });
+  }
+  for (let i = 0; i < 3; i++) {
+    const B = new Bucket(); const c = pick(r, [0x3d2a3a, 0x2a1a30, 0xc0392b, 0x2b4a8a]);
+    B.add(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 1.1, 0, -0.8, 0, 0, 0, -1.1, 0, 0, 1.1, 0, 0, -1.1, 0, 0.8, 0, 0], 3)), c);
+    B.add(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, -1.1, 0, -0.25, -2.2, 0, 0.25, -2.2, 0], 3)), 0xf6c445);
+    const k = B.mesh(mat); scene.add(k);
+    const string = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({ color: 0x2a1a14 }));
+    scene.add(string);
+    live.kites.push({ k, string, x: 10 + i * 9 + r() * 4, y: 66 + r() * 10, z: -95 - r() * 15, ph: r() * 6, anchor: new THREE.Vector3(14 + i * 6, 40, -78) });
+  }
+  return live;
+}
+
+const tmp = new THREE.Vector3();
+export function animateLife(live, t, dt, trainNear) {
+  for (const p of live.people) {
+    if (p.walk) {
+      p.m.position.z += p.walk * p.speed * dt * -1; if (p.m.position.z < -58) p.m.position.z = -14; if (p.m.position.z > -12) p.m.position.z = -56;
+      p.m.rotation.y = p.walk > 0 ? 0 : Math.PI;
+      p.m.position.y = Math.abs(Math.sin(t * 6 * p.speed + p.ph)) * 0.05;
+    } else p.m.position.y = 0;
+  }
+  for (const s of live.steam) {
+    const k = (t * 0.45 + s.ph) % 1; s.m.position.copy(live.steamAt).add(tmp.set(Math.sin(k * 6 + s.ph * 9) * 0.08, k * 0.9, 0));
+    s.m.scale.setScalar(0.6 + k * 2.2); s.m.visible = k < 0.92;
+  }
+  for (const c of live.crows) {
+    const lift = trainNear * 6;
+    const a = t * c.sp + c.ph; c.g.position.set(c.cx + Math.cos(a) * c.rad, c.cy + Math.sin(a * 1.3) * 1.2 + lift, c.cz + Math.sin(a) * c.rad * 0.4);
+    c.g.rotation.y = -a + Math.PI / 2;
+    const f = Math.sin(t * (9 + trainNear * 8) + c.ph) * 0.7; for (const w of c.wings) w.w.rotation.x = w.s * f;
+  }
+  for (const k of live.kites) {
+    const dip = trainNear * 1.5;
+    k.k.position.set(k.x + Math.sin(t * 0.7 + k.ph) * 1.2, k.y + Math.sin(t * 0.9 + k.ph * 2) * 0.8 - dip, k.z); k.k.rotation.z = Math.sin(t * 1.3 + k.ph) * 0.25;
+    k.k.scale.setScalar(1.6);
+    k.string.geometry.setFromPoints([k.k.position.clone(), new THREE.Vector3((k.k.position.x + k.anchor.x) / 2, (k.k.position.y + k.anchor.y) / 2 - 4, (k.k.position.z + k.anchor.z) / 2), k.anchor]);
+  }
+}
+
+// the lemon and seven chillies (nimbu-mirchi) hanging off the rear bumper on a black thread
+export function charm(car) {
+  for (const sx of [-0.33, 0.33]) {
+    const B = new Bucket();
+    B.box(0.006, 0.22, 0.006, 0x1a1412, 0, -0.11, 0);
+    B.add(new THREE.IcosahedronGeometry(0.045, 1), 0xf2d22a, 0, -0.25, 0);
+    for (let i = 0; i < 6; i++) B.add(new THREE.ConeGeometry(0.014, 0.12, 5).rotateZ(Math.PI), i % 2 ? 0x2f8f2a : 0x3fa83a, (i - 2.5) * 0.018, -0.36, 0);
+    B.add(new THREE.IcosahedronGeometry(0.04, 1), 0xf2d22a, 0, -0.46, 0);
+    const m = B.mesh(mat); m.position.set(sx, 0.43, 2.3); car.add(m);
+  }
+}

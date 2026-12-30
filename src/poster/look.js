@@ -6,7 +6,7 @@ import * as THREE from 'three';
 // ---- palette picked from the north-star image (to be replaced by the design stream's spec) ----
 export const PAL = {
   ink: 0x1c1410,
-  sky: [0x3f63b8, 0x7d5fb4, 0xd05a8c, 0xf07a3c, 0xf7a43a],
+  sky: [0x5878AB, 0x7C74A8, 0xAC729B, 0xE1705F, 0xF39032, 0xF7A93A],
   walls: [0xf0c23a, 0x2fb7c4, 0xe6604a, 0x6cc6a0, 0xf28c3a, 0xd94d5a, 0x4a8fd6, 0xb98ad0, 0xf3d9a0, 0x9ad04f, 0xe9a3b0, 0xc9b28a, 0x3fa58c, 0xf5e6c4, 0xd77a2f],
   wood: [0x7a3d1f, 0x9b5224, 0x5e2e18, 0xb0662c],
   roofTile: [0xc8452c, 0xb4382a, 0xd65a36],
@@ -59,7 +59,11 @@ void main(){
   float h = clamp((d - uHazeNear) / (uHazeFar - uHazeNear), 0.0, 1.0);
   h = floor(h * 5.0 + 0.5) / 5.0 * 0.55;
   c = mix(c, uHaze, h * (1.0 - vGlow * 0.7));
+  #ifdef USE_MAP
+  gl_FragColor = vec4(c, 0.5);   // alpha marks painted lettering: the ink pass leaves its colour edges alone
+  #else
   gl_FragColor = vec4(c, 1.0);
+  #endif
 }`;
 export const hazeUniforms = { uHaze: { value: new THREE.Color(0xf0a070) }, uHazeNear: { value: 30 }, uHazeFar: { value: 140 } };
 const toonFS = /* glsl */`
@@ -144,17 +148,20 @@ const postFS = /* glsl */`
 precision highp float;
 varying vec2 vUv;
 uniform sampler2D tColor, tDepth; uniform vec2 uRes; uniform float uNear, uFar, uTime, uShake, uInk;
-uniform vec3 uSkyA, uSkyB, uSkyC, uSkyD, uSkyE;
+uniform vec3 uSkyA, uSkyB, uSkyC, uSkyD, uSkyE, uSkyF; uniform float uSkyLine;
+uniform vec4 uGlowP[6]; uniform vec3 uGlowC[6];
 float lin(float z){ float n = uNear, f = uFar; return (2.0 * n) / (f + n - (z * 2.0 - 1.0) * (f - n)); }
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
   return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y); }
 float fbm(vec2 p){ float a = 0.5, s = 0.0; for (int i = 0; i < 5; i++){ s += a * noise(p); p *= 2.03; a *= 0.5; } return s; }
-vec3 sky(float y){            // the painted sky, in bands like a sign painter's blend
-  vec3 c = mix(uSkyE, uSkyD, smoothstep(0.38, 0.52, y));
-  c = mix(c, uSkyC, smoothstep(0.52, 0.66, y));
-  c = mix(c, uSkyB, smoothstep(0.66, 0.80, y));
-  c = mix(c, uSkyA, smoothstep(0.80, 0.97, y));
+vec3 sky(float y){            // the painted sky: glowing orange at the rooftops, through coral and violet to blue
+  float t = clamp((y - uSkyLine) / (0.985 - uSkyLine), 0.0, 1.0);
+  vec3 c = mix(uSkyF, uSkyE, smoothstep(0.0, 0.16, t));
+  c = mix(c, uSkyD, smoothstep(0.14, 0.36, t));
+  c = mix(c, uSkyC, smoothstep(0.34, 0.56, t));
+  c = mix(c, uSkyB, smoothstep(0.54, 0.76, t));
+  c = mix(c, uSkyA, smoothstep(0.74, 1.0, t));
   return c;
 }
 void main(){
@@ -163,27 +170,36 @@ void main(){
   vec3 col = isSky ? sky(uv.y) : texture2D(tColor, uv).rgb;
   // ink: where the flat colour changes, or depth jumps, draw a dark line about 1.5 px wide
   float e = 0.0; float d0 = lin(zr);
-  vec3 c0 = texture2D(tColor, uv).rgb;
+  vec4 c0a = texture2D(tColor, uv); vec3 c0 = c0a.rgb; bool lettered = c0a.a < 0.75;
   for (int i = 0; i < 4; i++) {
     vec2 o = (i == 0 ? vec2(1,0) : i == 1 ? vec2(-1,0) : i == 2 ? vec2(0,1) : vec2(0,-1)) * px * uInk;
     float zi = texture2D(tDepth, uv + o).r; float di = lin(zi);
-    vec3 ci = texture2D(tColor, uv + o).rgb;
+    vec4 cia = texture2D(tColor, uv + o); vec3 ci = cia.rgb;
     bool si = zi > 0.99999;
     if (si != isSky) e = 1.0;
     else if (!isSky) {
-      e = max(e, smoothstep(0.035, 0.09, length(ci - c0)));
+      if (!lettered && cia.a > 0.75) e = max(e, smoothstep(0.035, 0.09, length(ci - c0)));
       e = max(e, smoothstep(0.012, 0.03, abs(di - d0) / max(d0, 1e-4)));
     }
   }
   float far = smoothstep(0.08, 0.5, d0);
   col = mix(col, vec3(0.11, 0.075, 0.06), e * (1.0 - far * 0.55) * 0.9);
   // the light: a warm evening wash, stronger low in the frame, cooler at the top
-  col *= mix(vec3(1.05, 0.98, 0.92), vec3(0.94, 0.95, 1.04), smoothstep(0.2, 1.0, uv.y));
+  if (!isSky) {
+    float l = dot(col, vec3(0.299, 0.587, 0.114)); col = mix(vec3(l), col, 1.18);        // poster pop: richer pigment
+    col *= mix(vec3(1.08, 0.99, 0.90), vec3(1.0, 0.95, 0.98), smoothstep(0.2, 0.9, uv.y)); // the evening wash from behind the hill
+  }
+  // light that is added on top of the paint: the spark, the train's lamps
+  for (int i = 0; i < 6; i++) {
+    vec4 g = uGlowP[i]; if (g.w <= 0.0) continue;
+    vec2 dd = (uv - g.xy) * vec2(uRes.x / uRes.y, 1.0); float r = length(dd) / g.z;
+    col += uGlowC[i] * g.w * (exp(-r * r * 1.6) * 0.8 + exp(-r * 7.0) * 1.2);
+  }
   // enamel on metal: a faint pressed grain, a slight emboss, and rust and chips gathering toward the plate's edges
   float g = noise(uv * uRes * 0.55) - 0.5; col += g * 0.035;
   float edge = min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y));
-  float rust = fbm(uv * vec2(9.0, 16.0) + 3.1) + (0.18 - min(edge, 0.18)) * 2.2;
-  float r1 = smoothstep(0.86, 0.95, rust);
+  float rust = fbm(uv * vec2(9.0, 16.0) + 3.1) * 0.55 + (0.12 - min(edge, 0.12)) * 5.0;
+  float r1 = smoothstep(0.78, 0.92, rust);
   col = mix(col, mix(vec3(0.55, 0.30, 0.14), vec3(0.36, 0.18, 0.09), noise(uv * uRes * 0.2)), r1 * 0.85);
   float stain = fbm(uv * vec2(3.0, 5.0) + 11.0); col *= 1.0 - smoothstep(0.55, 0.85, stain) * 0.12;
   float sc = smoothstep(0.985, 1.0, noise(vec2(uv.x * 900.0, uv.y * 7.0))) * 0.25; col = mix(col, vec3(0.93, 0.88, 0.78), sc * (1.0 - r1));
@@ -198,8 +214,10 @@ export class Picture {
     this.mat = new THREE.ShaderMaterial({ vertexShader: postVS, fragmentShader: postFS, depthTest: false, depthWrite: false, uniforms: {
       tColor: { value: this.rt.texture }, tDepth: { value: this.rt.depthTexture }, uRes: { value: new THREE.Vector2() },
       uNear: { value: 0.3 }, uFar: { value: 400 }, uTime: { value: 0 }, uShake: { value: 0 }, uInk: { value: 1.4 },
-      uSkyA: { value: sky[0] }, uSkyB: { value: sky[1] }, uSkyC: { value: sky[2] }, uSkyD: { value: sky[3] }, uSkyE: { value: sky[4] },
+      uSkyA: { value: sky[0] }, uSkyB: { value: sky[1] }, uSkyC: { value: sky[2] }, uSkyD: { value: sky[3] }, uSkyE: { value: sky[4] }, uSkyF: { value: sky[5] }, uSkyLine: { value: 0.75 },
     } });
+    this.mat.uniforms.uGlowP = { value: Array.from({ length: 6 }, () => new THREE.Vector4()) };
+    this.mat.uniforms.uGlowC = { value: Array.from({ length: 6 }, () => new THREE.Color()) };
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.mat); this.qs = new THREE.Scene(); this.qs.add(this.quad);
     this.qc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   }

@@ -17,72 +17,7 @@ from mathutils import Vector, Matrix
 from common import reset, OUT
 
 RENDER = '--render' in sys.argv
-def H(h):  # '#rrggbb' or 0xRRGGBB -> (r, g, b) in 0..1, kept as sRGB numbers (the game paints them as they are)
-    if isinstance(h, str): h = int(h.lstrip('#'), 16)
-    return ((h >> 16 & 255) / 255, (h >> 8 & 255) / 255, (h & 255) / 255)
-def mul(c, k): return tuple(min(1, max(0, v * k)) for v in c)
-def mix(a, b, t): return tuple(a[i] + (b[i] - a[i]) * t for i in range(3))
-def side_of(c, k=0.76):
-    """the chosen shadow-side colour: same pigment, a little umber, slightly warmer (never a plain grey darken)"""
-    u = H('#5a3020'); s = mul(c, k); s = mix(s, u, 0.12); return (min(1, s[0] * 1.03), s[1], s[2] * 0.96)
-
-# ---- the palette (docs/design/NORTH-STAR.md section 4) ----
-WALLS = [H(c) for c in ('#E8B735', '#3FA1C4', '#D8553A', '#E56631', '#5FB29B', '#7CC3AE', '#E07A3A', '#4FB3A0', '#E8C98A',
-                        '#EBC24A', '#C9A0A8', '#2FB7C4', '#E6604A', '#F28C3A', '#B98AD0', '#9AD04F', '#E9A3B0', '#4A8FD6', '#F3D9A0')]
-TILE = [H(c) for c in ('#C2522F', '#B4402C', '#D0603A', '#A8452A')]
-TIN = [H(c) for c in ('#A8806A', '#9A938A', '#8D9AA3', '#B0A49A')]
-RUST = H('#8A4A2A')
-WOOD = [H(c) for c in ('#8F6123', '#5A3A1E', '#7A4A22', '#9B5224')]
-CLOTH = [H(c) for c in ('#E8413C', '#F6C445', '#3D8BD8', '#3FBF7F', '#F07AB4', '#FF8A2A', '#8E5BD6', '#FFFFFF', '#2EC4C4', '#D4384E')]
-INK = H('#2A1A14'); LIT = [H(c) for c in ('#FFD27A', '#FFC85A', '#FFE29A')]; DARKWIN = [H(c) for c in ('#2A2230', '#3A2A2A', '#263040', '#30303A')]
-
-class Painter:
-    """collects faces with one colour each; becomes one mesh object"""
-    def __init__(self, name): self.name = name; self.V = []; self.F = []; self.C = []
-    def poly(self, pts, col, glow=False):
-        i0 = len(self.V); self.V += [tuple(p) for p in pts]; self.F.append(tuple(range(i0, i0 + len(pts)))); self.C.append((*col, 0.5 if glow else 1.0))
-    def box(self, M, w, d, h, cols, glow=False):
-        """a box in a local frame M (Matrix 4x4). Local: x across, y depth (front face at -y), z up from the base.
-        cols: front, side, top, under, back"""
-        x0, x1, y0, y1, z0, z1 = -w / 2, w / 2, -d / 2, d / 2, 0, h
-        P = [M @ Vector(p) for p in ((x0, y0, z0), (x1, y0, z0), (x1, y1, z0), (x0, y1, z0), (x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1))]
-        f, s, t = cols['front'], cols.get('side', cols['front']), cols.get('top', cols['front'])
-        u, b = cols.get('under', mul(s, 0.75)), cols.get('back', f)
-        for idx, c in (((0, 1, 5, 4), f), ((2, 3, 7, 6), b), ((1, 2, 6, 5), s), ((3, 0, 4, 7), s), ((4, 5, 6, 7), t), ((3, 2, 1, 0), u)):
-            self.poly([P[i] for i in idx], c, glow)
-    def cyl(self, M, r, h, col, seg=12, top=None, glow=False):
-        ring0 = [M @ Vector((r * math.cos(2 * math.pi * k / seg), r * math.sin(2 * math.pi * k / seg), 0)) for k in range(seg)]
-        ring1 = [M @ Vector((r * math.cos(2 * math.pi * k / seg), r * math.sin(2 * math.pi * k / seg), h)) for k in range(seg)]
-        for k in range(seg):
-            self.poly([ring0[k], ring0[(k + 1) % seg], ring1[(k + 1) % seg], ring1[k]], mul(col, 0.92 if k % 2 else 1.0), glow)
-        self.poly(ring1, top or col, glow); self.poly(ring0[::-1], mul(col, 0.7), glow)
-    def tube(self, pts, r, col, seg=5):
-        for a, b in zip(pts[:-1], pts[1:]):
-            d = (b - a); L = d.length
-            if L < 1e-5: continue
-            z = d.normalized(); x = z.orthogonal().normalized(); y = z.cross(x)
-            M = Matrix((( x.x, y.x, z.x, a.x), (x.y, y.y, z.y, a.y), (x.z, y.z, z.z, a.z), (0, 0, 0, 1)))
-            self.cyl(M, r, L, col, seg)
-    def build(self):
-        me = bpy.data.meshes.new(self.name); me.from_pydata(self.V, [], self.F); me.update()
-        at = me.color_attributes.new('Col', 'FLOAT_COLOR', 'CORNER')
-        for poly, c in zip(me.polygons, self.C):
-            for li in poly.loop_indices: at.data[li].color = c
-        ob = bpy.data.objects.new(self.name, me); bpy.context.collection.objects.link(ob)
-        mt = bpy.data.materials.get('paint') or make_paint_material(); me.materials.append(mt)
-        return ob
-
-def make_paint_material():
-    m = bpy.data.materials.new('paint'); m.use_nodes = True; nt = m.node_tree
-    for n in list(nt.nodes): nt.nodes.remove(n)
-    a = nt.nodes.new('ShaderNodeAttribute'); a.attribute_name = 'Col'
-    g = nt.nodes.new('ShaderNodeGamma'); g.inputs['Gamma'].default_value = 2.2
-    e = nt.nodes.new('ShaderNodeEmission'); o = nt.nodes.new('ShaderNodeOutputMaterial')
-    nt.links.new(a.outputs['Color'], g.inputs['Color']); nt.links.new(g.outputs['Color'], e.inputs['Color']); nt.links.new(e.outputs['Emission'], o.inputs['Surface'])
-    return m
-
-def frame(x, y, z, rz=0.0):
-    return Matrix.Translation((x, y, z)) @ Matrix.Rotation(rz, 4, 'Z')
+from paint_kit import *
 
 # =====================================================================================================================
 # A house: built in a local frame whose front faces -y. Everything about it comes from its own seed.
@@ -267,7 +202,7 @@ def shopfront(P, M, w, h, seed, kind):
         P.box(L(bxp, -0.05, h - 0.9), 0.015, 0.015, 0.6, {'front': INK})
         P.cyl(L(bxp, -0.05, h - 1.02), 0.07, 0.14, H('#FFE7A0'), 8, glow=True)
     # the awning: striped canvas with a scalloped edge, sloping out over the street
-    a, b = r.choice(AWN); n = max(4, round(w / 0.45)); dep = 1.4 + r.random() * 0.5; drop = 0.55
+    a, b = r.choice(AWN); n = max(4, round(w / 0.42)); dep = 1.2 + r.random() * 0.4; drop = 0.8
     for k in range(n):
         x0 = -w / 2 - 0.1 + k * (w + 0.2) / n; x1 = x0 + (w + 0.2) / n; c = a if k % 2 == 0 else b
         pts = [M @ Vector(p) for p in ((x0, 0, h + 0.4), (x1, 0, h + 0.4), (x1, -dep, h + 0.4 - drop), (x0, -dep, h + 0.4 - drop))]
@@ -294,8 +229,8 @@ def street_side(sg, seeds, start_y, end_y, P, names, heights):
         shopfront(P_shop, Ms @ Matrix.Translation((0, 0, 0)), w - 0.3, 2.9, seeds + i * 7, 'cafe' if (i == 0 and sg < 0) else 'shop')
         if i < len(names):
             hi, en, bg, fg = names[i]
-            sw = min(w - 0.4, 2.2 + r.random() * 1.6); sh = 1.0 + r.random() * 0.35
-            sign_quad(f'sign_{"L" if sg < 0 else "R"}{i}', Ms @ Matrix.Translation(((r.random() - 0.5) * (w - sw - 0.4), -0.12 - r.random() * 0.25, 3.35 + r.random() * 0.4)) @ Matrix.Rotation(sg * 0.25, 4, 'Z'), sw, sh, hi, en, bg, fg)
+            sw = min(w - 0.2, 3.0 + r.random() * 1.4); sh = 1.25 + r.random() * 0.4
+            sign_quad(f'sign_{"L" if sg < 0 else "R"}{i}', Ms @ Matrix.Translation(((r.random() - 0.5) * (w - sw), -0.25 - r.random() * 0.3, 3.45 + r.random() * 0.3)) @ Matrix.Rotation(sg * 0.42, 4, 'Z'), sw, sh, hi, en, bg, fg)
         y += w + 0.05 + (r.random() * 0.6 if r.random() < 0.3 else 0)
         i += 1
 street_side(-1, 1000, 3.0, 24.0, P_near, SHOP_NAMES[0::2], [2, 2, 3, 2, 2])
@@ -342,10 +277,11 @@ for sg in (-1, 1):                     # brick abutments where the bridge lands 
     P_br.box(frame(sg * (STREET_HW + 1.6), BY, 0), 2.8, 4.8, BZ0, {'front': H('#B4553A'), 'side': H('#93402C'), 'top': H('#7A3A28')})
     for k in range(int(BZ0 / 0.3)):    # brick courses as lines
         if k % 2 == 0: P_br.box(frame(sg * (STREET_HW + 1.6), BY - 2.41, k * 0.3), 2.82, 0.02, 0.03, {'front': H('#93402C')})
+WIRE_Z = BZ1 + 0.13 + 6.35            # the contact wire: where the (poster-sized, x1.25) train's pantograph touches
 for x in (-14, -2, 10, 22):            # overhead wire masts (portal frames) carrying the catenary
-    for yy in (BY - 2.3, BY + 2.3): P_br.box(frame(x, yy, BZ1), 0.25, 0.25, 6.2, {'front': H('#6F6A64'), 'side': H('#5A5550')})
-    P_br.box(frame(x, BY, BZ1 + 6.0), 0.25, 4.9, 0.3, {'front': H('#6F6A64'), 'side': H('#5A5550')})
-for wz in (BZ1 + 5.2, BZ1 + 5.6):      # contact wire and catenary
+    for yy in (BY - 2.3, BY + 2.3): P_br.box(frame(x, yy, BZ1), 0.25, 0.25, WIRE_Z - BZ1 + 1.2, {'front': H('#6F6A64'), 'side': H('#5A5550')})
+    P_br.box(frame(x, BY, WIRE_Z + 1.0), 0.25, 4.9, 0.3, {'front': H('#6F6A64'), 'side': H('#5A5550')})
+for wz in (WIRE_Z, WIRE_Z + 0.45):      # contact wire and catenary
     P_br.tube([Vector((-30, BY, wz)), Vector((30, BY, wz))], 0.025, INK, 4)
 bridge = P_br.build()
 
@@ -371,9 +307,16 @@ for ti, (P, ty, tz, (xa, xb), ytop, base) in enumerate(TIERS):
         w = 5.5 + r.random() * 4.5
         if r.random() < 0.12: x += 0.6 + r.random() * 1.5     # a gap now and then: a tree or a lane
         dy = (r.random() - 0.5) * 4.0; dz = (r.random() - 0.5) * 2.4
-        M = frame(x + w / 2, ty + dy, tz + dz, (r.random() - 0.5) * 0.25)
-        P.box(frame(x + w / 2, ty + dy + 1, tz - 9 + dz), w, 7, 9.0, {'front': mul(terrace, 0.9 + r.random() * 0.1), 'side': mul(terrace, 0.75)})   # its plinth on the slope
-        fh = 2.9 + r.random() * 0.4; fl = max(2, min(4, int((hmax - 1.5) / fh) - (1 if r.random() < 0.45 else 0)))
+        if ti == 0:   # the first tier starts low, right behind the bridge, so nothing bare shows when the train has gone;
+            dz = 0.0  # its houses simply have more storeys (none reaches down into the deep street's view)
+            base_z = 9.6; tz_house = base_z
+        else:
+            tz_house = tz + dz
+            P.box(frame(x + w / 2, ty + dy + 1, tz - 9 + dz), w, 7, 9.0, {'front': mul(terrace, 0.9 + r.random() * 0.1), 'side': mul(terrace, 0.75)})   # its plinth on the slope
+        M = frame(x + w / 2, ty + dy, tz_house, (r.random() - 0.5) * 0.25)
+        fh = 2.9 + r.random() * 0.4
+        room = (z_at(ty, ytop) - tz_house) if ti == 0 else hmax
+        fl = max(2, min(6 if ti == 0 else 4, int((room - 1.5) / fh) - (1 if r.random() < 0.45 else 0)))
         info = house(P, base + i * 37, M, w=w, d=5.5 + r.random() * 2, floors=fl, fh=fh, lit=0.3)
         if r.random() < 0.18:     # a tree beside it
             tx = x + w + 0.8
@@ -393,7 +336,7 @@ for k in range(3):                       # power and phone lines across the stre
     y = 3 + k * 5.5 + rw.random() * 2
     a = Vector((-STREET_HW - 0.2, y, 6.2 + rw.random() * 1.5)); b = Vector((STREET_HW + 0.2, y + rw.random() * 2 - 1, 6.0 + rw.random() * 1.5))
     P_w.tube(sag(a, b, 0.5 + rw.random() * 0.6), 0.015, INK, 4)
-for k in range(1):                       # bunting across the street
+for k in range(0):                       # bunting across the street (none: his image keeps the street open to the sky)
     y = 6 + k * 7 + rw.random() * 2
     pts = sag(Vector((-STREET_HW, y, 5.6)), Vector((STREET_HW, y + 1, 5.4)), 0.8, 24)
     P_w.tube(pts, 0.012, INK, 3)
@@ -420,7 +363,7 @@ for o in setobjs: o.select_set(True)
 os.makedirs(OUT, exist_ok=True)
 bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, 'city_set.glb'), export_format='GLB', use_selection=True, export_apply=True, export_yup=True,
                           export_vertex_color='ACTIVE', export_all_vertex_colors=False, export_normals=False, export_texcoords=True, export_materials='EXPORT')
-meta = dict(signs=SIGNS, camera=CAM, bridge=dict(y=BY, z_under=BZ0, z_top=BZ1), street_half_width=STREET_HW,
+meta = dict(signs=SIGNS, camera=CAM, bridge=dict(y=BY, z_under=BZ0, z_top=BZ1, rail=BZ1 + 0.13, wire=WIRE_Z), train_scale=1.25, street_half_width=STREET_HW,
             note='Blender axes: x right, y forward, z up. In the game (glTF) a point (x, y, z) is at (x, z, -y).')
 json.dump(meta, open(os.path.join(OUT, 'city_set.json'), 'w'), ensure_ascii=False, indent=1)
 nverts = sum(len(o.data.vertices) for o in setobjs)

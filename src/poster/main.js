@@ -6,6 +6,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Picture, paintMaterial, toonMaterial, tint, PAL } from './look.js';
 import { drawFrame } from './frame.js';
 import { loadFonts, signTexture } from './signs.js';
+import { buildLife, animateLife, charm } from './life.js';
+import { Sound } from './sound.js';
 
 const q = new URLSearchParams(location.search);
 const V = '1';
@@ -61,7 +63,7 @@ gltf.scene.traverse((o) => {
 scene.add(gltf.scene);
 
 // ---- the car: the Blender Ambassador, from behind, cream paint, painted in banded solid colours ----
-const CAR = { paint: 0xE9D9A6, chrome: 0xD8D4CC, glass: 0x34424a, rubber: 0x221a18, tyre: 0x2a2422, steel: 0x9a968e, lens: 0xfff2d0, tail: 0xc8281e, amber: 0xf0a030, interior: 0x7a2a22, dash: 0x3a3230, plate: 0xF4D03F, dark: 0x1e1614 };
+const CAR = { paint: 0xF2E8C8, chrome: 0xD8D4CC, glass: 0x34424a, rubber: 0x221a18, tyre: 0x2a2422, steel: 0x9a968e, lens: 0xfff2d0, tail: 0xc8281e, amber: 0xf0a030, interior: 0x7a2a22, dash: 0x3a3230, plate: 0xF4D03F, dark: 0x1e1614 };
 const carGltf = await loader.loadAsync(new URL(`../../assets/models/ambassador.glb?v=${V}`, import.meta.url).href);
 const car = carGltf.scene; const carMats = {};
 car.traverse((o) => {
@@ -70,18 +72,54 @@ car.traverse((o) => {
   carMats[nm] ??= toonMaterial(CAR[nm] ?? 0xff00ff, nm === 'lens' || nm === 'tail' ? 0.4 : 0);
   o.material = carMats[nm];
 });
-car.position.set(0, 0, -2.165); scene.add(car);
+car.position.set(0, 0, -2.165 - 1.6); scene.add(car);
 const wheels = ['wheel_FL', 'wheel_FR', 'wheel_RL', 'wheel_RR'].map((n) => car.getObjectByName(n)).filter(Boolean);
+charm(car);
+
+// ---- the local train: the Blender rake, poster-sized, crossing the bridge right to left about every 40 s ----
+const trainG = await loader.loadAsync(new URL(`../../assets/models/train.glb?v=${V}`, import.meta.url).href);
+const train = trainG.scene;
+train.traverse((o) => {
+  if (!o.isMesh) return; const g = o.geometry, col = g.attributes.color, n = g.attributes.position.count;
+  const glow = new Float32Array(n); if (col) for (let i = 0; i < n; i++) glow[i] = col.getW(i) < 0.75 ? 1 : 0;
+  g.setAttribute('glow', new THREE.BufferAttribute(glow, 1)); g.setAttribute('tone', new THREE.BufferAttribute(new Float32Array(n), 1)); o.material = setMat; o.frustumCulled = false;
+});
+const TS = meta.train_scale || 1.25; train.scale.setScalar(TS);
+train.position.set(0, meta.bridge.rail, -meta.bridge.y); scene.add(train);
+const PANTO = new THREE.Vector3(-6.0, 6.35 / TS, 0);   // the pantograph's contact, in the cab coach's frame
+const RAKE = 4 * 20.9 * TS, PERIOD = 40, SPEED = 13;     // a 4-coach rake, one crossing every 40 s
+const life = buildLife(scene, meta);
+const sound = new Sound();
+for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => sound.start(), { once: false });
 
 // ---- the loop ----
 const clock = new THREE.Clock(); let t = 0;
+const tv = new THREE.Vector3(), sparkP = new THREE.Vector3();
+const glowP = pic.mat.uniforms.uGlowP.value, glowC = pic.mat.uniforms.uGlowC.value;
+const t0 = +(q.get('train') ?? 6);     // seconds into the cycle at load (the screenshot shows it on the bridge)
 function frame() {
   const dt = Math.min(0.05, clock.getDelta()); t += dt;
+  // the train: enters from the right, crosses, leaves on the left; the cab leads
+  const ph = ((t + t0) % PERIOD);
+  const x = 70 - ph * SPEED;            // the cab's x
+  train.position.x = x + 10 * TS;
+  const mid = x + RAKE / 2, dist = Math.abs(mid - 4), near = Math.max(0, 1 - dist / 70);
+  // the spark where the pantograph rides the wire: it crackles while the cab is in view
+  sparkP.copy(PANTO).multiplyScalar(TS).add(train.position).add(tv.set(-10 * TS, 0, 0));
+  const sp = sparkP.clone().project(camera);
+  const on = Math.abs(sparkP.x) < 30 && Math.random() < 0.55;
+  glowP[0].set((sp.x + 1) / 2, (sp.y + 1) / 2, 0.035 + Math.random() * 0.03, on ? 0.8 + Math.random() * 0.8 : 0); glowC[0].setRGB(0.75, 0.95, 1.0);
+  // the cab's headlamp
+  const hp = tv.set(train.position.x - 10 * TS - 10 * TS, meta.bridge.rail + 3.2 * TS, -meta.bridge.y).project(camera);
+  glowP[1].set((hp.x + 1) / 2, (hp.y + 1) / 2, 0.05, 0.35); glowC[1].setRGB(1.0, 0.85, 0.5);
+  animateLife(life, t, dt, near);
+  sound.update(dist, SPEED, near, t);
   // the car idles: a slow engine shiver, and the camera breathes a little so the layers slide against each other
   car.position.y = Math.sin(t * 31) * 0.004 + Math.sin(t * 2.1) * 0.003;
-  camera.position.x = base.x + Math.sin(t * 0.21) * 0.35; camera.position.y = base.y + Math.sin(t * 0.13) * 0.06;
+  const shake = near * near * 0.012;     // the ground trembles as the rake thunders over
+  camera.position.x = base.x + Math.sin(t * 0.21) * 0.35 + (Math.random() - 0.5) * shake; camera.position.y = base.y + Math.sin(t * 0.13) * 0.06 + (Math.random() - 0.5) * shake;
   pic.render(scene, camera, t);
   requestAnimationFrame(frame);
 }
-window.__stats = { ready: true };
+window.__stats = { ready: true, fonts: [...document.fonts].map((f) => f.family + ':' + f.status).join(',') };
 frame();

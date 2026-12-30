@@ -10,12 +10,12 @@ export async function loadFonts() {
   const base = new URL('../../assets/fonts/', import.meta.url).href;
   const jobs = [];
   for (const [fam, deva, latin] of FONTS) for (const f of [deva, latin]) if (f) {
-    const ff = new FontFace(fam, `url(${base}${f})`, { weight: fam === 'Baloo 2' ? '800' : fam === 'Kalam' ? '700' : '400' });
+    const ff = new FontFace('CG ' + fam, `url(${base}${f})`, { weight: fam === 'Baloo 2' ? '800' : fam === 'Kalam' ? '700' : '400' });
     jobs.push(ff.load().then((x) => document.fonts.add(x)).catch(() => {}));
   }
   await Promise.all(jobs);
 }
-const FACE = { rozha: 'Rozha One', yatra: 'Yatra One', kalam: 'Kalam', baloo: 'Baloo 2' };
+const FACE = { rozha: 'CG Rozha One', yatra: 'CG Yatra One', kalam: 'CG Kalam', baloo: 'CG Baloo 2' };
 export function signTexture(s, seed) {
   const r = rng(seed), W = 512, Hh = Math.round(512 * s.h / s.w);
   const cv = document.createElement('canvas'); cv.width = W; cv.height = Hh; const g = cv.getContext('2d');
@@ -29,7 +29,7 @@ export function signTexture(s, seed) {
   g.fillStyle = 'rgba(42,26,20,0.55)'; g.fillText(s.hi, W / 2 + 3, Hh * 0.40 + 4);   // the darker drop line
   g.fillStyle = s.fg; g.fillText(s.hi, W / 2, Hh * 0.40);
   if (s.en) {
-    const enFont = /[A-Za-z]/.test(s.en) ? '"Alfa Slab One"' : `"${fam}"`;
+    const enFont = /[A-Za-z]/.test(s.en) ? '"CG Alfa Slab One"' : `"${fam}"`;
     fit(s.en, `$px ${enFont}`, W - 70, Math.round(Hh * 0.2));
     g.fillStyle = '#2A1A14'; g.fillText(s.en, W / 2, Hh * 0.79);
   }
@@ -40,6 +40,6 @@ export function signTexture(s, seed) {
   }
   for (let i = 0; i < 10; i++) { g.fillStyle = `rgba(255,248,230,${0.05 + r() * 0.1})`; g.beginPath(); g.ellipse(r() * W, r() * Hh, 10 + r() * 50, 6 + r() * 20, r() * 3, 0, 7); g.fill(); }
   g.strokeStyle = 'rgba(240,230,210,0.35)'; g.lineWidth = 1; for (let i = 0; i < 14; i++) { const x = r() * W, y = r() * Hh; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 10 + r() * 40, y + (r() - 0.5) * 6); g.stroke(); }
-  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; return t;
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; t.flipY = false; return t;
 }
-function pick(r) { return ['Rozha One', 'Yatra One', 'Baloo 2'][Math.floor(r() * 3)]; }
+function pick(r) { return ['CG Rozha One', 'CG Yatra One', 'CG Baloo 2'][Math.floor(r() * 3)]; }
