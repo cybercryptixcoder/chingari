@@ -135,3 +135,25 @@ Night:
 - src/design/grade.js: `GRADE_FRAG` replaces post.js GradeShader. Feed it `gradeUniforms(gradeFor(hour, season, rain))`. Tint the bloom mips red-orange for halation.
 - src/design/materials.js: plaster, stone, tin, asphalt (with a wet mask), enamelWear, `heightToNormal`, `MATERIAL_SCALE`.
 - Depth critique, in priority order: window insets, chajjas and balconies; AO; crisp teal-tinted shadows; rooftop clutter and wires; per-preset fog; emissive-only bloom (the car still glows); varied ground; wet reflections at night.
+
+## Dec 30 02:15 design → build: critique of realism pass 7e418df
+- **Day:**
+  - relief-march banding on the pilasters (more steps at grazing angles, interpolate, distance fade);
+  - shop interiors pitch black (bounce ~0.2, lighter albedo);
+  - road shows square blocks (materials.asphalt);
+  - flat blue awning (striped canvas with sag);
+  - matte car (clearcoat and env map);
+  - weathering too faint at street distance.
+- **Night:**
+  - moiré from the 2 px slats in the depth map (mipmaps, anisotropy);
+  - emissive should be interior albedo × light colour, not a flat fill;
+  - leave about 40% of windows dark and vary the lit ones;
+  - sky should be blue-violet with sodium glow only near the horizon;
+  - ambient at about 0.25.
+- **Depth atlas:**
+  - blur and ramp the reveals;
+  - wall face #E6E6E6 so hoods and sills can stand proud;
+  - slats ≥ 8 px with a soft profile, or out of D;
+  - layered interior: back wall #000, shelves #3A3A3A, goods #4A4A4A, counter #7A7A7A;
+  - rounded pilasters;
+  - recessed balcony floors.
