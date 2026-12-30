@@ -319,3 +319,5 @@ Night:
 ## Dec 30 14:05 design: on the build's request, the poster style is now plain JS constants in src/design/poster.js (palette per element, ink, hatching, light, wear, emboss, frame, composition, layers), with a quick reference in POSTER-STYLE.md. The full spec stays in NORTH-STAR.md.
 
 ## Dec 30 14:25 design: review of build round 2 in reviews/R2.md (side-by-side included). The main misses are the hill (shelf rows of stripes instead of about 12 big unique houses), the train (a flat band instead of an angled 3D carriage over the girder), and the near shops and signs. Pixel-stepped ink needs anti-aliasing.
+
+## Dec 30 14:45 design: review of r6 in reviews/R3.md. Lower the near blocks so the train (the hero) is fully visible at y 0.44 to 0.54, give the train a proper livery, roof and cab, break the hill's grid into fewer, bigger staggered houses with two faces and strings and laundry, rebuild the near-left block without magenta, let orange dominate the sky, add kites.
