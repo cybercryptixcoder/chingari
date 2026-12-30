@@ -99,7 +99,7 @@ const beam = new THREE.SpotLight(0xffe2b0, 0, 70, 0.55, 0.6, 1.4); beam.position
 if (HEROON) { beam.angle = 0.59; beam.distance = 48; beam.penumbra = 0.45; beam.decay = 1.2; HERO.bloom.tint = [1.0, 0.62, 0.42]; } // 34°, 42 m: the road ahead is the brightest thing you see
 car.add(beam, beam.target);
 // a cool fill light that rides with the camera, the way racing games keep the car readable at night: short range, so only the car takes it
-const carFill = new THREE.PointLight(0x9fb4d8, 0, 7, 1.6); scene.add(carFill);
+const carFill = new THREE.PointLight(0x9fb4d8, 0, 10, 1.6); scene.add(carFill);
 street.update(car.position.z, 0, true);
 let dressing = null; if (course) { await city.ready; dressing = new CourseDressing(scene, course, (x, z) => city.toLatLon(x, z), 6); }
 const traffic = course ? new CourseTraffic(scene, course) : MAPMODE ? new CityTraffic(scene, city) : new Traffic(scene);

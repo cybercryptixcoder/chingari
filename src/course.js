@@ -104,8 +104,16 @@ export class CourseDressing {
     const signs = [];
     // the street lamps: only along the course, every 25 to 35 m on alternating sides, some dead
     let side = 1;
-    for (let s = 6; s < C.len; s += 25 + r() * 10) {
+    for (let s = 6; s < C.len; ) {
       const a = C.at(s), nx = -a.fz, nz = a.fx; side = -side;
+      const lane = a.hw < 3.7; s += lane ? 15 + r() * 5 : 25 + r() * 10; // narrow old-city lanes get bracket lamps closer together
+      if (lane) { // a bracket lamp at 5.6 m on a short post at the edge, a little dimmer than the pole lamps on the main roads
+        const px = a.x + nx * (a.hw + 0.5) * side, pz = a.z + nz * (a.hw + 0.5) * side, ax = px - nx * 0.9 * side, az = pz - nz * 0.9 * side;
+        g.cyl(px, 0, pz, 5.7, 0.07, 0.05, hex('#3d3a35'), 5); g.rod([px, 5.6, pz], [ax, 5.8, az], 0.035, hex('#3d3a35'), 4);
+        this.walls.push({ pole: true, x: px, z: pz, r: 0.15 });
+        if (r() < 0.06) continue;
+        glow.box(ax - 0.09, 5.6, az - 0.09, ax + 0.09, 5.75, az + 0.09, [6, 3.0, 1.0]); addLamp(ax, 5.5, az, 6); continue;
+      }
       const px = a.x + nx * (a.hw + 0.4) * side, pz = a.z + nz * (a.hw + 0.4) * side, ax = px - nx * 1.5 * side, az = pz - nz * 1.5 * side;
       g.cyl(px, 0, pz, 7.4, 0.11, 0.07, hex('#3d3a35'), 6); g.rod([px, 7.3, pz], [ax, 7.6, az], 0.05, hex('#3d3a35'), 4);
       g.box(ax - 0.25, 7.45, az - 0.25, ax + 0.25, 7.6, az + 0.25, hex('#2a2724'));
