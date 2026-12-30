@@ -32,4 +32,4 @@ export function drawShutter(g, x, y, w, h, opts = {}) {
   g.drawImage(C, 0, h - vis, w, vis, x, y, w, vis);
   return { shop };
 }
-function lum(hex) { const n = parseInt(hex.slice(1), 16); return ((n >> 16 & 255) * 0.3 + (n >> 8 & 255) * 0.59 + (n & 255) * 0.11) / 255; }
+function lum(hex) { let x = hex.slice(1); if (x.length === 3) x = x.replace(/./g, '$&$&'); const n = parseInt(x.slice(0, 6), 16); return ((n >> 16 & 255) * 0.3 + (n >> 8 & 255) * 0.59 + (n & 255) * 0.11) / 255; }

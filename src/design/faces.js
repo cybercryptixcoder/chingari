@@ -145,7 +145,7 @@ export function face(g, cx, cy, s, type, r, o = {}) {
   brush(f, W, H, r, s);
   g.drawImage(C, cx - W / 2, cy - oy);
 }
-function mix2(a, b) { const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); const A = p(a), B = p(b); return '#' + A.map((v, i) => Math.round((v + B[i]) / 2).toString(16).padStart(2, '0')).join(''); }
+function mix2(a, b) { const p = (h) => { if (h.length === 4) h = '#' + h.slice(1).replace(/./g, '$&$&'); return [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); }; const A = p(a), B = p(b); return '#' + A.map((v, i) => Math.round((v + B[i]) / 2).toString(16).padStart(2, '0')).join(''); }
 
 // Brush texture over a layer (source-atop): short directional strokes.
 export function brush(f, W, H, r, s) {

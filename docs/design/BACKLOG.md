@@ -13,9 +13,12 @@ Running list, worked top to bottom. ✓ done · ✱ in progress · ○ next. New
 - ✓ Style guide: STYLE-GUIDE.md + one-page PNG
 - ✓ Flora Fountain set: palette + notes, booksellers' spreads and spine stacks (flora.js)
 - ✱ Help land landmark + season sets in the game; verify in screenshots (integration order sent 02:20)
-- ○ VT set: Gothic detail (dome, statues, gargoyles), forecourt taxi rank, VT station board
-- ○ Crawford Market set: frieze panel texture, fruit and bird stalls
-- ○ Marine Drive set: Deco row variety, sea wall, tetrapods, Queen's Necklace lamp spacing
+- ✓ VT set (first pass in landmarks2.js; stalls and taxi rank still to do): Gothic detail (dome, statues, gargoyles), forecourt taxi rank, VT station board
+- ✓ Crawford Market set (first pass in landmarks2.js; stalls and taxi rank still to do): frieze panel texture, fruit and bird stalls
+- ✓ Marine Drive set (first pass in landmarks2.js; stalls and taxi rank still to do): Deco row variety, sea wall, tetrapods, Queen's Necklace lamp spacing
 
 ## Done (see EXCHANGE.md for details)
 - Palette, lettering, boards, hoardings, faces, trucks, shutters, wall ads, posters, bus, café, cinema, UI, taxi glass, stalls + clothing, glow signs, monsoon kit, real-map districts + building dress, landmarks, seasons
+
+- ✓ Fixed 3-digit hex colour bug in mix() (Dec 30)
+- ○ VT forecourt taxi rank and BEST stop; Crawford fruit and bird stalls

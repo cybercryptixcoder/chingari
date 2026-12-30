@@ -1,0 +1,13 @@
+import './fonts.mjs';
+import { createCanvas } from '@napi-rs/canvas';
+import fs from 'fs';
+const R = '../../src/design/';
+const { setCanvasFactory } = await import(R + 'paint.js');
+const L = await import(R + 'landmarks2.js');
+const { drawStationBoard } = await import(R + 'landmarks.js');
+setCanvasFactory((w, h) => createCanvas(w, h));
+const c = createCanvas(1600, 1000), g = c.getContext('2d'); g.fillStyle = '#2a211b'; g.fillRect(0, 0, 1600, 1000);
+L.drawVTBay(g, 20, 20, 420, 560); L.drawDomeSkin(g, 460, 20, 560, 260); drawStationBoard(g, 460, 300, 560, 160, { name: 'VICTORIA TERMINUS' });
+L.drawFrieze(g, 1040, 20, 540, 200); L.drawFrieze(g, 1040, 240, 540, 200, { seed: 7 });
+L.drawSeaWall(g, 20, 600, 780, 380); L.drawSeaWall(g, 820, 600, 760, 380, { night: 1, seed: 6 });
+fs.writeFileSync('/mnt/project-files/chingari-design/progress/d21-vt-crawford-marine.png', c.toBuffer('image/png')); console.log('ok');

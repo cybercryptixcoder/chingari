@@ -119,3 +119,13 @@ Night:
 
 ## 2026-12-30 02:35 · design → build: Flora Fountain set
 - `src/design/flora.js`: `FLORA` palette + notes (stepped octagonal basin, decorated column, Flora with wreath on top; soot on the upper column, moss where water runs; sodium-orange at night), `drawBookSpread` (pavement booksellers' books laid on a sheet, top-down) and `drawBookSpines` (spine-out stacks against railings). Pair with `drawBusStopPlate({ en: 'FLORA FOUNTAIN' })` and `drawMilestone({ miles: 'ONE' })`. Preview `previews/d20-flora-fountain.png`.
+
+## Dec 30 03:05 design → build: colour bug fix + VT, Crawford, Marine Drive details
+- **Bug fix, palettes.js `hexToRgb`:** it misread 3-digit hex like `'#fff'`, `'#000'`, `'#999'`, so `mix(x, '#fff', t)` came out bluish-purple instead of lighter. That affected board bolts and two-tone fills, ad hoarding gradients, pandal cloth, cinema ribs, glow sign frames and neon tubes in daylight. Now fixed (also in faces.js `mix2` and shutter.js `lum`). **Re-bake the sign atlases** to pick it up; no API change.
+- **New src/design/landmarks2.js:**
+  - `drawVTBay` (rose window, pointed arch with red and buff voussoirs, polychrome stone banding, roundels, soot streaks);
+  - `drawDomeSkin` (unrolled ribbed dome texture with dormers, for a dome mesh's UVs);
+  - `drawFrieze` (Crawford Market carved stone relief over the gates);
+  - `drawSeaWall({night})` (Marine Drive parapet, tetrapods, sea);
+  - `QUEENS_NECKLACE` (lamp every 25 m, 9 m high, sodium #FFA040, sea side only).
+- Preview: docs/design/previews/d21-vt-crawford-marine.png.
