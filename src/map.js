@@ -377,7 +377,7 @@ export class City {
             for (let j = 0; j <= 6; j++) {
               const f = j / 6, a2 = -span + 2 * span * f, along = off + skew * (f - 0.5);
               const pt = [cx0 + ux * a2 + dx / L * along, h0 - sag * 4 * f * (1 - f), cz0 + uz * a2 + dz / L * along];
-              if (prev) wires.rod(prev, pt, 0.018, hex('#141312'), 3);
+              if (prev) wires.rod(prev, pt, 0.028, hex('#141312'), 3);
               prev = pt;
             }
           }
@@ -456,12 +456,12 @@ export class City {
       else if (lm === 'deco' || ((style === 'marine' || style === 'dadar') && r() < 0.35)) { upCell = [4 + (r() * 4 | 0), 8]; special = true; }
       if (special && lm && lm !== 'deco') { H = Math.max(H, 16 + r() * 6); }
       const wallUse = special ? [1, 1, 1] : wallC;
-      let u = 0; const pts = b.pts, L = pts.length;
+      let u = 0; const pts = b.pts, L = pts.length; let sa = 0; for (let k = 0; k < L; k++) { const a = pts[k], bq = pts[(k + 1) % L]; sa += a[0] * bq[1] - bq[0] * a[1]; }
       for (let k = 0; k < L; k++) {
         let p = pts[k], q = pts[(k + 1) % L]; const ex = q[0] - p[0], ez = q[1] - p[1], el = Math.hypot(ex, ez); if (el < 0.05) continue;
         // which way is out: away from the centre
-        let nx = -ez / el, nz = ex / el; const mx = (p[0] + q[0]) / 2 - b.cx, mz = (p[1] + q[1]) / 2 - b.cz;
-        if (nx * mx + nz * mz < 0) { nx = -nx; nz = -nz; [p, q] = [q, p]; }
+        let nx = -ez / el, nz = ex / el;
+        if (sa > 0) { nx = -nx; nz = -nz; [p, q] = [q, p]; } // outward from the ring's winding, right for concave footprints too
         const front = el > 2.5 && near((p[0] + q[0]) / 2 + nx * 2, (p[1] + q[1]) / 2 + nz * 2) < 9;
         const shopI = hash(b.id, k) % 32, sc = [shopI % 8, 4 + Math.floor(shopI / 8)];
         const g0 = front && !special ? gh : 0;

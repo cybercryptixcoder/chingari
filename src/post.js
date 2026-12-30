@@ -49,6 +49,19 @@ export class Post {
     this.clamp = new ShaderPass({ uniforms: { tDiffuse: { value: null } }, vertexShader: GradeShader.vertexShader,
       fragmentShader: 'uniform sampler2D tDiffuse; varying vec2 vUv; void main(){ vec4 c = texture2D(tDiffuse, vUv); c.rgb = clamp(c.rgb, 0.0, 40.0); if (any(isnan(c.rgb))) c.rgb = vec3(0.0); gl_FragColor = vec4(c.rgb, 1.0); }' });
     if (!dbg.includes('c')) this.composer.addPass(this.clamp);
+    // light shafts: bright sky seen between buildings is smeared toward the sun, through the haze
+    this.rays = new ShaderPass({ uniforms: { tDiffuse: { value: null }, sunUV: { value: new THREE.Vector2(0.5, 0.5) }, strength: { value: 0 }, tint: { value: new THREE.Color(1, 0.85, 0.6) } },
+      vertexShader: GradeShader.vertexShader, fragmentShader: `
+      uniform sampler2D tDiffuse; uniform vec2 sunUV; uniform float strength; uniform vec3 tint; varying vec2 vUv;
+      float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+      void main(){
+        vec3 base = texture2D(tDiffuse, vUv).rgb;
+        if (strength < 0.001) { gl_FragColor = vec4(base, 1.0); return; }
+        vec2 d = (sunUV - vUv) / 40.0; vec2 p = vUv + d * h(vUv * 917.0); float w = 1.0, acc = 0.0;
+        for (int i = 0; i < 40; i++) { vec3 c = texture2D(tDiffuse, p).rgb; float l = dot(c, vec3(0.3, 0.59, 0.11)); acc += smoothstep(1.4, 3.5, l) * w; w *= 0.965; p += d; }
+        gl_FragColor = vec4(base + tint * acc / 40.0 * strength, 1.0);
+      }` });
+    if (!dbg.includes('r')) this.composer.addPass(this.rays);
     if (!dbg.includes('b')) this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
     // the design stream's 1980s film print grade (docs/design/CINEMATIC.md): warm print, filmic curve, teal shadows, cream highlights, grain at 24 fps, gate weave, fringing
@@ -71,6 +84,15 @@ export class Post {
     const t = B.tint, mips = this.bloom.bloomTintColors;
     for (let i = 0; i < mips.length; i++) { const k = i / (mips.length - 1); mips[i].set(1 + (t[0] - 1) * k, 1 + (t[1] - 1) * k, 1 + (t[2] - 1) * k); }
     this.P = P;
+  }
+  // where the sun is on screen, and how strong the shafts are (low sun, dusty or misty air)
+  setSun(cam, sunDir, k, col) {
+    const v = this._v || (this._v = new THREE.Vector3()), f = this._f || (this._f = new THREE.Vector3());
+    cam.getWorldDirection(f); const facing = f.dot(sunDir);
+    v.copy(cam.position).addScaledVector(sunDir, 1000).project(cam);
+    this.rays.uniforms.sunUV.value.set(v.x * 0.5 + 0.5, v.y * 0.5 + 0.5);
+    this.rays.uniforms.strength.value = facing > 0.05 ? k * Math.min(1, (facing - 0.05) * 3) : 0;
+    if (col) this.rays.uniforms.tint.value.copy(col);
   }
   render(scene, cam) {
     if (this.enabled) this.composer.render(); else this.renderer.render(scene, cam);

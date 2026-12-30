@@ -219,6 +219,11 @@ function frame(now) {
   }
   updateCarEnv(dt);
   if (MAPMODE) { cam.updateMatrixWorld(); updateSodium(city.lampsNear(), cam, sky.nightLevel); }
+  { // light shafts: strongest with a low sun in hazy or misty air, gone under cloud and at night
+    const sd = sky.uniforms.sunDir.value, low = 1 - Math.min(1, Math.max(0, (sd.y - 0.08) / 0.5));
+    const k = (0.35 + 0.65 * low) * Math.max(0, Math.min(1, sd.y * 8)) * sky.sunMul * (1 - rain.amount) * Math.min(1.6, weather.fogMul + 0.3) * (quality === 'high' ? 1.2 : 0);
+    post.setSun(cam, sd, k, sky.sun.color);
+  }
   post.update(dt, sky.nightLevel, rain.amount, sky.hour, weather.season); post.render(scene, cam);
   if (MAPMODE) drawMinimap(dt);
   hud.speed.textContent = Math.round(drive.speedKmh); hud.gear.textContent = drive.v < -0.2 ? 'R' : drive.gear;
