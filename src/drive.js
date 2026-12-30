@@ -146,6 +146,16 @@ export class ChaseCam {
       want = new THREE.Vector3(p.x + fx * 0.6, p.y + 1.18, p.z + fz * 0.6);
       look = new THREE.Vector3(p.x + fx * 12, p.y + 1.0, p.z + fz * 12);
     }
+    if (this.mode === 0 && this.walls) { // keep the chase camera out of the buildings: pull it in front of any wall between it and the car
+      let best = 1;
+      for (const w of this.walls) {
+        const ax = w[0], az = w[1], bx = w[2], bz = w[3], rx = want.x - p.x, rz = want.z - p.z, sx = bx - ax, sz = bz - az;
+        const den = rx * sz - rz * sx; if (Math.abs(den) < 1e-6) continue;
+        const t = ((ax - p.x) * sz - (az - p.z) * sx) / den, u = ((ax - p.x) * rz - (az - p.z) * rx) / den;
+        if (t > 0 && t < best && u >= 0 && u <= 1) best = t;
+      }
+      if (best < 1) { const len = Math.hypot(want.x - p.x, want.z - p.z), f = Math.max(0.15, (best * len - 0.6) / len); want.x = p.x + (want.x - p.x) * f; want.z = p.z + (want.z - p.z) * f; want.y += (1 - f) * 1.5; }
+    }
     const k = this.mode === 0 ? 1 - Math.exp(-dt * 5) : 1;
     if (!this.init) { this.pos.copy(want); this.look.copy(look); this.init = true; }
     this.pos.lerp(want, k); this.look.lerp(look, this.mode === 0 ? 1 - Math.exp(-dt * 8) : 1);

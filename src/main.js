@@ -201,7 +201,7 @@ function frame(now) {
   for (const l of car.userData.lights.head) l.material.emissiveIntensity = sky.nightLevel * 5;
   for (const l of car.userData.lights.tail) l.material.emissiveIntensity = sky.nightLevel * 2 + (inp.brake ? 3 : 0);
   street.update(car.position.z);
-  chase.update(dt, drive);
+  chase.walls = world.walls; chase.update(dt, drive);
   carVel.set(-Math.sin(drive.heading) * drive.v, 0, -Math.cos(drive.heading) * drive.v);
   rain.update(dt, cam, carVel, sky.nightLevel);
   // wipers run while it rains, and finish their stroke before parking

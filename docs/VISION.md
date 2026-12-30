@@ -143,6 +143,14 @@ Built (Dec 30, 02:05 UTC):
 - Performance on real hardware is untested; the rain reflection renders the
   scene twice.
 
+## Paused (Dec 30, 02:20 UTC)
+
+His words: "Maybe now is a good point to pause because I think, at this point, we've got the skeleton, but for actual realism, we're going to need to do some real research. For now, I don't want you to do it. Just pause on everything, and let's just have a discussion for a little bit."
+
+State at the pause: everything up to the light shafts is in the game. Also pushed, but off or untested: contact shadows (screen-space ambient occlusion, `src/post.js` AOPass, off unless `?ao=1`, not yet checked by eye) and a chase-camera fix that pulls the camera in front of any wall between it and the car (`src/drive.js`).
+
+Next steps when he says go (after the research he wants): the design stream's critique of 7e418df (in docs/design/EXCHANGE.md): soften the depth atlas (ramps, blur, wall face #E6E6E6 so hoods stand proud, layered shop interiors, lighter interior albedo, rounded pilasters, balcony recesses), mipmapped depth atlas, interior bounce light, night emissive as interior albedo times tube/bulb colour with 40% of windows dark, deep violet night sky with sodium skyglow only near the horizon, striped sagging awnings, stronger damp and streaks on the lower floors, the rooftop kit and lane wires from src/design/rooftop.js; then check AO and turn it on.
+
 ## Resume here (written Dec 30, 00:06 UTC)
 
 State: main is playable and matches the claude.ai page. Everything in the

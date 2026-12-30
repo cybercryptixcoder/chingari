@@ -9,7 +9,47 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { GRADE_FRAG, gradeFor, gradeUniforms } from './design/grade.js';
+
+// contact shadows: screen-space ambient occlusion from the depth buffer alone (no second scene render),
+// darkening the joints where wall meets road, the undersides of ledges and awnings, and the gaps under cars
+class AOPass extends Pass {
+  constructor(cam) {
+    super(); this.cam = cam; this.needsSwap = true; this.enabled = true;
+    this.mat = new THREE.ShaderMaterial({
+      uniforms: { tDiffuse: { value: null }, tDepth: { value: null }, projInv: { value: new THREE.Matrix4() }, proj: { value: new THREE.Matrix4() }, strength: { value: 1 }, radius: { value: 0.7 }, time: { value: 0 } },
+      vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+      fragmentShader: `
+        uniform sampler2D tDiffuse, tDepth; uniform mat4 projInv, proj; uniform float strength, radius, time; varying vec2 vUv;
+        vec3 viewPos(vec2 uv) { float d = texture2D(tDepth, uv).r; vec4 p = projInv * vec4(uv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0); return p.xyz / p.w; }
+        float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+        void main(){
+          vec4 base = texture2D(tDiffuse, vUv); float d0 = texture2D(tDepth, vUv).r;
+          if (d0 >= 0.9999 || strength < 0.001) { gl_FragColor = base; return; }
+          vec3 P = viewPos(vUv); vec3 N = normalize(cross(dFdx(P), dFdy(P)));
+          float ao = 0.0, a0 = h(gl_FragCoord.xy) * 6.2831;
+          for (int i = 0; i < 12; i++) {
+            float fi = float(i), r = radius * (0.2 + 0.8 * fract(fi * 0.618 + h(gl_FragCoord.yx)));
+            float a = a0 + fi * 2.39996; vec3 dir = vec3(cos(a), sin(a), 0.6 + 0.4 * fract(fi * 0.37));
+            vec3 T = normalize(abs(N.y) < 0.9 ? cross(N, vec3(0, 1, 0)) : cross(N, vec3(1, 0, 0))), B = cross(N, T);
+            vec3 S = P + (T * dir.x + B * dir.y + N * dir.z) * r;
+            vec4 c = proj * vec4(S, 1.0); vec2 suv = c.xy / c.w * 0.5 + 0.5;
+            if (suv.x < 0.0 || suv.x > 1.0 || suv.y < 0.0 || suv.y > 1.0) continue;
+            float sz = viewPos(suv).z;
+            ao += step(S.z + 0.03, sz) * smoothstep(0.0, 1.0, radius / abs(P.z - sz));
+          }
+          ao = 1.0 - ao / 12.0 * strength;
+          gl_FragColor = vec4(base.rgb * ao, base.a);
+        }` });
+    this.quad = new FullScreenQuad(this.mat);
+  }
+  render(renderer, writeBuffer, readBuffer) {
+    const u = this.mat.uniforms; u.tDiffuse.value = readBuffer.texture; u.tDepth.value = readBuffer.depthTexture;
+    u.proj.value.copy(this.cam.projectionMatrix); u.projInv.value.copy(this.cam.projectionMatrixInverse);
+    renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer); this.quad.render(renderer);
+  }
+}
 
 const GradeShader = {
   uniforms: {
@@ -40,8 +80,11 @@ export class Post {
     this.renderer = renderer; this.enabled = true;
     const size = renderer.getDrawingBufferSize(new THREE.Vector2());
     const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: q4 });
+    rt.depthTexture = new THREE.DepthTexture(size.x, size.y); rt.depthTexture.type = THREE.UnsignedIntType;
     this.composer = new EffectComposer(renderer, rt);
+    for (const t of [this.composer.renderTarget1, this.composer.renderTarget2]) if (!t.depthTexture) { t.depthTexture = new THREE.DepthTexture(size.x, size.y); t.depthTexture.type = THREE.UnsignedIntType; }
     this.composer.addPass(new RenderPass(scene, cam));
+    this.ao = new AOPass(cam); if (new URLSearchParams(location.search).get('ao') === '1') this.composer.addPass(this.ao); // contact shadows: still being checked, so off unless ?ao=1
     // half-resolution bloom: only what is brighter than white glows
     this.bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), 0.3, 0.55, 1.0);
     const dbg = new URLSearchParams(location.search).get('pdbg') || '';
