@@ -29,7 +29,7 @@ function resize() {
   const vh = innerHeight, vw = innerWidth; let h = vh, w = Math.round(h * 9 / 16);
   if (w > vw) { w = vw; h = Math.round(w * 16 / 9); }
   W = w; H = h; wrap.style.width = w + 'px'; wrap.style.height = h + 'px';
-  const dpr = Math.min(devicePixelRatio || 1, 2);
+  const dpr = Math.min((devicePixelRatio || 1) * 2, 3);   // drawn at twice the screen's pixels and scaled down: clean ink lines, no stair steps
   renderer.setSize(w, h, false); renderer.setPixelRatio(dpr); pic.setSize(Math.round(w * dpr), Math.round(h * dpr));
   frameCv.width = Math.round(w * dpr); frameCv.height = Math.round(h * dpr); inner = drawFrame(frameCv);
 }
@@ -63,7 +63,7 @@ gltf.scene.traverse((o) => {
 scene.add(gltf.scene);
 
 // ---- the car: the Blender Ambassador, from behind, cream paint, painted in banded solid colours ----
-const CAR = { paint: 0xF2E8C8, chrome: 0xD8D4CC, glass: 0x34424a, rubber: 0x221a18, tyre: 0x2a2422, steel: 0x9a968e, lens: 0xfff2d0, tail: 0xc8281e, amber: 0xf0a030, interior: 0x7a2a22, dash: 0x3a3230, plate: 0xF4D03F, dark: 0x1e1614 };
+const CAR = { paint: 0xF2E8C8, chrome: 0xD8D4CC, glass: 0x6f8a94, rubber: 0x221a18, tyre: 0x2a2422, steel: 0x9a968e, lens: 0xfff2d0, tail: 0xc8281e, amber: 0xf0a030, interior: 0x7a2a22, dash: 0x3a3230, plate: 0xF4D03F, dark: 0x1e1614 };
 const carGltf = await loader.loadAsync(new URL(`../../assets/models/ambassador.glb?v=${V}`, import.meta.url).href);
 const car = carGltf.scene; const carMats = {};
 car.traverse((o) => {
@@ -85,8 +85,11 @@ train.traverse((o) => {
   g.setAttribute('glow', new THREE.BufferAttribute(glow, 1)); g.setAttribute('tone', new THREE.BufferAttribute(new Float32Array(n), 1)); o.material = setMat; o.frustumCulled = false;
 });
 const TS = meta.train_scale || 1.25; train.scale.setScalar(TS);
-train.position.set(0, meta.bridge.rail, -meta.bridge.y); scene.add(train);
-const PANTO = new THREE.Vector3(-6.0, 6.35 / TS, 0);   // the pantograph's contact, in the cab coach's frame
+const YAW = THREE.MathUtils.degToRad(meta.bridge.yaw_deg || 0);           // the bridge is turned a little (see city_set.py)
+const TRACK0 = new THREE.Vector3(0, meta.bridge.rail, -meta.bridge.y), TRACK = new THREE.Vector3(Math.cos(YAW), 0, -Math.sin(YAW));
+train.rotation.y = YAW; train.position.copy(TRACK0); scene.add(train);
+const PANTO = new THREE.Vector3(-6.0, 6.35 / TS, 0);   // the pantograph's contact, in the cab coach's frame (coach_0 is centred on 0)
+const LAMP = new THREE.Vector3(-10.4, 3.2, 0);          // the cab's headlamp, on its front face
 const RAKE = 4 * 20.9 * TS, PERIOD = 40, SPEED = 13;     // a 4-coach rake, one crossing every 40 s
 const life = buildLife(scene, meta);
 const sound = new Sound();
@@ -102,15 +105,15 @@ function frame() {
   // the train: enters from the right, crosses, leaves on the left; the cab leads
   const ph = ((t + t0) % PERIOD);
   const x = 70 - ph * SPEED;            // the cab's x
-  train.position.x = x + 10 * TS;
+  train.position.copy(TRACK0).addScaledVector(TRACK, x + 10 * TS);
   const mid = x + RAKE / 2, dist = Math.abs(mid - 4), near = Math.max(0, 1 - dist / 70);
   // the spark where the pantograph rides the wire: it crackles while the cab is in view
-  sparkP.copy(PANTO).multiplyScalar(TS).add(train.position).add(tv.set(-10 * TS, 0, 0));
+  train.updateMatrixWorld(); sparkP.copy(PANTO).applyMatrix4(train.matrixWorld);
   const sp = sparkP.clone().project(camera);
   const on = Math.abs(sparkP.x) < 30 && Math.random() < 0.55;
   glowP[0].set((sp.x + 1) / 2, (sp.y + 1) / 2, 0.035 + Math.random() * 0.03, on ? 0.8 + Math.random() * 0.8 : 0); glowC[0].setRGB(0.75, 0.95, 1.0);
   // the cab's headlamp
-  const hp = tv.set(train.position.x - 10 * TS - 10 * TS, meta.bridge.rail + 3.2 * TS, -meta.bridge.y).project(camera);
+  const hp = tv.copy(LAMP).applyMatrix4(train.matrixWorld).project(camera);
   glowP[1].set((hp.x + 1) / 2, (hp.y + 1) / 2, 0.05, 0.35); glowC[1].setRGB(1.0, 0.85, 0.5);
   animateLife(life, t, dt, near);
   sound.update(dist, SPEED, near, t);

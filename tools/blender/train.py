@@ -73,15 +73,19 @@ def coach(name, idx, cab=False):
         nwin = max(1, round((b - a) / 1.15))
         for i in range(nwin):
             wx = a + (i + 0.5) * (b - a) / nwin; ww = (b - a) / nwin - 0.25
-            P.box(F(wx, fy - 0.02, zb + 0.25), ww, 0.05, 1.05, {'front': LITW}, glow=True)
-            P.box(F(wx, fy - 0.04, zb + 0.25 + 1.05), ww + 0.08, 0.04, 0.06, {'front': mul(YEL, 0.8)})
-            for k in range(3): P.box(F(wx - ww / 2 + (k + 1) * ww / 4, fy - 0.06, zb + 0.25), 0.025, 0.03, 1.05, {'front': H('#6A6460')})   # bars
-            if r.random() < 0.85:                                                               # faces at the window
+            wz0, wh = zb + 0.18, 1.2
+            P.box(F(wx, fy - 0.015, wz0 - 0.07), ww + 0.16, 0.04, wh + 0.14, {'front': H('#5A2A22')})           # a dark frame round the opening
+            P.box(F(wx, fy - 0.03, wz0), ww, 0.04, wh, {'front': H('#F2A548')}, glow=True)                     # the warm lit carriage inside
+            P.box(F(wx, fy - 0.035, wz0 + wh - 0.28), ww, 0.04, 0.28, {'front': H('#FFD98A')}, glow=True)      # the tube light along the ceiling
+            if r.random() < 0.9:                                                                # people at the window, in front of the light
                 for k in range(r.randrange(1, 3)):
-                    px = wx + (r.random() - 0.5) * (ww - 0.3); sk = r.choice(SKIN); sh = r.choice(SHIRT)
-                    P.box(F(px, fy + 0.25, zb + 0.25), 0.42, 0.2, 0.55, {'front': sh}, glow=True)
-                    P.box(F(px, fy + 0.22, zb + 0.78), 0.2, 0.2, 0.26, {'front': sk}, glow=True)
-                    P.box(F(px, fy + 0.22, zb + 1.03), 0.22, 0.2, 0.06, {'front': H('#1A1412')}, glow=True)
+                    px = wx + (r.random() - 0.5) * (ww - 0.4); sk = r.choice(SKIN); sh = r.choice(SHIRT)
+                    P.box(F(px, fy - 0.05, wz0), 0.46, 0.02, 0.5, {'front': sh}, glow=True)
+                    P.box(F(px, fy - 0.055, wz0 + 0.5), 0.22, 0.02, 0.27, {'front': sk}, glow=True)
+                    P.box(F(px, fy - 0.06, wz0 + 0.74), 0.24, 0.02, 0.07, {'front': H('#1A1412')}, glow=True)
+            for k in range(2): P.box(F(wx - ww / 2 + (k + 1) * ww / 3, fy - 0.08, wz0), 0.03, 0.03, wh, {'front': H('#4A403C')})   # two bars
+            P.box(F(wx, fy - 0.08, wz0 + 0.55), ww, 0.03, 0.03, {'front': H('#4A403C')})
+            P.box(F(wx, fy - 0.06, wz0 + wh + 0.07), ww + 0.3, 0.12, 0.07, {'front': mul(YEL, 0.75)})          # the rain hood over it
     # the far side shows through nothing: a plain painted side is enough (the camera never sees it)
     if cab:
         # the cab face: a flat front with two big windscreens, a centre door, a headlamp, a destination board

@@ -8,7 +8,7 @@ THREE.ColorManagement.enabled = false;
 
 // ---- palette picked from the north-star image (to be replaced by the design stream's spec) ----
 export const PAL = {
-  ink: 0x1c1410,
+  ink: 0x2A1A14,
   sky: [0x5878AB, 0x7C74A8, 0xAC729B, 0xE1705F, 0xF39032, 0xF7A93A],
   walls: [0xf0c23a, 0x2fb7c4, 0xe6604a, 0x6cc6a0, 0xf28c3a, 0xd94d5a, 0x4a8fd6, 0xb98ad0, 0xf3d9a0, 0x9ad04f, 0xe9a3b0, 0xc9b28a, 0x3fa58c, 0xf5e6c4, 0xd77a2f],
   wood: [0x7a3d1f, 0x9b5224, 0x5e2e18, 0xb0662c],
@@ -186,7 +186,8 @@ void main(){
     }
   }
   float far = smoothstep(0.08, 0.5, d0);
-  col = mix(col, vec3(0.11, 0.075, 0.06), e * (1.0 - far * 0.55) * 0.9);
+  col = mix(col, vec3(0.165, 0.102, 0.078), e * (1.0 - far * 0.55) * 0.9);     // warm sign-painter's ink, #2A1A14
+  if (!isSky) col = mix(col, vec3(0.91, 0.72, 0.44), smoothstep(0.05, 0.3, d0) * 0.16); // dusty evening air down the deep street
   // the light: a warm evening wash, stronger low in the frame, cooler at the top
   if (!isSky) {
     float l = dot(col, vec3(0.299, 0.587, 0.114)); col = mix(vec3(l), col, 1.18);        // poster pop: richer pigment
@@ -224,7 +225,7 @@ export class Picture {
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.mat); this.qs = new THREE.Scene(); this.qs.add(this.quad);
     this.qc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   }
-  setSize(w, h) { this.rt.setSize(w, h); this.mat.uniforms.uRes.value.set(w, h); this.mat.uniforms.uInk.value = Math.max(1, h / 900); }
+  setSize(w, h) { this.rt.setSize(w, h); this.mat.uniforms.uRes.value.set(w, h); this.mat.uniforms.uInk.value = Math.max(1, h / 1250); }
   render(scene, camera, t) {
     this.mat.uniforms.uNear.value = camera.near; this.mat.uniforms.uFar.value = camera.far; this.mat.uniforms.uTime.value = t;
     this.r.setRenderTarget(this.rt); this.r.render(scene, camera);

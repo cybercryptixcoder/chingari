@@ -337,3 +337,11 @@ Next, in order:
 - People rebuilt: heads with hair, buns, Gandhi topis, moustaches; saris with pallu and border; lungis; arms and legs swing when they walk; standing people gesture now and then. 40-odd people, thicker toward the bridge.
 - A black-and-yellow auto-rickshaw creeps up the deep street, stops, and goes back.
 - Removed src/poster/houses.js (the early JS house builder; Blender builds the houses now).
+
+### Build round 4 (Dec 30, ~15:20 UTC), from the design review R2 (docs/design/reviews/R2.md)
+- Clean lines: the picture is drawn at twice the screen's pixels and scaled down, so the ink no longer steps like pixel art; ink is the warm sign-painter's #2A1A14 and a little thinner.
+- Dusty evening air: a light warm haze (#E8B870, up to 16%) settles down the deep street.
+- Hill houses get deep eaves (0.7-1.15 m) like his image; awning undersides glow with the shop's light instead of going dark.
+- The bridge and train are turned 16° so the train is seen at a slight angle: the cab's front face shows as it arrives and the rake runs away to the right, as in his image. It's a through girder now: the track runs low between the plate girders, which hide the wheels, so the train sits down in the bridge (picture height about 0.44-0.55, as the spec asks).
+- Train windows are real openings: a dark frame, a warm lit carriage with a tube light, commuters' faces in front of the light, two bars and a rain hood.
+- Fixed: the spark and headlamp glows were being placed 6-10 m ahead of the cab; they now sit on the pantograph and the cab's lamp.

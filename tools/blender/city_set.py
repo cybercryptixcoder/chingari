@@ -23,7 +23,7 @@ from paint_kit import *
 # A house: built in a local frame whose front faces -y. Everything about it comes from its own seed.
 # =====================================================================================================================
 def house(P, seed, M, w=None, d=None, floors=None, fh=None, wall=None, roof=None, lit=0.35, shop=False, balconies=True,
-          front_only=False, gable_front=None):
+          front_only=False, gable_front=None, eave=None):
     r = random.Random(seed * 7919 + 13)
     floors = floors or 2 + r.randrange(3); fh = fh or 2.9 + r.random() * 0.5
     w = w or 4.5 + r.random() * 4.5; d = d or 5 + r.random() * 3
@@ -96,7 +96,7 @@ def house(P, seed, M, w=None, d=None, floors=None, fh=None, wall=None, roof=None
         gf = gable_front if gable_front is not None else (r.random() < 0.4)
         if gf:   # turn the roof so its triangular gable faces the street (ridge running back from the front)
             M = M @ Matrix.Rotation(math.pi / 2, 4, 'Z'); w, d = d, w
-        over = 0.35 + r.random() * 0.2; hw = w / 2 + over; hd = d / 2 + over; rise = hd * (0.5 if tile else 0.32)
+        over = eave if eave is not None else 0.35 + r.random() * 0.2; hw = w / 2 + over; hd = d / 2 + over; rise = hd * (0.5 if tile else 0.32)
         rows = 7 if tile else 6
         for sg in (1, -1):
             for i in range(rows):
@@ -206,10 +206,10 @@ def shopfront(P, M, w, h, seed, kind):
     for k in range(n):
         x0 = -w / 2 - 0.1 + k * (w + 0.2) / n; x1 = x0 + (w + 0.2) / n; c = a if k % 2 == 0 else b
         pts = [M @ Vector(p) for p in ((x0, 0, h + 0.4), (x1, 0, h + 0.4), (x1, -dep, h + 0.4 - drop), (x0, -dep, h + 0.4 - drop))]
-        P.poly(pts, c); P.poly(pts[::-1], mul(c, 0.7))
+        P.poly(pts, c); P.poly(pts[::-1], mix(c, H('#FFE7A0'), 0.22))     # the underside glows with the shop's light
         xm = (x0 + x1) / 2      # scallop
         sc = [M @ Vector(p) for p in ((x0, -dep, h + 0.4 - drop), (x1, -dep, h + 0.4 - drop), (xm, -dep - 0.01, h + 0.4 - drop - 0.22))]
-        P.poly(sc, c); P.poly(sc[::-1], mul(c, 0.7))
+        P.poly(sc, c); P.poly(sc[::-1], mix(c, H('#FFE7A0'), 0.22))
 
 def street_side(sg, seeds, start_y, end_y, P, names, heights):
     """one side of the near street: a run of different buildings fronting the street, shops below"""
@@ -268,22 +268,29 @@ for gy in (BY - 1.6, BY + 1.6):        # two main girders
             P_br.box(frame(x + 0.5, gy - 0.27, z - 0.03), 0.05, 0.04, 0.05, {'front': mul(steel, 1.12)})
     P_br.box(frame(0, gy - 0.3, BZ1 - 0.18), 60, 0.12, 0.18, {'front': mul(steel, 1.08), 'side': steel_d})   # top flange
     P_br.box(frame(0, gy - 0.3, BZ0), 60, 0.12, 0.16, {'front': mul(steel, 0.95), 'side': steel_d})        # bottom flange
+# a through girder: the track runs low between the two plate girders, so the girders hide the wheels and the train
+# sits down in the bridge the way his image shows it
+RAIL = BZ0 + 0.6
 P_br.box(frame(0, BY, BZ0 + 0.1), 60, 3.4, 0.25, {'front': under, 'top': H('#6E6A64'), 'under': under})   # deck
 for x in range(-30, 31):               # sleepers and rails
-    P_br.box(frame(x, BY, BZ1 - 0.05), 0.25, 2.6, 0.12, {'front': H('#5A3A1E')})
+    P_br.box(frame(x, BY, RAIL - 0.2), 0.25, 2.6, 0.12, {'front': H('#5A3A1E')})
 for rx in (-0.72, 0.72):
-    P_br.box(frame(0, BY + rx, BZ1 + 0.07), 60, 0.07, 0.12, {'front': H('#4A4A4A'), 'top': H('#C9C6C0')})
+    P_br.box(frame(0, BY + rx, RAIL - 0.12), 60, 0.07, 0.12, {'front': H('#4A4A4A'), 'top': H('#C9C6C0')})
 for sg in (-1, 1):                     # brick abutments where the bridge lands either side of the street
     P_br.box(frame(sg * (STREET_HW + 1.6), BY, 0), 2.8, 4.8, BZ0, {'front': H('#B4553A'), 'side': H('#93402C'), 'top': H('#7A3A28')})
     for k in range(int(BZ0 / 0.3)):    # brick courses as lines
         if k % 2 == 0: P_br.box(frame(sg * (STREET_HW + 1.6), BY - 2.41, k * 0.3), 2.82, 0.02, 0.03, {'front': H('#93402C')})
-WIRE_Z = BZ1 + 0.13 + 6.35            # the contact wire: where the (poster-sized, x1.25) train's pantograph touches
+WIRE_Z = RAIL + 6.35            # the contact wire: where the (poster-sized, x1.25) train's pantograph touches
 for x in (-14, -2, 10, 22):            # overhead wire masts (portal frames) carrying the catenary
     for yy in (BY - 2.3, BY + 2.3): P_br.box(frame(x, yy, BZ1), 0.25, 0.25, WIRE_Z - BZ1 + 1.2, {'front': H('#6F6A64'), 'side': H('#5A5550')})
     P_br.box(frame(x, BY, WIRE_Z + 1.0), 0.25, 4.9, 0.3, {'front': H('#6F6A64'), 'side': H('#5A5550')})
 for wz in (WIRE_Z, WIRE_Z + 0.45):      # contact wire and catenary
     P_br.tube([Vector((-30, BY, wz)), Vector((30, BY, wz))], 0.025, INK, 4)
 bridge = P_br.build()
+# his image sees the bridge and the train at a slight angle: the left end comes toward us, so the cab's front face shows
+# as it arrives, and the side of the rake runs away to the right. Turn the whole bridge about the street's centre line.
+BRIDGE_YAW = 16.0
+bridge.matrix_world = Matrix.Translation((0, BY, 0)) @ Matrix.Rotation(math.radians(BRIDGE_YAW), 4, 'Z') @ Matrix.Translation((0, -BY, 0))
 
 # ---- L4-L6: the hill climbing in tiers above the bridge, every house its own ----
 P_hill = [Painter('hill1'), Painter('hill2'), Painter('hill3')]
@@ -318,7 +325,8 @@ for ti, (P, ty, tz, (xa, xb), ytop, base) in enumerate(TIERS):
         jag = (r.random() - 0.35) * 0.06            # each house finds its own height, so the roofline is jagged, never a band
         room = z_at(ty, ytop + jag) - tz_house
         fl = max(2, min(6 if ti == 0 else 4, int((room - 1.5) / fh) - (1 if r.random() < 0.45 else 0)))
-        info = house(P, base + i * 37, M, w=w, d=5.5 + r.random() * 2, floors=fl, fh=fh, lit=0.3, balconies=r.random() < 0.45)
+        info = house(P, base + i * 37, M, w=w, d=5.5 + r.random() * 2, floors=fl, fh=fh, lit=0.33, balconies=r.random() < 0.45,
+                     eave=0.7 + r.random() * 0.45)       # deep eaves, as in his image
         if r.random() < 0.18:     # a tree beside it
             tx = x + w + 0.8
             P.cyl(frame(tx, ty + dy + 1, tz), 0.18, 3.0, H('#5A3A1E'), 6)
@@ -364,7 +372,7 @@ for o in setobjs: o.select_set(True)
 os.makedirs(OUT, exist_ok=True)
 bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, 'city_set.glb'), export_format='GLB', use_selection=True, export_apply=True, export_yup=True,
                           export_vertex_color='ACTIVE', export_all_vertex_colors=False, export_normals=False, export_texcoords=True, export_materials='EXPORT')
-meta = dict(signs=SIGNS, camera=CAM, bridge=dict(y=BY, z_under=BZ0, z_top=BZ1, rail=BZ1 + 0.13, wire=WIRE_Z), train_scale=1.25, street_half_width=STREET_HW,
+meta = dict(signs=SIGNS, camera=CAM, bridge=dict(y=BY, yaw_deg=BRIDGE_YAW, z_under=BZ0, z_top=BZ1, rail=RAIL, wire=WIRE_Z), train_scale=1.25, street_half_width=STREET_HW,
             note='Blender axes: x right, y forward, z up. In the game (glTF) a point (x, y, z) is at (x, z, -y).')
 json.dump(meta, open(os.path.join(OUT, 'city_set.json'), 'w'), ensure_ascii=False, indent=1)
 nverts = sum(len(o.data.vertices) for o in setobjs)

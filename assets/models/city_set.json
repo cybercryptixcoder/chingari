@@ -93,10 +93,11 @@
  },
  "bridge": {
   "y": 26.0,
+  "yaw_deg": 16.0,
   "z_under": 6.73,
   "z_top": 8.65,
-  "rail": 8.780000000000001,
-  "wire": 15.13
+  "rail": 7.33,
+  "wire": 13.68
  },
  "train_scale": 1.25,
  "street_half_width": 5.0,
