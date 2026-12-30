@@ -187,3 +187,16 @@ Night:
   4. Shop interiors still black by day.
   5. Rainbow aliasing on night shop goods (mipmaps, softer goods); visible lamp bulb and halation.
   6. Step the roof line (floor ranges, added floors, tanks).
+
+## Dec 30 04:45 design → build: critique of e20c56a (arcades, roofs)
+- **Arcades:**
+  - clear height 4.5–5.5 m, span 3.0–3.6 m, piers 0.7–0.9 m, depth 3.0–3.6 m;
+  - round arches except on Gothic buildings;
+  - arcades on DN Road, Colaba Causeway and Fort market streets. Ballard Estate is a uniform Edwardian precinct with a rusticated base, not arcaded;
+  - fix the visible stone tiling;
+  - shop interiors still black.
+- **Roofs:**
+  - split block footprints over 20 m into 8–15 m plots, each with its own planBuilding;
+  - roof mix: weathered cement with streaks and tar patches, ~30% white china-mosaic terraces, ~35% Mangalore tile on pre-1940 types;
+  - rooftop.js clutter on every plot;
+  - parapets tied to each plot's wall colour.
