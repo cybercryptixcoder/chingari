@@ -182,7 +182,7 @@ const postVS = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(posi
 const postFS = /* glsl */`
 precision highp float;
 varying vec2 vUv;
-uniform sampler2D tColor, tDepth; uniform vec2 uRes; uniform float uNear, uFar, uTime, uShake, uInk;
+uniform sampler2D tColor, tDepth; uniform vec2 uRes; uniform float uNear, uFar, uTime, uInk; uniform vec2 uShake;
 uniform vec3 uSkyA, uSkyB, uSkyC, uSkyD, uSkyE, uSkyF; uniform float uSkyLine, uSkyShift;
 uniform vec3 uCloud, uWashLo, uWashHi, uDust; uniform float uDustAmt, uStars, uSide;
 uniform vec4 uGlowP[11]; uniform vec3 uGlowC[11];
@@ -213,7 +213,9 @@ vec3 sky(vec2 p){            // the painted sky: orange dominant over the roofto
   return c;
 }
 void main(){
-  vec2 px = 1.0 / uRes; vec2 uv = vUv;
+  // the train's rumble shakes the finished picture by whole pixels, never the camera: moving the camera re-draws every
+  // edge and depth line differently each frame, which made the shop interiors seethe while the train passed
+  vec2 px = 1.0 / uRes; vec2 uv = vUv + uShake * px;
   float zr = texture2D(tDepth, uv).r; bool isSky = zr > 0.99999;
   vec3 col = isSky ? sky(uv) : texture2D(tColor, uv).rgb;
   // ink: where the flat colour changes, or depth jumps, draw a dark line about 1.5 px wide
@@ -277,7 +279,7 @@ export class Picture {
     const sky = PAL.sky.map((c) => new THREE.Color(c));
     this.mat = new THREE.ShaderMaterial({ vertexShader: postVS, fragmentShader: postFS, depthTest: false, depthWrite: false, uniforms: {
       tColor: { value: this.rt.texture }, tDepth: { value: this.rt.depthTexture }, uRes: { value: new THREE.Vector2() },
-      uNear: { value: 0.3 }, uFar: { value: 400 }, uTime: { value: 0 }, uShake: { value: 0 }, uInk: { value: 1.4 },
+      uNear: { value: 0.3 }, uFar: { value: 400 }, uTime: { value: 0 }, uShake: { value: new THREE.Vector2() }, uInk: { value: 1.4 },
       uSkyA: { value: sky[0] }, uSkyB: { value: sky[1] }, uSkyC: { value: sky[2] }, uSkyD: { value: sky[3] }, uSkyE: { value: sky[4] }, uSkyF: { value: sky[5] }, uSkyLine: { value: 0.70 }, uSkyShift: { value: 0 },
       uCloud: { value: new THREE.Color(0.910, 0.502, 0.416) }, uWashLo: { value: new THREE.Vector3(1.08, 0.99, 0.90) }, uWashHi: { value: new THREE.Vector3(1.0, 0.95, 0.98) },
       uDust: { value: new THREE.Color(0.91, 0.72, 0.44) }, uDustAmt: { value: 0.16 }, uStars: { value: 0 }, uSide: { value: 0 },

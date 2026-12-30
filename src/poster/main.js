@@ -175,8 +175,11 @@ function frame() {
   car.position.y = 0;   // the car sits still (the old engine shiver read as jitter)
   for (const [i, c] of (car.userData.charms || []).entries()) c.rotation.z = Math.sin(t * 1.4 + i) * 0.1;   // the charms swing slowly from the bumper
   const shake = near * near * 0.012;     // the ground trembles as the rake thunders over
-  // the camera holds still (a slow drift made every thin ink line crawl); it only trembles while the train thunders over
-  camera.position.x = base.x + (Math.random() - 0.5) * shake; camera.position.y = base.y + (Math.random() - 0.5) * shake;
+  // the camera never moves (any camera motion re-draws every edge and made the shop interiors seethe); the rumble of the
+  // train shakes the finished picture instead, by whole pixels, a few times a second
+  camera.position.x = base.x; camera.position.y = base.y;
+  const sk = q.has("noshake") ? 0 : Math.round(near * near * 2), sq = Math.floor(t * 10);   // up to 2 pixels, ten times a second, at the loudest moment
+  pic.mat.uniforms.uShake.value.set(sk ? Math.round(Math.sin(sq * 12.9898) * sk) : 0, sk ? Math.round(Math.sin(sq * 78.233) * sk * 0.6) : 0);
   if (intro) {   // the opening: the board drops, the camera follows it down from the sky into the street
     intro.update(dt, frameCv.width, frameCv.height);
     camera.rotation.x = basePitch + intro.lookUp * THREE.MathUtils.degToRad(34);
