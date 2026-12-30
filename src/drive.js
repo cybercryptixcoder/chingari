@@ -129,9 +129,9 @@ export class ChaseCam {
     let want, look;
     const speedK = Math.min(1, Math.abs(d.v) / 30);
     if (this.mode === 0) {
-      const back = 7.2 + speedK * 1.8, up = 2.5 + speedK * 0.3;
+      const back = 5.9 + speedK * 1.4, up = 1.95 + speedK * 0.25; // low and close, the way driving games frame the road
       want = new THREE.Vector3(p.x - fx * back, p.y + up, p.z - fz * back);
-      look = new THREE.Vector3(p.x + fx * 6, p.y + 1.1, p.z + fz * 6);
+      look = new THREE.Vector3(p.x + fx * 10, p.y + 1.25, p.z + fz * 10);
     } else if (this.mode === 1) { // driver's seat: right-hand drive
       const rx = Math.cos(h), rz = -Math.sin(h);
       want = new THREE.Vector3(p.x + rx * 0.36 + fx * 0.3, p.y + 1.32, p.z + rz * 0.36 + fz * 0.3);
@@ -162,6 +162,6 @@ export class ChaseCam {
     this.cam.position.copy(this.pos);
     if (d.hit > 0.05) this.cam.position.y += (Math.random() - 0.5) * d.hit * 0.08;
     this.cam.lookAt(this.look);
-    this.cam.fov = lerp(this.cam.fov, (this.mode === 0 ? 55 : 62) + speedK * 8, 1 - Math.exp(-dt * 2)); this.cam.updateProjectionMatrix();
+    this.cam.fov = lerp(this.cam.fov, (this.mode === 0 ? 52 : 62) + speedK * 12, 1 - Math.exp(-dt * 2)); this.cam.updateProjectionMatrix();
   }
 }

@@ -10,7 +10,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { ScenePass, aoPass, airPass, cameraPass, N_AIR_LAMPS } from './lens.js';
-import { GRADE_FRAG, gradeFor, gradeUniforms } from './design/grade.js';
+import { GRADE_FRAG, gradeFor, gradeUniforms, GRADE_PRESETS } from './design/grade.js';
 
 const GradeShader = {
   uniforms: {
@@ -87,7 +87,7 @@ export class Post {
   }
   update(dt, night, rain, hour = 12, season = 'winter') {
     const u = this.grade.uniforms; u.time.value += dt;
-    const P = gradeFor(hour, season, rain), G = gradeUniforms(P);
+    const P = this.preset && GRADE_PRESETS[this.preset] ? GRADE_PRESETS[this.preset] : gradeFor(hour, season, rain), G = gradeUniforms(P);
     for (const [k, v] of Object.entries(G)) { if (!u[k]) continue; if (Array.isArray(v)) u[k].value.set(v[0], v[1], v[2]); else u[k].value = v; }
     u.grain.value *= 0.6; // the grade already weights grain to the midtones; less of it in flat bright sky
     // bloom only on what emits light: the threshold sits above sunlit paint (a white car in the sun stays white, not glowing)

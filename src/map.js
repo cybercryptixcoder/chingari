@@ -398,7 +398,7 @@ export class City {
         const ax = x0 - dx * ext, az = z0 - dz * ext, bx = x1 + dx * ext, bz = z1 + dz * ext;
         rg.quad([ax - nx, y, az - nz], [ax + nx, y, az + nz], [bx + nx, y, bz + nz], [bx - nx, y, bz - nz], [1, v, 0, v1]);
         // street lamps along the bigger roads, on alternate sides
-        if ((RANK[rd.cls] || 0) >= 1) for (let s = (hash(c.a, c.b, k) % 30); s < L; s += (RANK[rd.cls] >= 2 ? 34 : 42)) {
+        if ((RANK[rd.cls] || 0) >= 1 && !this.course) for (let s = (hash(c.a, c.b, k) % 30); s < L; s += (RANK[rd.cls] >= 2 ? 34 : 42)) {
           const t = s / L, side = (Math.floor((v * ROAD.tileLen + s) / 34) % 2) ? 1 : -1, px = x0 + dx * t + nx / hw * (hw + 0.8) * side, pz = z0 + dz * t + nz / hw * (hw + 0.8) * side;
           if (Math.floor(px / CELL) !== c.a || Math.floor(pz / CELL) !== c.b) continue;
           lamps.cyl(px, 0, pz, 7.6, 0.1, 0.065, hex('#4d4a44'), 6);

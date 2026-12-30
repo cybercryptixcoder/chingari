@@ -143,6 +143,19 @@ Built (Dec 30, 02:05 UTC):
 - Performance on real hardware is untested; the rain reflection renders the
   scene twice.
 
+## Hide the seams: one route, a tight frame, one mood (asked Dec 30, 04:40 UTC)
+
+His words: "use some game trickery and some game magic... bring your focus and attention to just a very narrow part of the screen... not in a very obvious sense... nail down one: proper lighting. Right now, everything is too bright... Get rid of open world... take one path in that map and go down that path... the streets are too wide... Do research on how that's done... lighting trickery... fog, making it darker, using the night version of it, adding bloom... Now we just need to be able to hide the seams well." Physics comes last.
+
+The research and what was built are in docs/SEAMS.md. In short:
+- one 9.7 km course from Colaba to Grant Road on the real map, with every side street closed by period props;
+- a 7 to 9 m drivable corridor with parked cars, handcarts and stalls at its edges;
+- lamps and traffic only on the course;
+- the design stream's hero mood (monsoon night after the rain) as the default;
+- a lower, closer camera that widens with speed.
+
+The other weathers stay in the code (?mood=weather), and the open city stays behind ?free=1.
+
 ## Real 3D depth, and a fast load (asked Dec 30, 03:58 UTC)
 
 His words: "the buildings look flat. They need real depth. When I said make an asset, I meant a 3D asset, like a real 3D asset... Also, the game is loading very, very, very slowly. I want it to actually function properly, but without compromising the quality. Maybe we can get rid of something that actually didn't add a lot of value."
