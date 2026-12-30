@@ -24,7 +24,7 @@ document.body.style.background = '#1A1410';
 for (const id of ['start', 'title', 'hud', 'touch', 'mapbox', 'glass']) { const e = document.getElementById(id); if (e) e.style.display = 'none'; }
 
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(62, 9 / 16, 0.3, 600);
+const camera = new THREE.PerspectiveCamera(62, 9 / 16, 0.5, 600);
 const pic = new Picture(renderer);
 let W = 0, H = 0, inner = 0;
 function resize() {
@@ -61,7 +61,7 @@ gltf.scene.traverse((o) => {
   if (sm) {
     const white = new Float32Array(n * 4).fill(1); g.setAttribute('color', new THREE.BufferAttribute(white, 4));
     o.material = paintMaterial({ map: signTexture(sm, o.name.length * 31 + n), side: THREE.DoubleSide });
-  } else o.material = (o.name === 'wires' || o.name === 'laundry') ? swayMat : setMat;
+  } else o.material = o.name === 'laundry' ? swayMat : setMat;
   o.frustumCulled = false;
 });
 scene.add(gltf.scene);
@@ -143,7 +143,9 @@ function frame() {
   // the spark where the pantograph rides the wire: it crackles while the cab is in view
   train.updateMatrixWorld(); sparkP.copy(PANTO).applyMatrix4(train.matrixWorld);
   const sp = sparkP.clone().project(camera);
-  const on = Math.abs(sparkP.x) < 30 && (STILL || Math.random() < 0.55);
+  // it arcs in short bursts, as the pantograph rides over the joints in the wire, not every frame
+  const burst = (t * 0.37) % 1 < 0.14 || (t * 0.23 + 0.5) % 1 < 0.08;
+  const on = Math.abs(sparkP.x) < 30 && (STILL || (burst && Math.random() < 0.7));
   window.__spark = [sp.x, sp.y, on];
   glowP[0].set((sp.x + 1) / 2, (sp.y + 1) / 2, 0.012 + Math.random() * 0.006, on ? 0.7 + Math.random() * 0.5 : 0); glowC[0].setRGB(0.62, 0.91, 1.0);   // a small crackle, #9FE8FF
   // the cab's headlamp
@@ -151,14 +153,14 @@ function frame() {
   glowP[1].set((hp.x + 1) / 2, (hp.y + 1) / 2, 0.05, 0.35 * Math.max(0.6, GAIN)); glowC[1].setRGB(1.0, 0.85, 0.5);
   // warm light spilling from shop interiors deep down the street, so it glows toward the vanishing point like his
   for (let i = 0; i < 4; i++) {
-    const w = DEEP_GLOW[i], p = tv.copy(w).project(camera), fl = 0.85 + 0.15 * Math.sin(t * (1.3 + i * 0.4) + i * 2);
+    const w = DEEP_GLOW[i], p = tv.copy(w).project(camera), fl = 1;   // steady shop light
     glowP[2 + i].set((p.x + 1) / 2, (p.y + 1) / 2, 0.035 - i * 0.004, 0.22 * fl * GAIN); glowC[2 + i].setRGB(1.0, 0.72, 0.38);
   }
   // at night the headlamps throw a warm pool on the road ahead, and a bulb hangs over each hero board (design R18)
   const nb = Math.max(0, Math.min(1, (GAIN - 1) / 0.15));
   tv.set(car.position.x, 0.1, car.position.z - 10).project(camera);
   glowP[8].set((tv.x + 1) / 2, (tv.y + 1) / 2, 0.06, 0.22 * nb); glowC[8].setRGB(1.0, 0.86, 0.55);
-  BOARD_BULBS.forEach((b, i) => { tv.copy(b).project(camera); glowP[9 + i].set((tv.x + 1) / 2, (tv.y + 1) / 2, 0.03, 0.5 * nb * (0.9 + 0.1 * Math.sin(t * 3 + i))); glowC[9 + i].setRGB(1.0, 0.8, 0.45); });
+  BOARD_BULBS.forEach((b, i) => { tv.copy(b).project(camera); glowP[9 + i].set((tv.x + 1) / 2, (tv.y + 1) / 2, 0.03, 0.5 * nb); glowC[9 + i].setRGB(1.0, 0.8, 0.45); });
   // at night the Ambassador's tail lamps are on: two small red glows (design R18)
   const night = Math.max(0, Math.min(1, (GAIN - 1) / 0.15));
   for (let i = 0; i < 2; i++) {
@@ -170,10 +172,11 @@ function frame() {
   animateLife(life, t, dt, near);
   sound.update(dist, SPEED, near, t);
   // the car idles: a slow engine shiver, and the camera breathes a little so the layers slide against each other
-  car.position.y = Math.sin(t * 31) * 0.004 + Math.sin(t * 2.1) * 0.003;
-  for (const [i, c] of (car.userData.charms || []).entries()) c.rotation.z = Math.sin(t * 2.3 + i) * 0.12 + Math.sin(t * 31) * 0.02;
+  car.position.y = 0;   // the car sits still (the old engine shiver read as jitter)
+  for (const [i, c] of (car.userData.charms || []).entries()) c.rotation.z = Math.sin(t * 1.4 + i) * 0.1;   // the charms swing slowly from the bumper
   const shake = near * near * 0.012;     // the ground trembles as the rake thunders over
-  camera.position.x = base.x + Math.sin(t * 0.21) * 0.35 + (Math.random() - 0.5) * shake; camera.position.y = base.y + Math.sin(t * 0.13) * 0.06 + (Math.random() - 0.5) * shake;
+  // the camera holds still (a slow drift made every thin ink line crawl); it only trembles while the train thunders over
+  camera.position.x = base.x + (Math.random() - 0.5) * shake; camera.position.y = base.y + (Math.random() - 0.5) * shake;
   if (intro) {   // the opening: the board drops, the camera follows it down from the sky into the street
     intro.update(dt, frameCv.width, frameCv.height);
     camera.rotation.x = basePitch + intro.lookUp * THREE.MathUtils.degToRad(34);

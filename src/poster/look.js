@@ -74,15 +74,17 @@ void main(){
   c = mix(c * t * (1.0 - (vGlow - lit) * 0.45), c, lit);
   if (lit > 0.5) {   // lit things breathe: every bulb on its own phase, and now and then one stutters on a loose wire
     float hb = fract(sin(dot(floor(vWorld * 1.5), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
-    float fl = 0.93 + 0.07 * sin(uTime * (2.0 + hb * 5.0) + hb * 40.0);
-    if (hb > 0.9) fl *= 0.55 + 0.45 * step(0.25, fract(uTime * (0.7 + hb) + hb * 13.0));
+    // lamps burn steady (his note Dec 30: the blanket flicker read as senseless). The one exception is a rare failing tube,
+    // about one lamp in two hundred, which drops out for a moment every several seconds, each on its own beat
+    float fl = 1.0;
+    if (hb > 0.995) fl = 1.0 - 0.45 * step(0.93, fract(uTime * 0.13 + hb * 17.0)) * step(0.5, fract(uTime * 6.0));
     c *= fl;
   }
   vec3 lc = min(c * uGlowGain, vec3(1.0));
   lc = mix(lc, lc * vec3(1.0, 0.8, 0.52), uTintAmt * 1.6);   // at night lamplight is warm amber, so pale lit interiors never read white
   if (uTintAmt > 0.2 && lit > 0.5 && vWorld.y > 5.0) {        // two or three windows up the hill flicker blue with a television
     float tv = fract(sin(dot(floor(vWorld * 1.5), vec3(39.3468, 11.135, 83.155))) * 43758.5453);
-    if (tv > 0.93) lc = vec3(0.42, 0.58, 1.0) * (0.65 + 0.35 * step(0.5, fract(uTime * (3.0 + tv * 4.0) + tv * 9.0)));
+    if (tv > 0.93) lc = vec3(0.42, 0.58, 1.0) * (0.8 + 0.12 * sin(uTime * 0.9 + tv * 9.0) + 0.08 * sin(uTime * 2.3 + tv * 4.0));   // a television's soft, slow change of light
   }
   c = mix(mix(c * uDark, uTint, uTintAmt), lc, lit);   // the hour: unlit paint keeps its hue, tinted toward the hour's dusk; lit things glow by the hour's gain, capped so nothing washes to white
   // distance haze toward the evening air, in steps, so far layers stay flat colour fields too
@@ -205,7 +207,7 @@ vec3 sky(vec2 p){            // the painted sky: orange dominant over the roofto
   c = mix(c, uCloud, max(k1, k2));
   // at night a few stars, hard little dots, thinning toward the rooftops
   if (uStars > 0.0) { vec2 sg = floor(p * vec2(120.0, 210.0)); float st = step(0.9965, fract(sin(dot(sg, vec2(12.9898, 78.233))) * 43758.5453));
-    c = mix(c, vec3(1.0, 0.95, 0.82), st * uStars * smoothstep(0.15, 0.6, t) * (0.6 + 0.4 * sin(uTime * 1.7 + sg.x)));
+    c = mix(c, vec3(1.0, 0.95, 0.82), st * uStars * smoothstep(0.15, 0.6, t) * (0.7 + 0.3 * hash(sg)));   // stars hold still
     // and a moon: a flat cream disc, high on the right
     vec2 md = (p - vec2(0.78, 0.9 - uSkyShift)) * vec2(0.5625, 1.0); c = mix(c, vec3(0.98, 0.93, 0.78), smoothstep(0.0215, 0.02, length(md)) * uStars); }
   return c;

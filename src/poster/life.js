@@ -178,7 +178,7 @@ export function animateLife(live, t, dt, trainNear) {
   if (live.auto) {     // the auto creeps toward the camera, stops at the cafe, then goes back for another fare
     const k = (t * 0.035 + 0.3) % 1, f = k < 0.5 ? k * 2 : 2 - k * 2;
     live.auto.position.z = -52 + f * 26; live.auto.rotation.y = k < 0.5 ? Math.PI : 0; live.auto.position.x = k < 0.5 ? 1.3 : -1.3;
-    live.auto.position.y = Math.abs(Math.sin(t * 9)) * 0.02;
+    live.auto.position.y = 0;
   }
   for (const s of live.steam) {
     const k = (t * 0.45 + s.ph) % 1; s.m.position.copy(live.steamAt).add(tmp.set(Math.sin(k * 6 + s.ph * 9) * 0.08, k * 0.9, 0));
