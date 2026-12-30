@@ -9,7 +9,7 @@ import { GRADE_PRESETS } from './grade.js';
 import { rng } from './rng.js';
 import { mix } from './palettes.js';
 
-export const HERO = {
+export const HERO_NIGHT = {
   name: 'monsoon-night-after-rain', hour: 19.67, season: 'monsoon', rain: 0, wet: 1,
   exposure: 0.85,                              // ACES toneMappingExposure
   sky: { zenith: '#141A2E', horizon: '#2E2C45', glow: '#5A3E34', glowHeight: 0.15 }, // sodium sky-glow only in the bottom 15%
@@ -28,8 +28,34 @@ export const HERO = {
   grade: 'hero',
 };
 
-// the grade preset for the hero mood: night, cooler shadows, richer sodium, more grain and vignette
-GRADE_PRESETS.hero = { toe: 0.07, shoulder: 0.72, contrast: 1.14, warm: 0.0, shTint: [-0.018, 0.012, 0.050], hiTint: [0.065, 0.024, -0.045], sat: 1.15, redBoost: 0.12, skyShift: 0.0, olive: 0.1, black: [0.016, 0.022, 0.036], white: [0.99, 0.90, 0.74], grain: 0.065, vignette: 0.48, haze: [0.14, 0.14, 0.19], hazeAmt: 0.05, bloom: HERO.bloom };
+// Dec 30 07:04 his note: the night read as "a street to get murdered on". The hero is now a decent,
+// busy street at evening blue hour. Seams hide in luminous haze and lit landmarks, not darkness.
+// Late September, end of the monsoon, a shower earlier in the day, 6:55 pm (sunset ~6:38 pm):
+// gold low in the west, blue overhead, lamps and shops just on, the evening crowd out.
+export const HERO = {
+  name: 'blue-hour-evening', hour: 18.92, season: 'monsoon-end', rain: 0, wet: 0.55, // damp road, puddles only
+  exposure: 1.0,
+  sky: { zenith: '#2C4A7A', mid: '#6E7FA6', horizonWest: '#F2A65A', horizonWestHigh: '#E7C08A', horizonEast: '#8A86A8', glowHeight: 0.22,
+    clouds: { west: '#E89A7A', east: '#A89AB8', coverage: 0.35 } },          // broken post-monsoon cloud, under-lit salmon in the west
+  sun: { elevationDeg: -3, color: null },                                       // below the horizon: no hard shadows
+  afterglow: { color: '#FFB27A', intensity: 0.25, fromAzimuth: 'west', elevationDeg: 6, shadowSoftness: 'very soft' },
+  ambient: { hemiSky: '#8FA6C8', hemiGround: '#5A4636', intensity: 0.9 },     // the main light: soft, blue-violet, everything readable
+  fog: { type: 'exp2', color: '#A7A3B6', westTint: '#D8B08C', density: 0.010, groundMist: { height: 6, extra: 0.006 } }, // ~10% visible at 150 m; distance dissolves into LIGHT haze, never black
+  lamps: { spacing: [25, 35], height: 8.5, color: '#FF9A3C', intensity: 0.6, radius: 12, warmingUp: 0.15, warmingColor: '#FF6A3C', haloRadius: 4 }, // just switched on; a few still striking pink-orange
+  headlights: { color: '#FFE2B0', angleDeg: 34, range: 35, intensity: 1.0 },   // on, but no longer the key light
+  shops: { openChance: 0.8, tube: '#E4F7EA', bulb: '#FFC27A', tubeChance: 0.6, spillOnRoad: 2.5 }, // evening is the busiest shopping hour
+  windows: { litChance: 0.4, tube: '#DFF5E6', bulb: '#FFC27A', curtainChance: 0.5 },
+  neon: { perBlock: [0, 2], colors: ['#FF3B5C', '#38E0FF', '#FFB13B', '#7CFF6B'] },
+  wetRoad: { roughness: 0.32, puddleRoughness: 0.04, darken: 0.18, reflections: 'puddles-only' }, // the sky's gold and blue in the puddles
+  crowd: { density: 1.6, kinds: ['office-goers walking home', 'families shopping', 'vendors lighting petromax lamps', 'boys on bicycles', 'women with jasmine in their hair at the flower stall'] },
+  decentCues: ['open lit shopfronts with people at the counter', 'curtained lit windows', 'a lit shrine at a corner', 'paan stall with bulbs', 'an Irani café with its door open', 'radio music from shops'],
+  bloom: { threshold: 0.95, strength: 0.45, radius: 0.65, tint: [1.0, 0.66, 0.46] },
+  grade: 'bluehour',
+};
+
+// the grade preset for the night hero mood (kept for later night sections): night, cooler shadows, richer sodium, more grain and vignette
+GRADE_PRESETS.bluehour = { toe: 0.05, shoulder: 0.80, contrast: 1.06, warm: 0.010, shTint: [-0.012, 0.008, 0.036], hiTint: [0.050, 0.024, -0.030], sat: 1.12, redBoost: 0.10, skyShift: 0.15, olive: 0.15, black: [0.030, 0.032, 0.046], white: [0.98, 0.93, 0.82], grain: 0.050, vignette: 0.32, haze: [0.65, 0.64, 0.71], hazeAmt: 0.12, bloom: HERO.bloom };
+GRADE_PRESETS.hero = { toe: 0.07, shoulder: 0.72, contrast: 1.14, warm: 0.0, shTint: [-0.018, 0.012, 0.050], hiTint: [0.065, 0.024, -0.045], sat: 1.15, redBoost: 0.12, skyShift: 0.0, olive: 0.1, black: [0.016, 0.022, 0.036], white: [0.99, 0.90, 0.74], grain: 0.065, vignette: 0.48, haze: [0.14, 0.14, 0.19], hazeAmt: 0.05, bloom: HERO_NIGHT.bloom };
 
 // ---- closing off side streets: period-correct blockers ----
 // Each one: what it is, where it fits (districts or 'any'), when (months), size in metres, how it reads at night.

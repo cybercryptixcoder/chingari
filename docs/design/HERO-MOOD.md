@@ -10,7 +10,36 @@ Code: `src/design/heromood.js`:
 
 Preview: `previews/g06-hero-before-after.png`. It's the same frame with focus and the hero grade only. The lighting below would do far more in the engine.
 
-## 1. The one mood: monsoon night, just after the shower, about 7:40 pm
+## 0. CHANGED Dec 30 07:04: blue-hour evening is now the hero
+
+Shrek's words: the night "looks like it's a street to get murdered on... I still want it to be looking like a decent street... late evening... the sky is also in its golden blue hour."
+
+**The hero is now late September, end of the monsoon, 6:55 pm, about 15 minutes after sunset.** The data is `HERO` in heromood.js. The night recipe below is kept as `HERO_NIGHT` for later night stretches.
+
+| Part | Setting |
+|---|---|
+| Sky | Zenith #2C4A7A, mid #6E7FA6. West horizon glows gold (#F2A65A to #E7C08A) up to ~22% of sky height; east horizon is lavender #8A86A8. Broken cloud (35%) under-lit salmon #E89A7A in the west, lavender #A89AB8 in the east. |
+| Sun | 3° below the horizon: no hard shadows. A soft afterglow fill from the west, #FFB27A at 0.25, 6° up. |
+| Ambient | The main light now. Hemisphere sky #8FA6C8, ground #5A4636, 0.9. Everything readable, shadows soft blue-violet. |
+| Exposure | 1.0. |
+| Fog | FogExp2 #A7A3B6 (warmer #D8B08C toward the west), density 0.010 (~10% visible at 150 m), plus thicker ground mist below 6 m. **Distance dissolves into light haze, never into black.** This is what hides the seams now. |
+| Street lamps | Just switched on: sodium #FF9A3C at 0.6× night strength, halos ~4 m. About 15% still warming up, glowing pink-orange #FF6A3C. Accents, not the key light. |
+| Shops | 80% open: evening is the busiest shopping hour. Tube and bulb light spills 2.5 m. |
+| Windows | 40% lit, half curtained. |
+| Headlights | On, low beam, 35 m. Not the key light. |
+| Road | Damp from an earlier shower. Puddles only (roughness 0.04) reflect the gold and blue sky; the rest at 0.32. |
+| People | Crowd density 1.6× the base: office-goers walking home, families shopping, vendors lighting petromax lamps, boys on bicycles, the flower stall. |
+| Decent-street cues | Open lit shops with people at the counter, curtained lit windows, a lit corner shrine, a paan stall with bulbs, an Irani café with its door open, radio from shops. |
+| Bloom | Threshold 0.95, strength 0.45, radius 0.65, tint [1, 0.66, 0.46]. |
+| Grade | `GRADE_PRESETS.bluehour`: teal-blue shadows, gold highlights, cream whites, sat 1.12, vignette 0.32, grain 0.05. |
+
+The route craft and side-street blockers below still apply, with two changes:
+- Side streets fade into haze instead of darkness.
+- The lures at the end of each straight are landmarks against the gold sky: a lit cinema, a temple, a clock tower or a lit café.
+
+Swatch: `previews/d25-bluehour.png`.
+
+## 1. (Night, kept as HERO_NIGHT) The one mood: monsoon night, just after the shower, about 7:40 pm
 
 Why this one:
 - **Night means we choose what exists.** Only what we light is seen. Upper floors fall into silhouette, so detail is needed only at street level, inside the light.

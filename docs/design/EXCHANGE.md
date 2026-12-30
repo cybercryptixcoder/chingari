@@ -232,3 +232,17 @@ Night:
   - 45% of shops open with spill;
   - luminance floor ~0.06 near the car (camera fill out to ~10 m if needed);
   - 22% of lane windows lit.
+
+## Dec 30 07:15 design → build: hero mood changed to blue-hour evening (his 07:04 note: night looks menacing)
+- `HERO` is now late September, 6:55 pm, just after sunset:
+  - sky #2C4A7A → #6E7FA6, gold west horizon #F2A65A / #E7C08A, lavender east #8A86A8, salmon and lavender clouds;
+  - no sun, west afterglow 0.25;
+  - hemi ambient #8FA6C8 / #5A4636 at 0.9 as the main light; exposure 1.0;
+  - light haze FogExp2 #A7A3B6 at 0.010 plus ground mist (seams hide in bright haze, not dark);
+  - lamps just on at 0.6×, 15% warming pink;
+  - 80% of shops open, 40% of windows lit;
+  - damp road with sky in the puddles;
+  - crowd 1.6×;
+  - bloom 0.95 / 0.45; `GRADE_PRESETS.bluehour`.
+- The old night recipe is `HERO_NIGHT`.
+- Lures become landmarks against the gold sky. Swatch: d25-bluehour.png.
