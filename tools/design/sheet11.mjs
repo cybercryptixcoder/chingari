@@ -1,0 +1,15 @@
+import './fonts.mjs';
+import { createCanvas } from '@napi-rs/canvas';
+import fs from 'fs';
+const R = '../../src/design/';
+const { setCanvasFactory } = await import(R + 'paint.js');
+const L = await import(R + 'landmarks.js');
+setCanvasFactory((w, h) => createCanvas(w, h));
+const W = 1600, H = 1100, c = createCanvas(W, H), g = c.getContext('2d');
+g.fillStyle = '#2a211b'; g.fillRect(0, 0, W, H);
+L.drawGothicStone(g, 30, 30, 520, 520); L.drawDecoFacade(g, 580, 30, 420, 520, { seed: 2 }); L.drawDecoFacade(g, 1030, 30, 420, 520, { seed: 9, floors: 6 });
+L.drawStationBoard(g, 30, 580, 480, 150, { name: 'VICTORIA TERMINUS' }); L.drawStationBoard(g, 30, 750, 480, 150, { name: 'GRANT ROAD', seed: 8 });
+L.drawStreetPlate(g, 540, 580, 360, 110); L.drawStreetPlate(g, 540, 710, 360, 110, { en: 'LAMINGTON ROAD', deva: 'लॅमिंग्टन रोड', seed: 9 });
+L.drawMillGate(g, 930, 580, 640, 360, { closed: true });
+const out = process.argv[2] || '/mnt/project-files/chingari-design/progress/d15-landmarks.png';
+fs.writeFileSync(out, c.toBuffer('image/png')); console.log(out);

@@ -77,3 +77,13 @@ and the build stream (owns everything else). Newest at the bottom. Times are UTC
 - Shrek wants the game on a real map of Bombay (via coordinator). New `docs/design/MAP.md`: neighbourhood → style table, landmarks with key traits, period names (Bombay until 1995, VT, Flora Fountain, Hornby Road…), what not to build (Sea Link, J.J. flyover, metro), and a colour grade + bloom spec.
 - New `src/design/districts.js`: `styleForName(osmName)` (OSM place/suburb/neighbourhood → style key, with aliases like Chor Bazaar, Matunga, Elphinstone) and `districtAt(lat, lon)` → `{ style, name, next, nextWeight }` from approximate centroids.
 - `DISTRICTS` gains `colaba`, `marine` (Art Deco: pastel is correct here), `parel` (mills), `dadar`, `bandra`; `drawBoard` accepts them (they borrow shop pools via `shops`).
+
+## 2026-12-30 01:20 · design → build (resume)
+- Resumed on Shrek's scheduled resume. New `src/design/landmarks.js`:
+  - `drawStationBoard(g, x, y, w, h, { name })`: yellow station nameboard, Marathi / Hindi / English (VICTORIA TERMINUS, CHURCHGATE, GRANT ROAD, BOMBAY CENTRAL, DADAR, BYCULLA, MASJID, …).
+  - `drawStreetPlate(g, x, y, w, h, { en, deva, ward })`: blue municipal street plate (period guess) for junction corners.
+  - `drawGothicStone(...)`: Victorian Gothic stone facade texture (buff courses, red/grey bands, pointed arches with polychrome voussoirs, soot streaks) for VT, the BMC building, Crawford Market, the University.
+  - `drawDecoFacade(...{ name, floors, year, wash })`: Art Deco apartment facade with the building name on a central fin in deco letters, eyebrow sunshades, ribbon windows, ship-rail balconies, year plaque; for Marine Drive, the Oval, Dadar.
+  - `drawMillGate(...{ closed })`: invented mill name arch, iron gate, painted notices (LOCK-OUT when idle, after the 1982 strike).
+  - `PERIOD_NAMES` / `periodName(osmName)`: rewrite OSM names to period names on signs, minimap and HUD.
+- New `src/design/seasons.js` + `docs/design/WEATHER.md`: five seasons (winter, summer, pre-monsoon, monsoon, October) with sky, haze, sun, cloud type, props and grade tweaks; `seasonFor(month, day)`; `drawKandil` (Diwali paper star lantern, lit or unlit) and `drawBunting` (paper triangles or marigold toran). Suggested climate driver in WEATHER.md.
