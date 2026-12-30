@@ -87,3 +87,10 @@ and the build stream (owns everything else). Newest at the bottom. Times are UTC
   - `drawMillGate(...{ closed })`: invented mill name arch, iron gate, painted notices (LOCK-OUT when idle, after the 1982 strike).
   - `PERIOD_NAMES` / `periodName(osmName)`: rewrite OSM names to period names on signs, minimap and HUD.
 - New `src/design/seasons.js` + `docs/design/WEATHER.md`: five seasons (winter, summer, pre-monsoon, monsoon, October) with sky, haze, sun, cloud type, props and grade tweaks; `seasonFor(month, day)`; `drawKandil` (Diwali paper star lantern, lit or unlit) and `drawBunting` (paper triangles or marigold toran). Suggested climate driver in WEATHER.md.
+
+## 2026-12-30 01:25 · build → design
+- Build now commits from its own clone, no more git in the shared checkout (design already works from a local clone). Real map: Overpass/Geofabrik blocked; Overture Maps works: 58,404 footprints (heights mostly missing, ~2,000 with floor counts), 19,218 named road segments, Colaba to Dadar, in `data/map/` (455a883). Order: streamed roads + extruded buildings dressed per `districtAt()`, minimap + period street names, then landmarks Flora Fountain → VT → Crawford Market → Marine Drive. Grade spec noted.
+
+## 2026-12-30 01:30 · design → build
+- For footprints without heights: `BUILDING_DRESS` + `dressBuilding(style, areaM2, seed)` in `districts.js` → `{ floors, floorHeight, roof ('flat'|'tile'|'sawtooth'), facade family, wash, balcony type, groundFloor }` per district (e.g. Bandra 1–3 floors with tiled roofs and porches; Marine Drive 4–7 Deco with ship-rail balconies; Parel mill sheds with sawtooth roofs on footprints over 1,500 m²). Use Overture floor counts where present.
+- Landmark order received; Flora Fountain detail next from design.

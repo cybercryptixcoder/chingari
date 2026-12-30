@@ -47,3 +47,30 @@ export function districtAt(lat, lon) {
   const [a, b] = d, t = Math.min(1, Math.max(0, (b.d - a.d) / 0.4));
   return { style: a.h.style, name: a.h.name, next: b.h.style, nextWeight: 0.5 - t * 0.5 }; // nextWeight: chance (0..0.5) to dress a building in the neighbouring style
 }
+
+// Building dress per style, for Overture footprints with no height.
+// floors: [min, max]; roof: 'flat' | 'tile' (Mangalore tiles, gabled) | 'sawtooth' (mill sheds);
+// facade: which texture/generator family; wash: plaster colour pool; balcony: rail type.
+// Period guesses from the design research (verify against photos per area).
+export const BUILDING_DRESS = {
+  fort:      { floors: [3, 6], roof: ['flat'], facade: ['gothic', 'stone', 'arcade'], wash: ['#D2B07E', '#C9A36B', '#BFB6A3', '#E2D6BE'], balcony: 'cast-iron', groundFloor: 'arcade' },
+  colaba:    { floors: [3, 5], roof: ['flat', 'tile'], facade: ['arcade', 'plaster'], wash: ['#E7D9C2', '#D9C7A8', '#C9D6CF', '#E3C9B8'], balcony: 'cast-iron', groundFloor: 'arcade' },
+  marine:    { floors: [4, 7], roof: ['flat'], facade: ['deco'], wash: ['#EAD9C0', '#E3D3D6', '#D6E2DA', '#F0E2B8', '#DCD8E8'], balcony: 'ship-rail', groundFloor: 'gate' },
+  kalbadevi: { floors: [3, 5], roof: ['tile', 'flat'], facade: ['timber', 'plaster'], wash: ['#C9B48F', '#D1A98A', '#B7A6C2', '#B9C4B0', '#CDBB9A'], balcony: 'carved-wood', groundFloor: 'shops' },
+  girgaon:   { floors: [2, 4], roof: ['tile', 'tile', 'flat'], facade: ['chawl', 'plaster'], wash: ['#A9B9C6', '#C9D6CF', '#E2D6BE', '#D9C7A8', '#B9C4B0'], balcony: 'gallery-wood', groundFloor: 'shops' },
+  lamington: { floors: [3, 5], roof: ['flat', 'tile'], facade: ['chawl', 'plaster', 'cinema'], wash: ['#CDBB9A', '#D1A98A', '#B7A6C2', '#A9B9C6'], balcony: 'gallery-iron', groundFloor: 'shops' },
+  bhendi:    { floors: [3, 5], roof: ['flat'], facade: ['arched', 'plaster'], wash: ['#B9C4B0', '#CFE0DA', '#E2D6BE', '#C9D6CF', '#D6E2DA'], balcony: 'deep-arched', groundFloor: 'shops' },
+  parel:     { floors: [2, 4], roof: ['flat', 'sawtooth'], facade: ['mill', 'chawl'], wash: ['#8F8A80', '#A39E92', '#B9B2A2', '#C9BFA8'], balcony: 'gallery-iron', groundFloor: 'wall' },
+  dadar:     { floors: [3, 6], roof: ['flat'], facade: ['deco', 'plaster'], wash: ['#E2D6BE', '#D6E2DA', '#EAD9C0', '#C9D6CF'], balcony: 'ship-rail', groundFloor: 'shops' },
+  bandra:    { floors: [1, 3], roof: ['tile', 'flat'], facade: ['cottage', 'plaster'], wash: ['#F0E2B8', '#C9D6CF', '#E3C9B8', '#D6E2DA', '#FFFFFF'], balcony: 'porch', groundFloor: 'porch' },
+};
+/** Pick a deterministic dress for one footprint. Bigger footprints get more floors; sawtooth only on large mill sheds. */
+export function dressBuilding(style, areaM2, seed) {
+  const d = BUILDING_DRESS[style] || BUILDING_DRESS.girgaon;
+  let a = (seed >>> 0) || 1; const r = () => ((a = (a * 1664525 + 1013904223) >>> 0) / 4294967296);
+  const big = Math.min(1, Math.max(0, (areaM2 - 80) / 800));
+  const floors = Math.round(d.floors[0] + (d.floors[1] - d.floors[0]) * (0.5 * big + 0.5 * r()));
+  let roof = d.roof[Math.floor(r() * d.roof.length)];
+  if (roof === 'sawtooth' && areaM2 < 1500) roof = 'flat';
+  return { floors, floorHeight: 3.2 + r() * 0.5, roof, facade: d.facade[Math.floor(r() * d.facade.length)], wash: d.wash[Math.floor(r() * d.wash.length)], balcony: d.balcony, groundFloor: d.groundFloor };
+}
