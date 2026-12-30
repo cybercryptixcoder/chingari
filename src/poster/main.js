@@ -65,6 +65,10 @@ gltf.scene.traverse((o) => {
   o.frustumCulled = false;
 });
 scene.add(gltf.scene);
+// where the bulbs over the two hero boards hang: just above the middle of each board's top edge
+const BOARD_BULBS = ['sign_LC', 'sign_RC'].map((nm) => { const o = gltf.scene.getObjectByName(nm); const bb = new THREE.Box3();
+  if (o) { o.updateWorldMatrix(true, true); bb.setFromObject(o); return new THREE.Vector3((bb.min.x + bb.max.x) / 2, bb.max.y + 0.15, (bb.min.z + bb.max.z) / 2); }
+  return new THREE.Vector3(0, -100, 0); });
 
 // ---- the car: the Blender Ambassador, from behind, cream paint, painted in banded solid colours ----
 const CAR = { paint: 0xF2E8C8, chrome: 0xD8D4CC, glass: 0x6f8a94, rubber: 0x221a18, tyre: 0x2a2422, steel: 0x9a968e, lens: 0xfff2d0, tail: 0xc8281e, amber: 0xf0a030, interior: 0x7a2a22, dash: 0x3a3230, plate: 0xF4D03F, dark: 0x1e1614 };
@@ -150,6 +154,11 @@ function frame() {
     const w = DEEP_GLOW[i], p = tv.copy(w).project(camera), fl = 0.85 + 0.15 * Math.sin(t * (1.3 + i * 0.4) + i * 2);
     glowP[2 + i].set((p.x + 1) / 2, (p.y + 1) / 2, 0.035 - i * 0.004, 0.22 * fl * GAIN); glowC[2 + i].setRGB(1.0, 0.72, 0.38);
   }
+  // at night the headlamps throw a warm pool on the road ahead, and a bulb hangs over each hero board (design R18)
+  const nb = Math.max(0, Math.min(1, (GAIN - 1) / 0.15));
+  tv.set(car.position.x, 0.1, car.position.z - 10).project(camera);
+  glowP[8].set((tv.x + 1) / 2, (tv.y + 1) / 2, 0.06, 0.22 * nb); glowC[8].setRGB(1.0, 0.86, 0.55);
+  BOARD_BULBS.forEach((b, i) => { tv.copy(b).project(camera); glowP[9 + i].set((tv.x + 1) / 2, (tv.y + 1) / 2, 0.03, 0.5 * nb * (0.9 + 0.1 * Math.sin(t * 3 + i))); glowC[9 + i].setRGB(1.0, 0.8, 0.45); });
   // at night the Ambassador's tail lamps are on: two small red glows (design R18)
   const night = Math.max(0, Math.min(1, (GAIN - 1) / 0.15));
   for (let i = 0; i < 2; i++) {

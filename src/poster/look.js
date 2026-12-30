@@ -78,7 +78,13 @@ void main(){
     if (hb > 0.9) fl *= 0.55 + 0.45 * step(0.25, fract(uTime * (0.7 + hb) + hb * 13.0));
     c *= fl;
   }
-  c = mix(mix(c * uDark, uTint, uTintAmt), min(c * uGlowGain, vec3(1.0)), lit);   // the hour: unlit paint keeps its hue, tinted toward the hour's dusk; lit things glow by the hour's gain, capped so nothing washes to white
+  vec3 lc = min(c * uGlowGain, vec3(1.0));
+  lc = mix(lc, lc * vec3(1.0, 0.8, 0.52), uTintAmt * 1.6);   // at night lamplight is warm amber, so pale lit interiors never read white
+  if (uTintAmt > 0.2 && lit > 0.5 && vWorld.y > 5.0) {        // two or three windows up the hill flicker blue with a television
+    float tv = fract(sin(dot(floor(vWorld * 1.5), vec3(39.3468, 11.135, 83.155))) * 43758.5453);
+    if (tv > 0.93) lc = vec3(0.42, 0.58, 1.0) * (0.65 + 0.35 * step(0.5, fract(uTime * (3.0 + tv * 4.0) + tv * 9.0)));
+  }
+  c = mix(mix(c * uDark, uTint, uTintAmt), lc, lit);   // the hour: unlit paint keeps its hue, tinted toward the hour's dusk; lit things glow by the hour's gain, capped so nothing washes to white
   // distance haze toward the evening air, in steps, so far layers stay flat colour fields too
   float d = length(vView);
   float h = clamp((d - uHazeNear) / (uHazeFar - uHazeNear), 0.0, 1.0);
@@ -177,7 +183,7 @@ varying vec2 vUv;
 uniform sampler2D tColor, tDepth; uniform vec2 uRes; uniform float uNear, uFar, uTime, uShake, uInk;
 uniform vec3 uSkyA, uSkyB, uSkyC, uSkyD, uSkyE, uSkyF; uniform float uSkyLine, uSkyShift;
 uniform vec3 uCloud, uWashLo, uWashHi, uDust; uniform float uDustAmt, uStars, uSide;
-uniform vec4 uGlowP[8]; uniform vec3 uGlowC[8];
+uniform vec4 uGlowP[11]; uniform vec3 uGlowC[11];
 float lin(float z){ float n = uNear, f = uFar; return (2.0 * n) / (f + n - (z * 2.0 - 1.0) * (f - n)); }
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
@@ -240,7 +246,7 @@ void main(){
     col += relief;
   }
   // light that is added on top of the paint: the spark, the train's lamps
-  for (int i = 0; i < 8; i++) {
+  for (int i = 0; i < 11; i++) {
     vec4 g = uGlowP[i]; if (g.w <= 0.0) continue;
     vec2 dd = (uv - g.xy) * vec2(uRes.x / uRes.y, 1.0); float r = length(dd) / g.z;
     col += uGlowC[i] * g.w * (exp(-r * r * 1.6) * 0.8 + exp(-r * 7.0) * 1.2);
@@ -274,8 +280,8 @@ export class Picture {
       uCloud: { value: new THREE.Color(0.910, 0.502, 0.416) }, uWashLo: { value: new THREE.Vector3(1.08, 0.99, 0.90) }, uWashHi: { value: new THREE.Vector3(1.0, 0.95, 0.98) },
       uDust: { value: new THREE.Color(0.91, 0.72, 0.44) }, uDustAmt: { value: 0.16 }, uStars: { value: 0 }, uSide: { value: 0 },
     } });
-    this.mat.uniforms.uGlowP = { value: Array.from({ length: 8 }, () => new THREE.Vector4()) };
-    this.mat.uniforms.uGlowC = { value: Array.from({ length: 8 }, () => new THREE.Color()) };
+    this.mat.uniforms.uGlowP = { value: Array.from({ length: 11 }, () => new THREE.Vector4()) };
+    this.mat.uniforms.uGlowC = { value: Array.from({ length: 11 }, () => new THREE.Color()) };
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.mat); this.qs = new THREE.Scene(); this.qs.add(this.quad);
     this.qc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   }

@@ -11,7 +11,7 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 export const HOURS = [
   // design review R18: morning is the cool, misty, quiet hour with a soft gold light from the left; noon the hardest, flattest,
   // most saturated one; night keeps every hue, tinted at most 35% toward #2A2F6B, with the lamps doing the lighting
-  { at: 7.5, name: 'morning', sky: ['#BFE3E0', '#CCE2DA', '#DCDDCB', '#E9D5B9', '#F1CDAC', '#F6C9A4'], haze: '#DCE6EA', hazeNear: 18, hazeFar: 110, cloud: '#F6EEE6',
+  { at: 7.5, name: 'morning', sky: ['#BFE3E0', '#BFE3E0', '#C8E2DC', '#E2DCC6', '#EFCFAE', '#F6C9A4'], haze: '#DCE6EA', hazeNear: 18, hazeFar: 110, cloud: '#F6EEE6',
     dark: V(1, 1, 1), tint: '#DCE6EA', tintAmt: 0.06, glow: 0.9, lit: 0.08, washLo: V(1.07, 1.03, 0.95), washHi: V(0.99, 1.0, 1.04), dust: '#DCE6EA', dustAmt: 0.22, stars: 0, side: 0.12 },
   { at: 12.5, name: 'noon', sky: ['#4FB6E0', '#5DBDE3', '#6EC4E6', '#80CBE9', '#94D3EC', '#A8DCEF'], haze: '#E8F2F2', hazeNear: 60, hazeFar: 320, cloud: '#FFFFFF',
     dark: V(1.03, 1.03, 1.02), tint: '#FFF4D0', tintAmt: 0.0, glow: 0.9, lit: 0.0, washLo: V(1.0, 0.99, 0.96), washHi: V(1.0, 0.99, 0.96), dust: '#F4F0E2', dustAmt: 0.08, stars: 0, side: 0 },
