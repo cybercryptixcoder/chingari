@@ -76,8 +76,12 @@ export function wetRoad(U) {
           float fr = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 3.0);
           vec2 rip = vec2(sin(vWp.x * 9.0 + rtime * 3.0) + sin(vWp.z * 7.0 - rtime * 2.3), cos(vWp.z * 8.0 + rtime * 2.7)) * 0.0022;
           vec4 ru = vReflUv; ru.xy += rip * ru.w;
-          vec3 refl = texture2DProj(tRefl, ru).rgb;
-          float k = wet * clamp((0.12 + 0.7 * puddle) * (0.3 + 0.7 * fr), 0.0, 0.9);
+          // streaked, not a mirror: smear the reflection up and down the screen (wet asphalt stretches lights into streaks), sharper only in puddles
+          float sm = mix(0.035, 0.008, puddle);
+          vec3 refl = texture2DProj(tRefl, ru).rgb * 0.28;
+          refl += texture2DProj(tRefl, ru + vec4(0.0, sm, 0.0, 0.0) * ru.w).rgb * 0.2 + texture2DProj(tRefl, ru - vec4(0.0, sm, 0.0, 0.0) * ru.w).rgb * 0.2;
+          refl += texture2DProj(tRefl, ru + vec4(0.0, sm * 2.3, 0.0, 0.0) * ru.w).rgb * 0.16 + texture2DProj(tRefl, ru - vec4(0.0, sm * 2.3, 0.0, 0.0) * ru.w).rgb * 0.16;
+          float k = wet * clamp((0.04 + 0.75 * puddle) * (0.3 + 0.7 * fr), 0.0, 0.9);
           outgoingLight = outgoingLight * (1.0 - k * 0.55) + refl * k; // the reflection adds to the lit road, so the headlight pool still shows
         }
         #include <opaque_fragment>`);
