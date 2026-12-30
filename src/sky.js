@@ -98,6 +98,7 @@ export class Sky {
     this.sun.position.copy(focus).addScaledVector(dir, 120); this.sun.target.position.copy(focus);
     this.hemi.color.copy(s.zen).lerp(s.haze, 0.5); this.hemi.groundColor.set(0x3a3028).lerp(s.haze, 0.25);
     this.hemi.intensity = s.amb * 0.9 + 0.08;
+    if (night > 0) { this.hemi.color.lerp(this._nightAmb || (this._nightAmb = new THREE.Color(0x3a3f70)), night * 0.7); this.hemi.intensity = Math.max(this.hemi.intensity, 0.42 * night); } // violet night ambient: unlit walls keep a hint of colour
     if (this.season) { // the season tints the haze (dry winter brown-grey, monsoon grey veil, October clear) and dims the sun under cloud
       const sh = this._sh || (this._sh = new THREE.Color()); sh.set(this.season.haze).multiplyScalar(0.3 + 0.7 * (1 - this.nightLevel));
       s.haze.lerp(sh, 0.4); u.haze.value.copy(s.haze); s.hor.lerp(sh, 0.2); u.horizon.value.copy(s.hor);

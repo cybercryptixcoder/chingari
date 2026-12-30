@@ -7,6 +7,7 @@
 // their real widths. Map data: Overture Maps Foundation; © OpenStreetMap contributors.
 import * as THREE from 'three';
 import { rng, hash, canvas, tex, clamp } from './util.js';
+import { sodiumPatch } from './sodium.js';
 import { GeoBuilder, hex, shade } from './geo.js';
 import { ROAD } from './textures.js';
 import { sharedMaterials } from './street.js';
@@ -44,6 +45,10 @@ function paintBay(g, gl, X, Y, S, r, style, k) {
   const sh = SHUTTER[(k * 3 + 1) % SHUTTER.length];
   const deco = style === 'marine' || style === 'dadar', stone = style === 'fort', mill = style === 'parel';
   const ww = mill ? S * 0.28 : deco ? S * 0.56 : S * 0.42, wh = mill ? S * 0.3 : S * 0.5, wx = X + (S - ww) / 2, wy = Y + S * 0.2;
+  // depth map (white = wall face, darker = deeper): frame reveal, then the opening set back into the wall
+  D.fillStyle = '#d0d0d0'; D.fillRect(wx - 6, wy - 6, ww + 12, wh + 12); if (stone) { D.beginPath(); D.arc(wx + ww / 2, wy, ww / 2 + 6, Math.PI, 0); D.fill(); }
+  D.fillStyle = '#383838'; D.fillRect(wx, wy, ww, wh); if (stone) { D.beginPath(); D.arc(wx + ww / 2, wy, ww / 2, Math.PI, 0); D.fill(); }
+  D.fillStyle = '#ffffff'; D.fillRect(wx - 16, wy - 18, ww + 32, 7); // the hood stands proud
   // chajja (window hood) and its shadow
   g.fillStyle = 'rgba(0,0,0,0.22)'; g.fillRect(wx - 14, wy - 12, ww + 28, 12);
   g.fillStyle = stone ? '#cfc2a2' : '#e4ddd0'; g.fillRect(wx - 16, wy - 18, ww + 32, 7);
@@ -63,8 +68,10 @@ function paintBay(g, gl, X, Y, S, r, style, k) {
   g.fillStyle = `hsl(${r() * 360},${30 + r() * 30}%,${28 + r() * 18}%)`; g.fillRect(wx + ww * 0.15, wy + 4, ww * 0.3, wh - 8);
   if (!deco && !mill) { // louvred shutters folded open
     g.fillStyle = sh; g.fillRect(wx - ww * 0.32, wy, ww * 0.3, wh); g.fillRect(wx + ww + ww * 0.02, wy, ww * 0.3, wh);
+    D.fillStyle = '#f4f4f4'; D.fillRect(wx - ww * 0.32, wy, ww * 0.3, wh); D.fillRect(wx + ww + ww * 0.02, wy, ww * 0.3, wh);
+    D.fillStyle = '#c8c8c8'; for (let y = wy; y < wy + wh; y += 7) { D.fillRect(wx - ww * 0.32, y, ww * 0.3, 2); D.fillRect(wx + ww * 1.02, y, ww * 0.3, 2); }
     g.fillStyle = 'rgba(0,0,0,0.3)'; for (let y = wy; y < wy + wh; y += 7) { g.fillRect(wx - ww * 0.32, y, ww * 0.3, 2); g.fillRect(wx + ww * 1.02, y, ww * 0.3, 2); }
-  } else { g.strokeStyle = '#3a3a3a'; g.lineWidth = 3; for (let x = wx + ww / 3; x < wx + ww; x += ww / 3) { g.beginPath(); g.moveTo(x, wy); g.lineTo(x, wy + wh); g.stroke(); } }
+  } else { g.strokeStyle = '#3a3a3a'; g.lineWidth = 3; D.strokeStyle = '#909090'; D.lineWidth = 3; for (let x = wx + ww / 3; x < wx + ww; x += ww / 3) { g.beginPath(); g.moveTo(x, wy); g.lineTo(x, wy + wh); g.stroke(); D.beginPath(); D.moveTo(x, wy); D.lineTo(x, wy + wh); D.stroke(); } }
   if (style === 'girgaon' || style === 'colaba' || (style === 'kalbadevi' && k % 2)) { // a little balcony rail and laundry
     g.fillStyle = 'rgba(0,0,0,0.18)'; g.fillRect(X + 10, wy + wh + 6, S - 20, 6);
     g.strokeStyle = SHUTTER[(k + 4) % SHUTTER.length]; g.lineWidth = 3; g.strokeRect(X + 12, wy + wh - 22, S - 24, 28);
@@ -72,7 +79,7 @@ function paintBay(g, gl, X, Y, S, r, style, k) {
     if (r() < 0.7) { g.fillStyle = `hsl(${r() * 360},70%,55%)`; g.fillRect(X + 20 + r() * (S - 80), wy + wh - 20, 30 + r() * 30, 40 + r() * 20); }
   }
   // string course at floor level
-  g.fillStyle = 'rgba(0,0,0,0.14)'; g.fillRect(X, Y + S - 5, S, 5);
+  g.fillStyle = 'rgba(0,0,0,0.14)'; g.fillRect(X, Y + S - 5, S, 5); D.fillStyle = '#e6e6e6'; D.fillRect(X, Y + S - 5, S, 5);
 }
 function paintShop(g, gl, X, Y, S, r, k, district) {
   g.fillStyle = '#ffffff'; g.fillRect(X, Y, S, S);
@@ -83,26 +90,28 @@ function paintShop(g, gl, X, Y, S, r, k, district) {
   // opening with goods on shelves, a counter; or a shutter
   const gr = g.createLinearGradient(0, oy, 0, Y + S); gr.addColorStop(0, '#120e0b'); gr.addColorStop(1, '#2a2119');
   g.fillStyle = gr; g.fillRect(X + 10, oy, S - 20, oh);
+  D.fillStyle = '#000000'; D.fillRect(X + 10, oy, S - 20, oh); D.fillStyle = '#ffffff'; D.fillRect(X + 2, Y + 2, S - 4, bh); // the opening goes deep; the board stands proud
   for (let sy = oy + 10; sy < Y + S - 40; sy += 20) {
     g.fillStyle = 'rgba(90,70,50,0.8)'; g.fillRect(X + 14, sy + 14, S - 28, 3);
     for (let gx = X + 16; gx < X + S - 20; gx += 5 + r() * 7) { g.fillStyle = `hsl(${r() * 360},${35 + r() * 35}%,${35 + r() * 30}%)`; g.fillRect(gx, sy + 2 + r() * 4, 3 + r() * 5, 11 - r() * 4); }
   }
-  g.fillStyle = 'rgba(70,50,35,0.95)'; g.fillRect(X + S * 0.12, Y + S - 46, S * 0.76, 46);
+  g.fillStyle = 'rgba(70,50,35,0.95)'; g.fillRect(X + S * 0.12, Y + S - 46, S * 0.76, 46); D.fillStyle = '#7a7a7a'; D.fillRect(X + S * 0.12, Y + S - 46, S * 0.76, 46);
   gl.fillStyle = r() < 0.6 ? '#dff2ff' : '#ffd39a'; gl.fillRect(X + 10, oy, S - 20, oh);
   if (r() < 0.3) { // shutter part way down, the shop's name painted across it
     const open = r() * 0.6;
     try { drawShutter(g, X + 10, oy, S - 20, oh, { seed: k * 31 + 7, open }); } catch (e) { /* plain */ }
-    gl.fillStyle = '#000'; gl.fillRect(X + 10, oy, S - 20, oh * (1 - open));
+    gl.fillStyle = '#000'; gl.fillRect(X + 10, oy, S - 20, oh * (1 - open)); D.fillStyle = '#b0b0b0'; D.fillRect(X + 10, oy, S - 20, oh * (1 - open));
   }
   // pillars either side, grime at the foot
   g.fillStyle = 'rgba(0,0,0,0.12)'; g.fillRect(X, oy, 10, oh); g.fillRect(X + S - 10, oy, 10, oh);
   const bg = g.createLinearGradient(0, Y + S - 50, 0, Y + S); bg.addColorStop(0, 'rgba(50,40,30,0)'); bg.addColorStop(1, 'rgba(50,40,30,0.6)');
   g.fillStyle = bg; g.fillRect(X, Y + S - 50, S, 50);
 }
-let ATLAS = null;
+let ATLAS = null, D = null;
 function atlas() {
   if (ATLAS) return ATLAS;
-  const N = 8, S = 256, [c, g] = canvas(N * S, 10 * S), [cl, gl] = canvas(N * S, 10 * S);
+  const N = 8, S = 256, [c, g] = canvas(N * S, 10 * S), [cl, gl] = canvas(N * S, 10 * S), [cd, gd] = canvas(N * S, 10 * S);
+  D = gd; gd.fillStyle = '#ffffff'; gd.fillRect(0, 0, N * S, 10 * S);
   gl.fillStyle = '#000'; gl.fillRect(0, 0, N * S, 10 * S);
   // row 8: Victorian Gothic stone (0-2) and the VT bay (3); Art Deco (4-7). Each covers two floors, full colour.
   for (let i = 0; i < 8; i++) {
@@ -117,8 +126,12 @@ function atlas() {
   for (let i = 0; i < 8; i++) { g.fillStyle = ['#c9a36b', '#bfa174', '#d2b07e', '#cda86f', '#ead9c0', '#e3d3d6', '#d6e2da', '#f0e2b8'][i]; g.fillRect(i * S, 9 * S, S, S); }
   for (let i = 0; i < 32; i++) { const si = Math.min(9, Math.floor(i / 3)); paintBay(g, gl, (i % 8) * S, Math.floor(i / 8) * S, S, rng(900 + i), STYLE_KEYS[si], i); }
   for (let i = 0; i < 32; i++) paintShop(g, gl, (i % 8) * S, (4 + Math.floor(i / 8)) * S, S, rng(500 + i), i, STYLE_KEYS[i % 10]);
-  const t = tex(c, { aniso: 8 }), tl = tex(cl, { aniso: 4 });
-  ATLAS = { t, tl };
+  // landmark row: depth from the painting itself (dark openings and joints recede)
+  { const im = g.getImageData(0, 8 * S, N * S, S), dd = gd.getImageData(0, 8 * S, N * S, S);
+    for (let i = 0; i < im.data.length; i += 4) { const l = (im.data[i] * 0.3 + im.data[i + 1] * 0.55 + im.data[i + 2] * 0.15) / 255, v = Math.max(0, Math.min(255, (0.25 + l * 1.4) * 255)); dd.data[i] = dd.data[i + 1] = dd.data[i + 2] = v; }
+    gd.putImageData(dd, 0, 8 * S); }
+  const t = tex(c, { aniso: 8 }), tl = tex(cl, { aniso: 4 }), td = tex(cd, { srgb: false, aniso: 4 });
+  ATLAS = { t, tl, td };
   return ATLAS;
 }
 
@@ -127,29 +140,89 @@ function wallMaterial(U) {
   const A = atlas();
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 });
   m.onBeforeCompile = (sh) => {
-    sh.uniforms.tAtlas = { value: A.t }; sh.uniforms.tLit = { value: A.tl }; sh.uniforms.night = U.night; sh.uniforms.wet = U.wet;
+    sh.uniforms.tAtlas = { value: A.t }; sh.uniforms.tLit = { value: A.tl }; sh.uniforms.tDepth = { value: A.td };
+    sh.uniforms.night = U.night; sh.uniforms.wet = U.wet; sh.uniforms.relief = U.relief;
+    sodiumPatch(sh);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 wuv; attribute vec4 cells; attribute vec2 gh;\nvarying vec2 vW; varying vec4 vCells; varying vec2 vGh;')
       .replace('#include <uv_vertex>', '#include <uv_vertex>\nvW = wuv; vCells = cells; vGh = gh;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      uniform sampler2D tAtlas, tLit; uniform float night, wet; varying vec2 vW; varying vec4 vCells; varying vec2 vGh;
-      float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }`)
-      .replace('#include <map_fragment>', `
-        bool shop = vW.y < vGh.x;
+      uniform sampler2D tAtlas, tLit, tDepth; uniform float night, wet, relief; varying vec2 vW; varying vec4 vCells; varying vec2 vGh;
+      float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
+      float fb(vec2 p) { return vn(p) * .5 + vn(p * 2.03) * .25 + vn(p * 4.1) * .125 + vn(p * 8.3) * .0625; }
+      // where a point in wall metres falls in the atlas: shop row at street level, a floor bay above, landmark bays two floors high
+      vec2 atlasUV(vec2 w, out vec2 tileId, out float shopOut) {
+        w.y = max(w.y, 0.03); // a ray that dips below the street stays on the bottom row instead of wrapping to the top of the tile
+        bool shop = w.y < vGh.x; shopOut = shop ? 1. : 0.;
         vec2 cell = shop ? vCells.zw : vCells.xy;
         vec2 period = shop ? vec2(4.2, vGh.x) : (vCells.y > 7.5 ? vec2(6.4, 6.4) : vec2(3.2, 3.2));
-        vec2 q = shop ? vec2(vW.x / period.x, vW.y / period.y) : vec2(vW.x / period.x, (vW.y - vGh.x) / period.y);
-        vec2 tileId = floor(q);
-        vec2 f = fract(q);
+        vec2 q = shop ? w / period : vec2(w.x / period.x, (w.y - vGh.x) / period.y);
+        tileId = floor(q); vec2 f = fract(q);
         vec2 auv = (cell + 0.012 + vec2(f.x, 1.0 - f.y) * 0.976) / vec2(8.0, 10.0); auv.y = 1.0 - auv.y;
-        vec2 dq = vec2(1.0 / 8.0, 1.0 / 10.0) * 0.976;
-        vec4 tc = textureGrad(tAtlas, auv, dFdx(q) * dq, dFdy(q) * dq);
+        return auv;
+      }
+      float depthAt(vec2 w, vec2 gx, vec2 gy) { vec2 t; float s; return 1.0 - textureGrad(tDepth, atlasUV(w, t, s), gx, gy).r; }`)
+      .replace('#include <map_fragment>', `
+        // relief: march the view ray into the facade's depth map, so windows, reveals and shop openings sit back in the wall
+        float bid = mod(floor(vGh.y + 0.5), 251.0); // building id, rounded: an interpolated varying wobbles and would flicker the hashes
+        vec3 Nv = normalize(vNormal) * (gl_FrontFacing ? 1.0 : -1.0);
+        vec3 dp1 = dFdx(-vViewPosition), dp2 = dFdy(-vViewPosition);
+        vec2 dw1 = dFdx(vW), dw2 = dFdy(vW);
+        vec3 dp2p = cross(dp2, Nv), dp1p = cross(Nv, dp1);
+        vec3 Tv = dp2p * dw1.x + dp1p * dw2.x, Bv = dp2p * dw1.y + dp1p * dw2.y;
+        float im = inversesqrt(max(dot(Tv, Tv), dot(Bv, Bv))); Tv *= im; Bv *= im;
+        vec3 Vv = normalize(vViewPosition);
+        vec3 vt = vec3(dot(Vv, Tv), dot(Vv, Bv), dot(Vv, Nv));
+        bool shop0 = vW.y < vGh.x;
+        vec2 per0 = shop0 ? vec2(4.2, vGh.x) : (vCells.y > 7.5 ? vec2(6.4, 6.4) : vec2(3.2, 3.2));
+        vec2 gsc = vec2(1.0 / 8.0, 1.0 / 10.0) * 0.976 / per0;
+        vec2 gx = dw1 * gsc, gy = dw2 * gsc;
+        float DEP = (shop0 ? 0.7 : 0.3) * relief;
+        vec2 wp = vW; float dd = 0.0;
+        if (DEP > 0.0 && vt.z > 0.05) {
+          float nS = mix(28.0, 8.0, vt.z);                       // more steps when the wall is seen at a grazing angle
+          vec2 stepW = -vt.xy / max(vt.z, 0.18) * DEP / nS; float sd = 1.0 / nS;
+          float hd = depthAt(wp, gx, gy);
+          for (int i = 0; i < 28; i++) { if (dd >= hd || float(i) >= nS) break; wp += stepW; dd += sd; hd = depthAt(wp, gx, gy); }
+          for (int i = 0; i < 5; i++) { stepW *= 0.5; sd *= 0.5; if (dd >= hd) { wp -= stepW; dd -= sd; } else { wp += stepW; dd += sd; } hd = depthAt(wp, gx, gy); } // refine the hit
+        }
+        vec2 tileId; float isShop;
+        vec2 auv = atlasUV(wp, tileId, isShop);
+        vec4 tc = textureGrad(tAtlas, auv, gx, gy);
+        float dep = depthAt(wp, gx, gy);
+        // relief normal from the depth map, in view space
+        float e = 0.025;
+        float dX = depthAt(wp + vec2(e, 0.), gx, gy) - depthAt(wp - vec2(e, 0.), gx, gy);
+        float dY = depthAt(wp + vec2(0., e), gx, gy) - depthAt(wp - vec2(0., e), gx, gy);
+        // plaster roughness: a fine render texture in world metres
+        float fine = clamp(1.0 - length(dw1 + dw2) * 12.0, 0.0, 1.0); // fade fine detail out where it would shimmer
+        float pn = mix(0.5, fb(wp * 9.0 + bid), fine);
+        float pX = vn(wp * 9.0 + vec2(.05, 0.)) - vn(wp * 9.0 - vec2(.05, 0.)), pY = vn(wp * 9.0 + vec2(0., .05)) - vn(wp * 9.0 - vec2(0., .05));
+        vec3 tn = normalize(vec3(clamp(dX / (2.0 * e) * DEP, -3., 3.) + pX * 0.25 * fine, clamp(dY / (2.0 * e) * DEP, -3., 3.) + pY * 0.25 * fine, 1.0));
+        vec3 reliefN = normalize(Tv * tn.x + Bv * tn.y + Nv * tn.z);
+        // weathering in world space, so it never repeats with the tiles
+        float age = 0.35 + 0.65 * h21(vec2(bid, 3.7));
+        float blot = fb(vW * vec2(0.45, 0.3) + bid * 1.7);
+        float streak = smoothstep(0.55, 0.95, vn(vec2(vW.x * 4.5, vW.y * 0.18 + bid))) * smoothstep(0.0, 4.0, vW.y);
+        float footH = 0.45 + 0.35 * vn(vec2(vW.x * 0.8, bid));
+        float damp = (1.0 - smoothstep(footH - 0.15, footH + 0.1, vW.y)) * (0.5 + 0.5 * age);
+        vec3 grime = mix(vec3(1.0), vec3(0.62, 0.6, 0.55), clamp(blot * 0.55 * age + streak * 0.45 * age, 0.0, 0.8));
         diffuseColor.rgb *= tc.rgb;
-        vec3 lit = textureGrad(tLit, auv, dFdx(q) * dq, dFdy(q) * dq).rgb;
-        float on = step(shop ? 0.25 : 0.55, h21(tileId + vGh.y * 13.1));
-        vec3 glow = lit * on * night;
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.42, 0.45, 0.36), damp * (1.0 - isShop * 0.5));
+        diffuseColor.rgb *= grime;
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.33))) * 1.08, clamp((vW.y - 6.0) / 30.0, 0.0, 0.25)); // sun bleaching higher up
+        diffuseColor.rgb *= 0.92 + 0.16 * pn;
+        // the inside of a reveal or a shop is darker: light only gets in from the front
+        float occ = mix(1.0, 0.35, smoothstep(0.08, 0.7, dep));
+        diffuseColor.rgb *= occ;
+        float glass = (1.0 - isShop) * smoothstep(0.55, 0.7, dep);
+        vec3 lit = textureGrad(tLit, auv, gx, gy).rgb;
+        float on = step(isShop > 0.5 ? 0.25 : 0.55, h21(mod(tileId, 61.0) + bid * 0.37));
+        vec3 glow = lit * on * night * mix(vec3(1.0), tc.rgb * 1.6 + 0.08, isShop > 0.5 ? 0.85 : 0.6) * (isShop > 0.5 ? 0.42 : 0.9);
       `)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += glow * 1.6;')
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.45, wet * 0.6);');
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = reliefN;')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += glow;')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.12, glass * 0.85); roughnessFactor = mix(roughnessFactor, 0.4, wet * 0.6 * (1.0 - glass));');
   };
   m.customProgramCacheKey = () => 'citywall';
   return m;
@@ -186,11 +259,13 @@ export const PLACES = [{ name: 'Flora Fountain', lat: 18.9322, lon: 72.8317, r: 
 export class City {
   constructor(scene) {
     this.scene = scene; this.index = null; this.regions = new Map(); this.cells = new Map(); this.queue = [];
-    this.U = { night: { value: 0 }, wet: { value: 0 } };
+    this.U = { night: { value: 0 }, wet: { value: 0 }, relief: { value: 1 } };
     const m = sharedMaterials();
-    this.m = { road: m.road, metal: m.metal, lamp: m.lamp, wall: wallMaterial(this.U), roof: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }) };
+    this.m = { road: m.road, metal: m.metal, lamp: m.lamp, wall: wallMaterial(this.U), roof: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }), trim: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide }) };
+    this.m.trim.onBeforeCompile = sodiumPatch; this.m.trim.customProgramCacheKey = () => 'citytrim';
     const gt = groundTexture(); gt.repeat.set(400, 400);
-    this.ground = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600), new THREE.MeshStandardMaterial({ map: gt, roughness: 1 }));
+    const gm = new THREE.MeshStandardMaterial({ map: gt, roughness: 1 }); gm.onBeforeCompile = sodiumPatch; gm.customProgramCacheKey = () => 'cityground';
+    this.ground = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600), gm);
     this.ground.rotation.x = -Math.PI / 2; this.ground.position.y = -0.03; this.ground.receiveShadow = true; scene.add(this.ground);
     this.nodes = new Map(); // road graph: rounded end point -> roads that start or end there
     this.ready = this.load();
@@ -254,7 +329,7 @@ export class City {
     for (let a = pcx - n; a <= pcx + n; a++) for (let b = pcz - n; b <= pcz + n; b++) {
       const key = a + ',' + b; if (this.cells.has(key)) continue;
       const d = Math.hypot((a + 0.5) * CELL - pos.x, (b + 0.5) * CELL - pos.z); if (d > LOAD_R + CELL * 0.71) continue;
-      const c = { key, a, b, group: new THREE.Group(), walls: [], roads: [], ready: false, it: null }; this.cells.set(key, c); this.queue.push(c);
+      const c = { key, a, b, group: new THREE.Group(), walls: [], roads: [], lamps: [], ready: false, it: null }; this.cells.set(key, c); this.queue.push(c);
     }
     for (const [key, c] of this.cells) if (Math.hypot((c.a + 0.5) * CELL - pos.x, (c.b + 0.5) * CELL - pos.z) > DROP_R) {
       this.scene.remove(c.group); c.group.traverse((o) => o.geometry && o.geometry.dispose()); this.cells.delete(key); this.queue = this.queue.filter((q) => q !== c);
@@ -281,13 +356,13 @@ export class City {
         const ax = x0 - dx * ext, az = z0 - dz * ext, bx = x1 + dx * ext, bz = z1 + dz * ext;
         rg.quad([ax - nx, y, az - nz], [ax + nx, y, az + nz], [bx + nx, y, bz + nz], [bx - nx, y, bz - nz], [1, v, 0, v1]);
         // street lamps along the bigger roads, on alternate sides
-        if ((RANK[rd.cls] || 0) >= 2) for (let s = (hash(c.a, c.b, k) % 30); s < L; s += 34) {
+        if ((RANK[rd.cls] || 0) >= 1) for (let s = (hash(c.a, c.b, k) % 30); s < L; s += (RANK[rd.cls] >= 2 ? 34 : 42)) {
           const t = s / L, side = (Math.floor((v * ROAD.tileLen + s) / 34) % 2) ? 1 : -1, px = x0 + dx * t + nx / hw * (hw + 0.8) * side, pz = z0 + dz * t + nz / hw * (hw + 0.8) * side;
           if (Math.floor(px / CELL) !== c.a || Math.floor(pz / CELL) !== c.b) continue;
           lamps.cyl(px, 0, pz, 7.6, 0.1, 0.065, hex('#4d4a44'), 6);
           const ax2 = px - nx / hw * 1.4 * side, az2 = pz - nz / hw * 1.4 * side;
           lamps.rod([px, 7.5, pz], [ax2, 7.7, az2], 0.045, hex('#4d4a44'), 4);
-          heads.box(ax2 - 0.22, 7.5, az2 - 0.22, ax2 + 0.22, 7.62, az2 + 0.22, [1, 1, 1]);
+          heads.box(ax2 - 0.22, 7.5, az2 - 0.22, ax2 + 0.22, 7.62, az2 + 0.22, [1, 1, 1]); c.lamps.push([ax2, 7.3, az2]);
           c.walls.push({ pole: true, x: px, z: pz, r: 0.2 });
         }
         v = v1;
@@ -331,7 +406,16 @@ export class City {
     yield;
     blds.push(...infill); if (typeof window !== "undefined" && window.__dbgCity) console.log("cell", c.key, "real", blds.length - infill.length, "infill", infill.length, "roads", roads.length, roads.map((r) => r.cls).join("/").slice(0, 80));
     // buildings: extruded footprints, the facade atlas wrapped round them
-    const P = [], N = [], C = [], W = [], CE = [], GH = [], roof = new GeoBuilder();
+    const P = [], N = [], C = [], W = [], CE = [], GH = [], roof = new GeoBuilder(), trim = new GeoBuilder();
+    // a slab standing out of the wall along p..q (cornices, floor bands, chajjas): its underside, face and top, so it throws a real shadow
+    const slab = (p, q, nx, nz, y0, y1, d, col) => {
+      const ex = q[0] - p[0], ez = q[1] - p[1], el = Math.hypot(ex, ez), ux = ex / el * d * 0.6, uz = ez / el * d * 0.6;
+      const a = [p[0] - ux, p[1] - uz], b = [q[0] + ux, q[1] + uz], A = [a[0] + nx * d, a[1] + nz * d], B = [b[0] + nx * d, b[1] + nz * d];
+      trim.quad([a[0], y0, a[1]], [A[0], y0, A[1]], [B[0], y0, B[1]], [b[0], y0, b[1]], undefined, shade(col, 0.82));
+      trim.quad([A[0], y0, A[1]], [A[0], y1, A[1]], [B[0], y1, B[1]], [B[0], y0, B[1]], undefined, col);
+      trim.quad([A[0], y1, A[1]], [a[0], y1, a[1]], [b[0], y1, b[1]], [B[0], y1, B[1]], undefined, shade(col, 1.05));
+    };
+    const AWN = ['#9c3b2e', '#2f6b4f', '#2c4f7c', '#b58a2a', '#7d7a73', '#8a4a6a', '#a8553a', '#5a6b3a'].map(hex);
     const near = (x, z) => { let best = 1e9; for (const rd of roads) for (let k = 0; k + 1 < rd.pts.length; k++) { const d = segDist(x, z, rd.pts[k], rd.pts[k + 1]) - rd.w / 2; if (d < best) best = d; } return best; };
     let n = 0;
     for (const b of blds) {
@@ -371,6 +455,22 @@ export class City {
         }
         c.walls.push([p[0], p[1], q[0], q[1]]);
         u += el;
+        // depth you can see: a cornice at the roof, string courses at each floor, a chajja over the shops and, on some, an awning
+        if (el > 1.5 && b.cls !== 'infill' || el > 2.5) {
+          slab(p, q, nx, nz, H - 0.38, H + 0.12, 0.32, shade(wallC, 0.9));
+          if (!special) for (let y = g0 + 3.2; y < H - 1.5; y += 3.2) slab(p, q, nx, nz, y - 0.1, y + 0.06, 0.14, shade(wallC, 0.95));
+          if (g0 > 0) {
+            slab(p, q, nx, nz, g0 - 0.02, g0 + 0.12, 0.75, shade(wallC, 0.85));
+            if (r() < 0.55 && el > 3) { // a cloth or tin awning under it, sloping out over the goods
+              const ac = shade(AWN[r() * AWN.length | 0], 0.75 + r() * 0.35), ins = 0.25, ux = (q[0] - p[0]) / el, uz = (q[1] - p[1]) / el;
+              const s0 = r() * Math.max(0, el - 6), s1 = Math.min(el, s0 + 3 + r() * 5);
+              const a = [p[0] + ux * (s0 + ins), p[1] + uz * (s0 + ins)], bb = [p[0] + ux * (s1 - ins), p[1] + uz * (s1 - ins)], out = 1.3 + r() * 0.6, drop = 0.55 + r() * 0.3, y0 = g0 - 0.12;
+              const A = [a[0] + nx * out, a[1] + nz * out], B = [bb[0] + nx * out, bb[1] + nz * out];
+              trim.quad([a[0], y0, a[1]], [bb[0], y0, bb[1]], [B[0], y0 - drop, B[1]], [A[0], y0 - drop, A[1]], undefined, ac);
+              trim.quad([A[0], y0 - drop, A[1]], [B[0], y0 - drop, B[1]], [B[0], y0 - drop - 0.22, B[1]], [A[0], y0 - drop - 0.22, A[1]], undefined, shade(ac, 0.9));
+            }
+          }
+        }
       }
       // flat roof with a lip of darker concrete, a black water tank on some
       const shape = pts.map((p) => new THREE.Vector2(p[0], p[1])), tris = THREE.ShapeUtils.triangulateShape(shape, []);
@@ -387,6 +487,7 @@ export class City {
       g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(W.length), 2));
       const mw = new THREE.Mesh(g, m.wall); mw.castShadow = true; mw.receiveShadow = true; c.group.add(mw);
     }
+    if (!trim.empty) { const mt = new THREE.Mesh(trim.build(), this.m.trim); mt.castShadow = true; mt.receiveShadow = true; c.group.add(mt); }
     if (!roof.empty) { const mr = new THREE.Mesh(roof.build(), m.roof); mr.castShadow = true; mr.receiveShadow = true; c.group.add(mr); }
   }
   indexRoad(rd) {
@@ -448,6 +549,7 @@ export class City {
   roadName(rd) { return rd && rd.name ? periodName(rd.name) : ''; }
   setNight(n) { this.U.night.value = n; this.m.lamp.emissiveIntensity = n * 6; }
   setWet(k) { this.U.wet.value = k; }
+  lampsNear() { const out = []; for (const c of this.cells.values()) if (c.ready) for (const p of c.lamps) out.push(p); return out; }
   // roads around a point, for the minimap (absolute metres)
   roadsNear(x, z, R) {
     const out = new Set();

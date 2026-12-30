@@ -9,6 +9,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { GRADE_FRAG, gradeFor, gradeUniforms } from './design/grade.js';
 
 const GradeShader = {
   uniforms: {
@@ -34,12 +35,6 @@ const GradeShader = {
     }`,
 };
 
-const mix3 = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
-// looks: lift (shadow tint), gamma, gain (highlight tint), sat, contrast, fade
-const DAY = { lift: [0.035, 0.02, 0.0], gamma: [1.02, 1.0, 0.97], gain: [1.03, 1.0, 0.94], sat: 1.12, contrast: 1.06, fade: 0.55 };
-const NIGHT = { lift: [0.0, 0.03, 0.05], gamma: [1.0, 1.0, 1.04], gain: [1.08, 0.98, 0.9], sat: 1.18, contrast: 1.1, fade: 0.25 };
-const RAIN = { lift: [0.01, 0.025, 0.035], gamma: [0.98, 1.0, 1.03], gain: [0.97, 1.0, 1.03], sat: 0.85, contrast: 0.98, fade: 0.7 };
-
 export class Post {
   constructor(renderer, scene, cam, q4 = 4) {
     this.renderer = renderer; this.enabled = true;
@@ -56,20 +51,26 @@ export class Post {
     if (!dbg.includes('c')) this.composer.addPass(this.clamp);
     if (!dbg.includes('b')) this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
-    this.grade = new ShaderPass(GradeShader); if (!dbg.includes('g')) this.composer.addPass(this.grade);
+    // the design stream's 1980s film print grade (docs/design/CINEMATIC.md): warm print, filmic curve, teal shadows, cream highlights, grain at 24 fps, gate weave, fringing
+    const gu = { tDiffuse: { value: null }, time: { value: 0 } };
+    for (const [k, v] of Object.entries(gradeUniforms(gradeFor(12)))) gu[k] = { value: Array.isArray(v) ? new THREE.Vector3(...v) : v };
+    this.grade = new ShaderPass({ uniforms: gu, vertexShader: GradeShader.vertexShader, fragmentShader: GRADE_FRAG }); if (!dbg.includes('g')) this.composer.addPass(this.grade);
+    // halation: the wide bloom mips go red-orange, as film glows round hot lights
+    this.tint = new THREE.Vector3(1, 0.6, 0.4);
     addEventListener('resize', () => { this.composer.setSize(innerWidth, innerHeight); this.bloom.resolution.set(innerWidth / 2, innerHeight / 2); });
   }
-  update(dt, night, rain) {
+  update(dt, night, rain, hour = 12, season = 'winter') {
     const u = this.grade.uniforms; u.time.value += dt;
-    const a = { ...DAY }; const k = night;
-    for (const key of Object.keys(DAY)) a[key] = Array.isArray(DAY[key]) ? mix3(DAY[key], NIGHT[key], k) : DAY[key] + (NIGHT[key] - DAY[key]) * k;
-    for (const key of Object.keys(RAIN)) a[key] = Array.isArray(a[key]) ? mix3(a[key], RAIN[key], rain * 0.7) : a[key] + (RAIN[key] - a[key]) * rain * 0.7;
-    u.lift.value.fromArray(a.lift); u.gamma.value.fromArray(a.gamma); u.gain.value.fromArray(a.gain);
-    u.sat.value = a.sat; u.contrast.value = a.contrast; u.fade.value = a.fade; u.vignette.value = 0.28 + night * 0.12;
-    // bloom: a soft halo by day, rich glow around lamps and neon after dark, more spread in wet air
-    this.bloom.strength = 0.22 + night * 0.7 + rain * 0.2;
-    this.bloom.radius = 0.45 + rain * 0.3;
-    this.bloom.threshold = 1.0 - night * 0.25;
+    const P = gradeFor(hour, season, rain), G = gradeUniforms(P);
+    for (const [k, v] of Object.entries(G)) { if (!u[k]) continue; if (Array.isArray(v)) u[k].value.set(v[0], v[1], v[2]); else u[k].value = v; }
+    // bloom only on what emits light: the threshold sits above sunlit paint (a white car in the sun stays white, not glowing)
+    const B = P.bloom || { strength: 0.2, radius: 0.5, tint: [1, 0.6, 0.4] };
+    this.bloom.strength = B.strength * 1.1;
+    this.bloom.radius = B.radius;
+    this.bloom.threshold = 3.2 - night * 2.1;
+    const t = B.tint, mips = this.bloom.bloomTintColors;
+    for (let i = 0; i < mips.length; i++) { const k = i / (mips.length - 1); mips[i].set(1 + (t[0] - 1) * k, 1 + (t[1] - 1) * k, 1 + (t[2] - 1) * k); }
+    this.P = P;
   }
   render(scene, cam) {
     if (this.enabled) this.composer.render(); else this.renderer.render(scene, cam);

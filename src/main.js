@@ -18,6 +18,7 @@ import { City } from './map.js';
 import { CityTraffic } from './citytraffic.js';
 import { Audio } from './audio.js';
 import { Weather } from './weather.js';
+import { updateSodium } from './sodium.js';
 
 const q = new URLSearchParams(location.search);
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -119,6 +120,7 @@ function onKey(code) {
   if (code === 'KeyN') weather.cycleOverride(); // auto -> rain -> dry -> auto
   if (code === 'KeyY') weather.jumpMonth();
   if (code === 'KeyG') post.enabled = !post.enabled;
+  if (code === 'KeyQ') setQuality(quality === 'high' ? 'low' : 'high');
 }
 function input() {
   const L = keys.has('ArrowLeft') || keys.has('KeyA'), R = keys.has('ArrowRight') || keys.has('KeyD');
@@ -130,6 +132,14 @@ function input() {
   };
 }
 
+// Q: high quality (facade relief, full resolution) or low (flat facades, lower resolution) for slower machines
+let quality = q.get('q') === 'low' ? 'low' : 'high';
+function setQuality(v) {
+  quality = v; if (MAPMODE) city.U.relief.value = v === 'high' ? 1 : 0;
+  renderer.setPixelRatio(v === 'high' ? Math.min(devicePixelRatio, 1.75) : Math.min(devicePixelRatio, 1) * 0.75);
+  renderer.setSize(innerWidth, innerHeight); post.composer.setSize(innerWidth, innerHeight);
+}
+if (quality === 'low') setQuality('low');
 const hud = { speed: document.getElementById('speed'), gear: document.getElementById('gear'), clock: document.getElementById('clock'), season: document.getElementById('season') };
 // painted title card and enamel speed dial from the design stream; plain HTML stays as the fallback
 let speedo = null, speedoKey = '';
@@ -196,7 +206,8 @@ function frame(now) {
     rain.mesh.visible = true; wetU.tRefl.value = mirror.getRenderTarget().texture; wetU.wet.value = wet;
     wetU.reflMatrix.value.copy(mirror.material.uniforms.textureMatrix.value).multiply(mirrorInv.copy(mirror.matrixWorld).invert());
   }
-  post.update(dt, sky.nightLevel, rain.amount); post.render(scene, cam);
+  if (MAPMODE) { cam.updateMatrixWorld(); updateSodium(city.lampsNear(), cam, sky.nightLevel); }
+  post.update(dt, sky.nightLevel, rain.amount, sky.hour, weather.season); post.render(scene, cam);
   if (MAPMODE) drawMinimap(dt);
   hud.speed.textContent = Math.round(drive.speedKmh); hud.gear.textContent = drive.v < -0.2 ? 'R' : drive.gear;
   drawHudDial(Math.abs(drive.speedKmh), hud.gear.textContent);

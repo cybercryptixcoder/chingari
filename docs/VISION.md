@@ -106,6 +106,14 @@ His words: "Okay, we can do landmarks later, but right now, I want to improve th
 
 Plan: real geometric depth on facades (recessed windows, balcony slabs, cornices, awnings), procedural normal and roughness detail on plaster, stone, asphalt and metal, ambient occlusion for contact depth, reflections from the sky environment on car, glass and wet road, atmospheric depth (aerial perspective, height haze), softer shadows, and a filmic 80s grade (warm highlights, teal-leaning shadows, halation round bright lights, grain, vignette, a little chromatic aberration), plus the design stream's grade fixes. Keep a quality toggle so it stays playable. Landmarks continue after this.
 
+Built (Dec 30, 02:05 UTC):
+- **Film print grade:** the design stream's `GRADE_FRAG` (`src/design/grade.js`) now runs as the grade, blended by hour, season and rain (warm print, filmic curve, teal shadows, cream highlights, grain at 24 fps, gate weave, edge fringing, vignette). Bloom only fires on lights (sunlit paint stays below its threshold) and its wide mips are tinted red-orange for halation.
+- **Facade depth:** a depth map painted alongside the facade atlas; the wall shader marches the view ray into it, so windows, reveals and shop openings sit back in the wall (shops about 0.7 m deep, windows 0.3 m), with relief lighting, darker reveals, and window glass that reflects the sky.
+- **Weathering in world space:** damp band at the foot of each wall, rain streaks, blotches, sun bleaching higher up, fine render texture; never repeats with the tiles.
+- **Real geometry for shadows:** a cornice at every roof edge, a string course at each floor, a chajja over the shops and, on about half the shopfronts, a cloth or tin awning.
+- **Night:** street lamps on every lane now light real sodium pools with dark gaps between them (and glints on wet road); violet night ambient so unlit walls keep their colour; shop and window glow in their own colours instead of white; the flicker of white speckles at night is fixed.
+- **Q** toggles quality (low: flat facades, lower resolution). `?q=low` starts low.
+
 ## Working rules
 
 - The game stays playable at the same private claude.ai link, updated as it

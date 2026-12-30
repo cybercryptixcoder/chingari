@@ -25,10 +25,11 @@ const BL = FOOT.outer; // building line
 let M; // shared materials
 // Wet road: blend a planar reflection (rendered by main.js when it rains) into the road's own shading,
 // strongest in the smooth patches (puddles in the roughness map) and at grazing angles.
+import { sodiumPatch } from './sodium.js';
 export function wetRoad(U) {
   const road = materials().road;
   road.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, U);
+    Object.assign(sh.uniforms, U); sodiumPatch(sh);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform mat4 reflMatrix; varying vec4 vReflUv; varying vec3 vWp;')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvec4 wp4 = modelMatrix * vec4(transformed, 1.0); vWp = wp4.xyz; vReflUv = reflMatrix * wp4;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tRefl; uniform float wet, rtime; varying vec4 vReflUv; varying vec3 vWp;')
