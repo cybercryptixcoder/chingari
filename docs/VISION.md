@@ -143,6 +143,30 @@ Built (Dec 30, 02:05 UTC):
 - Performance on real hardware is untested; the rain reflection renders the
   scene twice.
 
+## Layout A: the car drives toward a layered city wall (decided Dec 30, 09:47-10:03 UTC)
+
+**09:47, his idea.** Drop the open-world, GTA-style format. A fixed, framed view like a very vertical city poster: the road at the bottom in an L, with the leg of the L facing us and its end out of view; straight ahead and up, the city climbs to the top of the frame in many layers of depth, like a wall. A local train crosses it, with houses, slums, chawls and lights, lively. Layers shift past each other as you move (multiplane, scroll-parallax intros, Vox illustrations as references). "This is a directorial thing." Intro idea (09:48): a "चिंगारी / Bombay 1980" signboard drops on two chains, wobbles, the chains snap, it falls, and the camera follows down through the layers into the street.
+
+**09:58, his pick: A.** The car drives toward the wall (the city). His words: "there's no excuse to compromise on the quality... literally handcrafted, with every single element of it made beautifully. Use Blender for this if it allows you to provide a higher-quality output. Use Blender to make the car as well and make it really really well. Use real inspirations now." Also:
+- He wants real reference images found online, to show the design language.
+- Realism is not the goal; world-making is. "What breaks it is something that is done sloppily or something that doesn't fit in well."
+- Pick ONE design language and make it stick. Not paper cut-out (that is Vox's language). It doesn't need to be homogeneous.
+- Fewer layers and a narrower view are fine if they are well crafted.
+- Everything planned and directed: if the attention should be on the train, the world draws the eye there by itself (no arrows, no spotlights), and the world should make sense.
+- Every element has texture: grain, roughness. Everything feels intentional.
+- A relatively small world with many little things people appreciate ("Hey, did you notice this?"), and a feeling to connect to. Planned around that from the ground up.
+
+**10:03, build notes for the scene.**
+- **Sound design matters.** The train is heard coming from a distance, then going by. The ground rumbles as it passes, and the view shakes a little.
+- **Day and night cycle** is very important, because it changes the city a lot. Plan for it from the start.
+- **Don't drown the viewer.** With hundreds of houses and nothing specific to look at, nothing catches attention.
+- **Dense, but never homogeneous.** "Every building is unique and different. Every light looks different from the other. Every top of the building looks different from the other... You don't take one thing and then repeat it a hundred times. That's not how a city is built."
+- **The Chingari board:** keep the one in the game, not the one from the storyboard image.
+
+**10:07, documentation rule and the look.** His words: "everything that I've told you (all these new decisions, all these new specifics, all these new descriptions I've given you), everything, every reference, every research element, every single thing that you're doing, every change in plan, every updated code, and everything should constantly be documented and pushed to GitHub very very regularly." He loves the idea of the whole city looking like one stylised artwork, likes the signboard idea and wants a quick mockup of it, and asked for an image-generator prompt describing the look (not as a game) so he can try a few and pick the vibe to recreate. References for the car are in docs/references/ambassador.md.
+
+**Order of work.** The car is modelled in Blender first (tools/blender/ambassador.py), since it is needed whatever the design language. The scene waits until he agrees the design language.
+
 ## North star: a dreamy, illustrated Bombay, not a replica (decided Dec 30, 09:37-09:41 UTC)
 
 His words: "The point is that right now it genuinely looks ugly... Does it look pretty? Does it look like an environment you want to be part of?" Then: "look at the art for using it as an inspiration for a style and using that playfulness of the illustrations as the style rather than making a copy of it... What we're making is the whole world." And: "We're trying to create this dreamy, fantasy, beautiful version or rendition of Bombay, not a realistic replica... trying to run after realism is kind of a losing game... What we should be chasing is a style... leaning into this proceduralism and using that to create an artistic style of our own and that's what we use to make a lively environment."

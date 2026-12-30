@@ -37,9 +37,10 @@ def box(name, x0, x1, y0, y1, z0, z1, material, bevel=0.0, segs=2):
     if bevel > 0: add_bevel(ob, bevel, segs)
     return ob
 
-def cyl(name, x, z, y0, y1, r, material, seg=12):
-    bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, segments=seg, radius1=r, radius2=r, depth=y1 - y0)
-    for v in bm.verts: v.co = Vector((x + v.co.x, (y0 + y1) / 2 + v.co.z, z + v.co.y))
+def cyl(name, x, y, z0, z1, r, material, seg=12):
+    """an upright cylinder (along Blender's z, which is up) at (x, y) from height z0 to z1"""
+    bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, segments=seg, radius1=r, radius2=r, depth=z1 - z0)
+    for v in bm.verts: v.co = Vector((x + v.co.x, y + v.co.y, (z0 + z1) / 2 + v.co.z))
     return obj_from_bm(name, bm, material)
 
 def add_bevel(ob, width, segs=2):
