@@ -356,6 +356,7 @@ export class City {
     }
     return best;
   }
+  areaName(lat, lon) { return districtAt(lat, lon).name; }
   roadName(rd) { return rd && rd.name ? periodName(rd.name) : ''; }
   setNight(n) { this.U.night.value = n; this.m.lamp.emissiveIntensity = n * 6; }
   setWet(k) { this.U.wet.value = k; }

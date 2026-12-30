@@ -33,7 +33,29 @@ await Promise.race([Promise.all(FONTS.map((f) => document.fonts.load(`40px "${f}
 const MAPMODE = q.get('mode') !== 'street';
 const city = MAPMODE ? new City(scene) : null;
 const street = MAPMODE ? { update() {}, setNight(n) { city.setNight(n); }, setWet(k) { city.setWet(k); }, junctionAt: () => null, colliders: () => [] } : new Street(scene);
-let snapped = !MAPMODE; window.__dbgCity = q.get('dbg');
+let snapped = !MAPMODE;
+// minimap: the real roads around the car, turned so the way you're facing is up; the road's period name under it
+const mapbox = document.getElementById('mapbox'), mm = document.getElementById('minimap').getContext('2d'), whereEl = document.getElementById('where');
+if (MAPMODE) mapbox.classList.add('on');
+let mmT = 0, lastWhere = '';
+const RCOL = { motorway: '#f2c14a', trunk: '#f2c14a', primary: '#f0d28a', secondary: '#efe2bd', tertiary: '#e6dccb' };
+function drawMinimap(dt) {
+  mmT -= dt; if (mmT > 0 || !city || !city.index) return; mmT = 0.12;
+  const S = 360, R = 230, k = S / 2 / R, x = car.position.x, z = car.position.z, h = drive.heading;
+  mm.save(); mm.clearRect(0, 0, S, S); mm.beginPath(); mm.arc(S / 2, S / 2, S / 2, 0, 7); mm.clip();
+  mm.fillStyle = '#2b2622'; mm.fillRect(0, 0, S, S);
+  mm.translate(S / 2, S / 2); mm.rotate(h); mm.lineCap = 'round'; mm.lineJoin = 'round';
+  for (const pass of [0, 1]) for (const rd of city.roadsNear(x, z, R)) {
+    mm.strokeStyle = pass ? (RCOL[rd.cls] || '#bdb3a2') : '#16120f'; mm.lineWidth = Math.max(2.5, rd.w * k) + (pass ? 0 : 3);
+    mm.beginPath(); rd.pts.forEach((p, i) => { const px = (p[0] - x) * k, pz = (p[1] - z) * k; i ? mm.lineTo(px, pz) : mm.moveTo(px, pz); }); mm.stroke();
+  }
+  mm.restore();
+  // the car: a red arrow pointing up
+  mm.fillStyle = '#d7261e'; mm.strokeStyle = '#fff3dc'; mm.lineWidth = 3; mm.beginPath(); mm.moveTo(S / 2, S / 2 - 16); mm.lineTo(S / 2 + 11, S / 2 + 12); mm.lineTo(S / 2, S / 2 + 6); mm.lineTo(S / 2 - 11, S / 2 + 12); mm.closePath(); mm.fill(); mm.stroke();
+  const nr = city.nearestRoad(x, z, 18), name = nr ? city.roadName(nr.rd) : '';
+  const [lat, lon] = city.toLatLon(x, z), area = city.areaName(lat, lon), w = `${name || '&nbsp;'}<small>${area}</small>`;
+  if (w !== lastWhere) { whereEl.innerHTML = w; lastWhere = w; }
+} window.__dbgCity = q.get('dbg');
 const car = buildAmbassador({ color: 0xefe9da }); car.position.set(-1.6, 0, -6 - (+q.get('z') || 0)); scene.add(car); // ?z=metres starts further down the street
 const drive = new Drive(car), chase = new ChaseCam(cam);
 // headlights: one spot light that the car carries, on after dusk
@@ -165,6 +187,7 @@ function frame(now) {
     wetU.reflMatrix.value.copy(mirror.material.uniforms.textureMatrix.value).multiply(mirrorInv.copy(mirror.matrixWorld).invert());
   }
   post.update(dt, sky.nightLevel, rain.amount); post.render(scene, cam);
+  if (MAPMODE) drawMinimap(dt);
   hud.speed.textContent = Math.round(drive.speedKmh); hud.gear.textContent = drive.v < -0.2 ? 'R' : drive.gear;
   drawHudDial(Math.abs(drive.speedKmh), hud.gear.textContent);
   const hh = Math.floor(sky.hour), mm = Math.floor((sky.hour - hh) * 60);
