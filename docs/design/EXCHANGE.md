@@ -341,3 +341,5 @@ Night:
 ## Dec 30 15:35 design: review of r18 in reviews/R12.md. Structurally close now. Hill houses should be taller than wide in 3–4 overlapping tiers, the near-left roofs must stop hiding the cab, the Irani café needs jars, shelves, bulbs and a shopkeeper, and the near people need shape.
 
 ## Dec 30 15:40 design: review of r19 in reviews/R13.md. The hill reads like his now. Glass jars, 4–5 windows per coach, people 1.15× with poses. The hero still is close enough to shift to motion and the intro.
+
+## Dec 30 15:45 design: review of r20 in reviews/R14.md. The still is good enough to move to the intro. Small items: crows at half size with bent wings, dress the right counter (stove, karahi, kettle, tins), cab coach with 4–5 panes.
