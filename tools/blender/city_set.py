@@ -211,7 +211,7 @@ def shopfront(P, M, w, h, seed, kind):
         sc = [M @ Vector(p) for p in ((x0, -dep, h + 0.4 - drop), (x1, -dep, h + 0.4 - drop), (xm, -dep - 0.01, h + 0.4 - drop - 0.22))]
         P.poly(sc, c); P.poly(sc[::-1], mix(c, H('#FFE7A0'), 0.22))
 
-def street_side(sg, seeds, start_y, end_y, P, names, heights):
+def street_side(sg, seeds, start_y, end_y, P, names, heights, looks=()):
     """one side of the near street: a run of different buildings fronting the street, shops below"""
     y = start_y; i = 0
     while y < end_y:
@@ -225,7 +225,9 @@ def street_side(sg, seeds, start_y, end_y, P, names, heights):
         rz = -sg * (math.pi / 2 - splay)
         Ms = frame(sg * (STREET_HW + 0.3 * math.sin(splay) * w), cy, 0, rz)
         M = Ms @ Matrix.Translation((0, d / 2, 0))     # local front (-y) faces the street, turned toward us
-        info = house(P, seeds + i * 101, M, w=w + 0.6, d=d, floors=floors, fh=3.0 + r.random() * 0.3, shop=True, lit=0.4, balconies=False)
+        lk = looks[i] if i < len(looks) else {}
+        info = house(P, seeds + i * 101, M, w=w + 0.6, d=d, floors=floors, fh=3.0 + r.random() * 0.3, shop=True, lit=0.4,
+                     balconies=lk.get('balconies', False), wall=lk.get('wall'), roof=lk.get('roof'), eave=lk.get('eave'), gable_front=lk.get('gable'))
         shopfront(P_shop, Ms @ Matrix.Translation((0, 0, 0)), w - 0.3, 2.9, seeds + i * 7, 'cafe' if (i == 0 and sg < 0) else 'shop')
         if i < len(names):
             hi, en, bg, fg = names[i]
@@ -233,8 +235,11 @@ def street_side(sg, seeds, start_y, end_y, P, names, heights):
             sign_quad(f'sign_{"L" if sg < 0 else "R"}{i}', Ms @ Matrix.Translation(((r.random() - 0.5) * (w - sw), -0.25 - r.random() * 0.3, 3.45 + r.random() * 0.3)) @ Matrix.Rotation(sg * 0.42, 4, 'Z'), sw, sh, hi, en, bg, fg)
         y += w + 0.05 + (r.random() * 0.6 if r.random() < 0.3 else 0)
         i += 1
-street_side(-1, 1000, 3.0, 24.0, P_near, SHOP_NAMES[0::2], [2, 2, 3, 2, 2])
-street_side(1, 2000, 3.0, 24.0, P_near, SHOP_NAMES[1::2], [2, 2, 2, 3, 2])
+# his image: on the left a big orange house with wooden shutters and laundry, then a turquoise one under a tiled roof;
+# on the right a cream-ochre house under tiles. The rest stay each their own.
+street_side(-1, 1000, 3.0, 24.0, P_near, SHOP_NAMES[0::2], [3, 3, 3, 2, 2],
+            [dict(wall=H('#E8892F'), roof='tile', eave=1.1, balconies=True, gable=False), dict(wall=H('#2FB5AE'), roof='tile', eave=0.9, gable=True)])
+street_side(1, 2000, 3.0, 24.0, P_near, SHOP_NAMES[1::2], [3, 2, 2, 3, 2], [dict(wall=H('#E9C27A'), roof='tile', eave=1.0, balconies=True, gable=False)])
 near = P_near.build(); shops = P_shop.build()
 
 # ---- what spills onto the road right beside the car (his image: no pavement; counters, stalls and crates at both

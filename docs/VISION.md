@@ -354,3 +354,7 @@ Next, in order:
 ### Build round 6 (Dec 30, ~15:00 UTC): the tin plate
 - Pressed tin: the whole picture is embossed, every edge catching light on its upper left and shadow on its lower right, as his prompt asks ("looks done on metal and embossed").
 - Frame: round teal medallions in a yellow ring with a star and a red boss at each corner, yellow C-scrolls curling out along the band, and a two-tone twisted rope.
+
+### Build round 7 (Dec 30, ~15:10 UTC)
+- Near houses like his image: on the left a big orange house with a wooden balcony and laundry under a deep red-tile eave, then a turquoise house with its tiled gable to the street; on the right a cream-ochre house under tiles with a balcony.
+- Day and night: the plan is written in docs/DAY-NIGHT.md (four painted hours, blended; windows switch on one by one).
