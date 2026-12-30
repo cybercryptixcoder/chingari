@@ -143,6 +143,35 @@ Built (Dec 30, 02:05 UTC):
 - Performance on real hardware is untested; the rain reflection renders the
   scene twice.
 
+## NORTH STAR: the poster image (decided Dec 30, 10:22 UTC)
+
+His image is docs/design/NORTH-STAR.jpg. His words: "the composition is downright perfect in the image that I sent you. Honestly even the design language is pretty good here. If we can replicate this one-to-one, that would be a successful project... obviously with everything moving around and stuff... It's hardly maybe 4 or 5 layers of city but you can really tell the depth. You can see the reality of it. You can actually see a bustling city. If this train was moving past there, that would be amazing to see... Use this image as your sort of North Star. If you can replicate this exactly, that would be fully accepted."
+
+The Signboard mockup was rejected: "truly, truly, truly, truly ugly... the complete thing looks flat. There is no depth to the city at all. The city is just in the distance and there is depth and perspective to the road... the city itself is just flat and that's not what we want."
+
+**His prompts, verbatim (how he reasoned his way to the image):**
+
+> Okay I love the composition of this but I need you to restyle this to look a lot more almost tacky, kind of like it's been made for a poster. Everything should pop a little bit more.
+>
+> Right now it's kind of looking a little bit like Ghibli but we're not going for a Ghibli look. We're going for more the look of the posters and the signage that used to be around back in the day in India, when it was a lot more hand-painted and everything. Everything used to pop a lot because in the streets of Mumbai and Bombay it used to be difficult to stand out so they had to be very very bright and colourful.
+>
+> That's what I'm looking for. The composition is great so maintain a similar composition. Just restyle it to not look like Ghibli but look more very tacky and poppy and kind of bright, bright, not in the sense of lightness of the image. It's more in the sense of the colour of the image.
+> I needed to have more solid colours rather than gradients. Again maintain the same composition and you can even maintain a similar level of detail. Rather than things being shaded they should not be shaded. It can be many colours but solid colours not gradients.
+>
+> The lighting can be a gradient. That's okay because light just goes through. That's fine but the colours of individual elements should not be shaded. They should be solid colours.
+>
+> Any sort of staining, wearing out, and things that make things look old can be present. It's just that the base colour is a solid colour. On top of that something else is overlaid. That's okay. Think of it as metal signage from the '70s or '80s. It would have solid colours because back then that's how it worked, right? You just picked specific colours for specific parts but the signage itself has rusted over time so it's got rust over it. That's fine. That wearing out and stuff is fine. That's looking great in the image but I need the specific parts to be clearly solid colours. Okay now can you make it on metal? You don't need to show me the outline of the metal and make it look like a reflective surface. I'm just saying, if it was on metal, it would be kind of like embossed. Just make the thing (it's the image itself) look like it's been done on metal.
+
+**What the image holds (the build checklist):**
+- **Frame:** portrait. A painted truck-art border (red with a twisted-rope pattern, blue corner squares with yellow stars), on a cream enamel plate with chipped, worn edges.
+- **Foreground:** the camera sits low behind a cream Ambassador seen from the rear (yellow plate, lemon-and-chilli charms hanging from the bumper), driving into a crowded street.
+- **Street, both sides:** an Irani café and bakery with glass jars, a general store, a soda-water and tea stall, striped awnings, bare hanging bulbs, painted Devanagari and English signboards, a cook at a stove, a fruit hawker with a wooden cart, a woman in a sari with a child, men in kurtas and caps. All shop and brand names in the game are invented.
+- **Middle:** a riveted grey steel girder bridge across the frame, with a yellow-and-maroon local train packed with commuters and a spark at the overhead wire. The street continues under the bridge into the distance (more shops, an auto-rickshaw, people).
+- **Above:** 4-5 layers of houses climbing the hill, each one different: tiled and corrugated roofs, wooden balconies, laundry lines, bunting, coloured bulb strings, water tanks, TV antennas, electric poles and wires, a few trees.
+- **Sky:** a gradient from blue at the top through violet and pink to orange at the horizon, with crows and kites.
+- **Style rules:** solid flat base colours on every element, no shading gradients on objects; light may be a gradient; bright, poppy, tacky hand-painted signage colours; wear, rust and stains on top; dark ink outlines; the whole image reads as paint embossed on metal.
+- **Depth is the point:** real 3D geometry with parallax as the camera moves, rendered flat-coloured.
+
 ## Layout A: the car drives toward a layered city wall (decided Dec 30, 09:47-10:03 UTC)
 
 **09:47, his idea.** Drop the open-world, GTA-style format. A fixed, framed view like a very vertical city poster: the road at the bottom in an L, with the leg of the L facing us and its end out of view; straight ahead and up, the city climbs to the top of the frame in many layers of depth, like a wall. A local train crosses it, with houses, slums, chawls and lights, lively. Layers shift past each other as you move (multiplane, scroll-parallax intros, Vox illustrations as references). "This is a directorial thing." Intro idea (09:48): a "चिंगारी / Bombay 1980" signboard drops on two chains, wobbles, the chains snap, it falls, and the camera follows down through the layers into the street.
