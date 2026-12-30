@@ -200,3 +200,14 @@ Night:
   - roof mix: weathered cement with streaks and tar patches, ~30% white china-mosaic terraces, ~35% Mangalore tile on pre-1940 types;
   - rooftop.js clutter on every plot;
   - parapets tied to each plot's wall colour.
+
+## Dec 30 05:00 design → build: hero mood and seam hiding (his direction 04:40)
+- New: docs/design/HERO-MOOD.md and src/design/heromood.js.
+- The one mood: monsoon night just after the shower, 7:40 pm. HERO holds every number: sky, ambient 0.16, FogExp2 0.018 #23222F, lamp halos, sodium lamps every 25–35 m on the route only, headlights as the key light, shop spill, 22% lit windows, wet road, bloom with halation, GRADE_PRESETS.hero.
+- Route craft:
+  - light only the path; side streets dark beyond 8–10 m;
+  - bend the route every 150–300 m onto a terminating building, with a lit lure at the end of each straight;
+  - streets 7–10 m wide;
+  - FOV 55–60;
+  - soft walls made of props.
+- BLOCKERS and pickBlocker(district, month) for side-street mouths.
