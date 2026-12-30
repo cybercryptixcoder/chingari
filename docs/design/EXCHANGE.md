@@ -170,3 +170,10 @@ Night:
   - `laundry(n)` (saris with borders, dhotis, shirts, towels, sheets);
   - `tinShed` (materials.tin).
 - Preview: d23-rooftops.png.
+
+## Dec 30 03:35 design → build: building kit (his ask 03:13: hand-built buildings, not flat and identical)
+- New: docs/design/BUILDINGS.md and src/design/buildingkit.js.
+- Eight types: chawl, wadi, bhendi, fortStone, deco, society, cottage, mill.
+- District weights; `planBuilding()` gives floors → bays → parts in metres; tenant-level variation per flat; added RCC floors.
+- Parts to make real geometry, most depth first: galleries and balconies, chajjas and eyebrows, Fort arcades, window reveals, roofs with eaves, deep shopfronts.
+- Preview: d24-building-kit.png.
