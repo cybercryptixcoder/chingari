@@ -181,14 +181,18 @@ export function animateLife(live, t, dt, trainNear) {
   }
 }
 
-// the lemon and seven chillies (nimbu-mirchi) hanging off the rear bumper on a black thread
+// at both rear corners, a marigold string with a lemon and green chillies (nimbu-mirchi) on a black thread, as his image
+// has them; they swing a little as the engine idles
 export function charm(car) {
-  for (const sx of [-0.33, 0.33]) {
+  const charms = [];
+  for (const sx of [-0.52, 0.52]) {
     const B = new Bucket();
-    B.box(0.006, 0.22, 0.006, 0x1a1412, 0, -0.11, 0);
-    B.add(new THREE.IcosahedronGeometry(0.045, 1), 0xf2d22a, 0, -0.25, 0);
-    for (let i = 0; i < 6; i++) B.add(new THREE.ConeGeometry(0.014, 0.12, 5).rotateZ(Math.PI), i % 2 ? 0x2f8f2a : 0x3fa83a, (i - 2.5) * 0.018, -0.36, 0);
-    B.add(new THREE.IcosahedronGeometry(0.04, 1), 0xf2d22a, 0, -0.46, 0);
-    const m = B.mesh(mat); m.position.set(sx, 0.43, 2.3); car.add(m);
+    B.box(0.01, 0.5, 0.01, 0x1a1412, 0, -0.25, 0);
+    for (let i = 0; i < 6; i++) B.add(new THREE.IcosahedronGeometry(0.05, 0), i % 2 ? 0xff8a1a : 0xf6b21a, 0, -0.06 - i * 0.075, 0);   // marigolds
+    B.add(new THREE.IcosahedronGeometry(0.07, 1), 0xf2d22a, 0, -0.56, 0);                                                          // the lemon
+    for (let i = 0; i < 7; i++) B.add(new THREE.ConeGeometry(0.02, 0.2, 5).rotateZ(Math.PI), i % 2 ? 0x2f8f2a : 0x3fa83a, (i - 3) * 0.026, -0.72, 0);
+    B.add(new THREE.IcosahedronGeometry(0.055, 1), 0xf2d22a, 0, -0.86, 0);
+    const m = B.mesh(mat); m.position.set(sx, 0.72, 2.28); m.scale.setScalar(0.8); car.add(m); charms.push(m);
   }
+  car.userData.charms = charms;
 }

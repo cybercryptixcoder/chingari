@@ -361,3 +361,4 @@ Next, in order:
 
 ### Build round 8 (Dec 30, ~15:20 UTC): the hero signs
 - His two biggest signs stand on the canopies' front edges, facing the viewer on iron legs: "ईराणी कॅफे / IRANI CAFE & BAKERY" (cream, red letters) on the left and "ताजा सोडा वॉटर / चहा आणि नाश्ता" (yellow) on the right. The near shop signs behind them are bigger (3.6-4.8 m wide). Two more invented names: Mahalaxmi Saree Centre, Jai Hind Cycle Mart.
+- Car (round 8b): marigold strings with a lemon and green chillies hang from both rear corners and swing as the engine idles; the rear plate carries an invented registration in black on yellow.

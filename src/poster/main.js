@@ -75,6 +75,21 @@ car.traverse((o) => {
 car.scale.setScalar(0.76); car.position.set(0.15, 0, -2.165 * 0.76 - 1.0); scene.add(car);   // his image: the car fills about 0.27 of the width, people stand taller than it
 const wheels = ['wheel_FL', 'wheel_FR', 'wheel_RL', 'wheel_RR'].map((n) => car.getObjectByName(n)).filter(Boolean);
 charm(car);
+// the rear number plate gets its painted registration (invented): black letters on yellow, like his image's plate
+{
+  car.updateMatrixWorld(true); let best = null;
+  car.traverse((o) => { if (o.isMesh && o.material === carMats.plate) { const b = new THREE.Box3().setFromObject(o), sz = b.getSize(new THREE.Vector3()); if (b.max.z > car.position.z && (!best || sz.x * sz.y > best.getSize(new THREE.Vector3()).x * best.getSize(new THREE.Vector3()).y)) best = b; } });
+  if (best) {
+    await fontsReady;
+    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 72; const g = cv.getContext('2d');
+    g.fillStyle = '#F4D03F'; g.fillRect(0, 0, 256, 72); g.strokeStyle = '#1E1614'; g.lineWidth = 5; g.strokeRect(4, 4, 248, 64);
+    g.fillStyle = '#1E1614'; g.font = '44px "CG Alfa Slab One", serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('MRK 4521', 128, 39);
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.NoColorSpace;
+    const sz = best.getSize(new THREE.Vector3()), c = best.getCenter(new THREE.Vector3());
+    const pl = new THREE.Mesh(tint(new THREE.PlaneGeometry(sz.x * 0.96, sz.y * 0.9), 0xffffff, 0, 0), paintMaterial({ map: tex }));
+    pl.position.set(c.x, c.y, best.max.z + 0.004); scene.add(pl); car.attach(pl);
+  }
+}
 
 // ---- the local train: the Blender rake, poster-sized, crossing the bridge right to left about every 40 s ----
 const trainG = await loader.loadAsync(new URL(`../../assets/models/train.glb?v=${V}`, import.meta.url).href);
@@ -119,6 +134,7 @@ function frame() {
   sound.update(dist, SPEED, near, t);
   // the car idles: a slow engine shiver, and the camera breathes a little so the layers slide against each other
   car.position.y = Math.sin(t * 31) * 0.004 + Math.sin(t * 2.1) * 0.003;
+  for (const [i, c] of (car.userData.charms || []).entries()) c.rotation.z = Math.sin(t * 2.3 + i) * 0.12 + Math.sin(t * 31) * 0.02;
   const shake = near * near * 0.012;     // the ground trembles as the rake thunders over
   camera.position.x = base.x + Math.sin(t * 0.21) * 0.35 + (Math.random() - 0.5) * shake; camera.position.y = base.y + Math.sin(t * 0.13) * 0.06 + (Math.random() - 0.5) * shake;
   pic.render(scene, camera, t);
