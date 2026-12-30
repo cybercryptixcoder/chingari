@@ -379,3 +379,8 @@ Next, in order:
 - The bridge moved 5 m nearer (y 21; the near street now runs to 19 and the deep street starts at 22.5) and the rake is drawn at 1.3x, so its body is about a tenth of the picture's height. The girders, deck, sleepers, abutments and the wire height all follow the train's scale.
 - Coach sides: maroon about a quarter, cream-yellow the rest; fewer, bigger single-pane lit windows with faces, no bars; nobody hanging outside (people stand inside the open doors).
 - Overhead-wire masts kept off the coaches' side (only at the frame's edges).
+
+### Build round 12 (Dec 30, ~15:25 UTC), from design review R6 (docs/design/reviews/R6.md)
+- The lower corners are lit shopfronts now, as in his image: the Irani cafe's interior with shelves of jars, a counter and bare bulbs on the left, a provision store on the right, each under a big striped scalloped awning beneath the hero signs (the grey canvas canopies are gone; the jar counter, the cook's table, sacks and crates stay out on the road).
+- Train: doorways are open and warm-lit with commuters standing in them, and the coaches sit close together (thin gaps), so the rake reads as one long body.
+- The hero still opens with the cab's face about a third in from the left (the train still runs every 40 s).

@@ -107,7 +107,7 @@ const TRACK0 = new THREE.Vector3(0, meta.bridge.rail, -meta.bridge.y), TRACK = n
 train.rotation.order = 'YXZ'; train.rotation.y = YAW; train.rotation.x = THREE.MathUtils.degToRad(13); train.position.copy(TRACK0); scene.add(train);
 const PANTO = new THREE.Vector3(-6.0, 6.35 / 1.25, 0);   // the pantograph's contact, in the cab coach's frame (coach_0 is centred on 0)
 const LAMP = new THREE.Vector3(-10.4, 3.2, 0);          // the cab's headlamp, on its front face
-const RAKE = 4 * 20.9 * TS, PERIOD = 40, SPEED = 13;     // a 4-coach rake, one crossing every 40 s
+const RAKE = 4 * 20.35 * TS, PERIOD = 40, SPEED = 13;     // a 4-coach rake, one crossing every 40 s
 const life = buildLife(scene, meta);
 const sound = new Sound();
 for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => sound.start(), { once: false });
@@ -116,7 +116,7 @@ for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => sound.st
 const clock = new THREE.Clock(); let t = 0;
 const tv = new THREE.Vector3(), sparkP = new THREE.Vector3();
 const glowP = pic.mat.uniforms.uGlowP.value, glowC = pic.mat.uniforms.uGlowC.value;
-const t0 = +(q.get('train') ?? 6);     // seconds into the cycle at load (the screenshot shows it on the bridge)
+const t0 = +(q.get('train') ?? 5.6);   // the hero still: the cab's face about a third in from the left     // seconds into the cycle at load (the screenshot shows it on the bridge)
 function frame() {
   const dt = Math.min(0.05, clock.getDelta()); t += dt;
   // the train: enters from the right, crosses, leaves on the left; the cab leads

@@ -58,11 +58,11 @@ def coach(name, idx, cab=False):
     doors = [-L / 2 + 2.6, 0.0, L / 2 - 2.6] if not cab else [-L / 2 + 4.6, 1.6, L / 2 - 2.6]
     dw = 1.35
     for dx in doors:
-        P.box(F(dx, fy - 0.01, z0 + 0.05), dw, 0.05, 2.35, {'front': H('#2A1E1A')})           # the dark doorway
+        P.box(F(dx, fy - 0.01, z0 + 0.05), dw, 0.05, 2.35, {'front': H('#E8963A')}, glow=True)   # the open doorway, warm-lit inside
         P.box(F(dx, fy - 0.03, z0 + 0.05 + 2.35), dw + 0.12, 0.05, 0.08, {'front': mul(YEL, 0.85)})
         for k in range(r.randrange(3, 6)):                                                      # people crowding the door
             px = dx + (r.random() - 0.5) * (dw - 0.3); depth = 0.15 + r.random() * 0.6
-            person(P, F(px, fy + depth, z0 + 0.05), r, 1.55 + r.random() * 0.2)
+            person(P, F(px, fy - 0.12 - depth * 0.1, z0 + 0.05), r, 1.55 + r.random() * 0.2)   # standing in the lit doorway
         P.box(F(dx - dw / 2 - 0.05, fy - 0.08, z0 + 0.2), 0.05, 0.05, 2.0, {'front': H('#D8D4CC')})   # grab pole
     gaps = sorted(doors)
     spans = [(-L / 2 + 0.5, gaps[0] - dw / 2 - 0.3), (gaps[0] + dw / 2 + 0.3, gaps[1] - dw / 2 - 0.3), (gaps[1] + dw / 2 + 0.3, gaps[2] - dw / 2 - 0.3), (gaps[2] + dw / 2 + 0.3, L / 2 - 0.5)]
@@ -105,7 +105,7 @@ def coach(name, idx, cab=False):
     return P.build()
 
 coaches = [coach('coach_0', 0, cab=True)] + [coach(f'coach_{i}', i) for i in range(1, 4)]
-for i, c in enumerate(coaches): c.location = (i * (L + 0.9), 0, 0)
+for i, c in enumerate(coaches): c.location = (i * (L + 0.35), 0, 0)    # thin gaps between coaches
 bpy.ops.object.select_all(action='DESELECT')
 for c in coaches: c.select_set(True)
 bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, 'train.glb'), export_format='GLB', use_selection=True, export_apply=True, export_yup=True,

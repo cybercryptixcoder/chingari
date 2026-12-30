@@ -278,13 +278,16 @@ def crates(P, x, y, n, r):
         z += 0.45
 rs = random.Random(4242)
 # left: the cafe's jar counter out on the road, crates of soda bottles, a bench, under a red-and-cream canopy
-canopy(P_sp, -STREET_HW + 0.1, -2.0, 0.5, 8.0, 3.0, 2.5, H('#C0251A'), H('#F7F0DC'), -1)
+# lit shopfronts at both lower corners (design R6): the cafe's interior with shelves of jars and bulbs behind its counter
+# on the left, a provision store on the right, each under its own striped awning, under the hero signs
+shopfront(P_sp, frame(-4.75, 4.6, 0, math.pi / 2 - 0.55), 6.4, 2.9, 7101, 'cafe')
+shopfront(P_sp, frame(4.75, 4.9, 0, -(math.pi / 2 - 0.55)), 6.0, 2.9, 7102, 'shop')
 jar_counter(P_sp, frame(-2.85, 4.2, 0, -0.45), 2.4, rs)
 crates(P_sp, -2.3, 2.3, 3, rs); crates(P_sp, -3.0, 1.9, 2, rs)
 for k in range(3): P_sp.cyl(frame(-2.9 + k * 0.3, 5.4, 2.2), 0.07, 0.14, H('#FFE7A0'), 8, glow=True)
 P_sp.box(frame(-2.6, 7.0, 0, -0.2), 1.6, 0.4, 0.45, {'front': H('#7A4A22'), 'top': H('#9B6A32')})          # a bench
 # right: the cook's stall, a steel table with a big kadhai on the flame, vessels, a kettle, sacks and a bucket, under blue
-canopy(P_sp, STREET_HW - 0.1, 2.0, 1.5, 8.5, 2.9, 2.45, H('#2D57A8'), H('#F7F0DC'), 1)
+
 T = frame(2.9, 5.2, 0, 0.45)
 P_sp.box(T, 2.2, 1.0, 0.85, {'front': H('#9AA3A8'), 'side': H('#7F888C'), 'top': H('#C2C8CC')})
 P_sp.cyl(T @ Matrix.Translation((-0.4, 0, 0.85)), 0.22, 0.18, H('#2A2A2E'))                             # the stove
