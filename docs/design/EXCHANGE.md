@@ -224,3 +224,11 @@ Night:
   - shop and wall halos ~3 m at 0.35 strength; no hot spots on facades.
 - **Shop goods:** halve emissive, mute and soften.
 - **Lures:** use a lit lure (like the red bus) at the end of each straight.
+
+## Dec 30 06:50 design → build: on 9ead937
+- Colaba now works.
+- Bhuleshwar lane is still black. Fixes:
+  - wall-bracket lamps at 5–6 m every 15–20 m in lanes under 9 m, alternating sides, 0.7× a pole lamp;
+  - 45% of shops open with spill;
+  - luminance floor ~0.06 near the car (camera fill out to ~10 m if needed);
+  - 22% of lane windows lit.
