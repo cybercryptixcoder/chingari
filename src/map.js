@@ -13,12 +13,13 @@ import { ROAD } from './textures.js';
 import { sharedMaterials } from './street.js';
 import { drawBoard } from './design/board.js';
 import { drawShutter } from './design/shutter.js';
-import { districtAt } from './design/districts.js';
+import { districtAt, dressBuilding } from './design/districts.js';
+import { KitBuilder, buildFront, kitMaterial, kitDepthMaterial } from './kit.js';
 import { periodName, drawGothicStone, drawDecoFacade } from './design/landmarks.js';
 import { drawVTBay } from './design/landmarks2.js';
 
 const BASE = './data/map/';
-export const CELL = 200;
+export const DETAIL_R = 200, CELL = 200;
 const LOAD_R = 430, DROP_R = 620;
 const NOCAR = { service: 1, living_street: 1 };
 
@@ -265,6 +266,7 @@ export class City {
     const m = sharedMaterials();
     this.m = { road: m.road, metal: m.metal, lamp: m.lamp, wall: wallMaterial(this.U), roof: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }), trim: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide }) };
     this.m.trim.onBeforeCompile = sodiumPatch; this.m.trim.customProgramCacheKey = () => 'citytrim';
+    this.m.kit = kitMaterial(this.U); this.m.kitDepth = kitDepthMaterial(); this.kitQueue = [];
     const gt = groundTexture(); gt.repeat.set(400, 400);
     const gm = new THREE.MeshStandardMaterial({ map: gt, roughness: 1 }); gm.onBeforeCompile = sodiumPatch; gm.customProgramCacheKey = () => 'cityground';
     this.ground = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600), gm);
@@ -331,7 +333,7 @@ export class City {
     for (let a = pcx - n; a <= pcx + n; a++) for (let b = pcz - n; b <= pcz + n; b++) {
       const key = a + ',' + b; if (this.cells.has(key)) continue;
       const d = Math.hypot((a + 0.5) * CELL - pos.x, (b + 0.5) * CELL - pos.z); if (d > LOAD_R + CELL * 0.71) continue;
-      const c = { key, a, b, group: new THREE.Group(), walls: [], roads: [], lamps: [], ready: false, it: null }; this.cells.set(key, c); this.queue.push(c);
+      const c = { key, a, b, group: new THREE.Group(), walls: [], roads: [], lamps: [], fronts: [], ready: false, it: null }; this.cells.set(key, c); this.queue.push(c);
     }
     for (const [key, c] of this.cells) if (Math.hypot((c.a + 0.5) * CELL - pos.x, (c.b + 0.5) * CELL - pos.z) > DROP_R) {
       this.scene.remove(c.group); c.group.traverse((o) => o.geometry && o.geometry.dispose()); this.cells.delete(key); this.queue = this.queue.filter((q) => q !== c);
@@ -343,6 +345,26 @@ export class City {
       if (!c.it) { const d = this.cellData(c.a, c.b); if (!d) break; c.data = d; c.it = this.build(c); }
       if (c.it.next().done) { c.ready = true; this.scene.add(c.group); this.queue.shift(); }
     }
+    // hand-built fronts for the buildings near the car; the painted fronts stand in further away
+    for (const c of this.cells.values()) {
+      if (!c.ready) continue;
+      const d = Math.hypot((c.a + 0.5) * CELL - pos.x, (c.b + 0.5) * CELL - pos.z);
+      if (d < DETAIL_R && !c.kit && !c.kitIt && c.fronts.length) { c.kitIt = this.buildKit(c); this.kitQueue.push(c); }
+      else if (d > DETAIL_R + 90 && c.kit) { c.group.remove(c.kit); c.kit.geometry.dispose(); c.kit = null; if (c.frontMesh) c.frontMesh.visible = true; if (c.frontTrim) c.frontTrim.visible = true; }
+    }
+    this.kitQueue.sort((p, q) => Math.hypot((p.a + 0.5) * CELL - pos.x, (p.b + 0.5) * CELL - pos.z) - Math.hypot((q.a + 0.5) * CELL - pos.x, (q.b + 0.5) * CELL - pos.z));
+    while (this.kitQueue.length && performance.now() - t0 < budgetMs + 4) {
+      const c = this.kitQueue[0];
+      if (!this.cells.has(c.key)) { this.kitQueue.shift(); continue; }
+      if (c.kitIt.next().done) { c.kitIt = null; this.kitQueue.shift(); }
+    }
+  }
+  *buildKit(c) {
+    const B = new KitBuilder(); let n = 0;
+    for (const spec of c.fronts) { buildFront(B, spec, rng(spec.id * 7 + 1)); if (++n % 6 === 0) yield; }
+    if (B.empty) return;
+    const mesh = new THREE.Mesh(B.build(), this.m.kit); mesh.castShadow = true; mesh.receiveShadow = true; mesh.customDepthMaterial = this.m.kitDepth;
+    c.kit = mesh; c.group.add(mesh); if (c.frontMesh) c.frontMesh.visible = false; if (c.frontTrim) c.frontTrim.visible = false;
   }
   *build(c) {
     const { b: blds, r: roads } = c.data, m = this.m;
@@ -425,13 +447,14 @@ export class City {
     blds.push(...infill); if (typeof window !== "undefined" && window.__dbgCity) console.log("cell", c.key, "real", blds.length - infill.length, "infill", infill.length, "roads", roads.length, roads.map((r) => r.cls).join("/").slice(0, 80));
     // buildings: extruded footprints, the facade atlas wrapped round them
     const P = [], N = [], C = [], W = [], CE = [], GH = [], roof = new GeoBuilder(), trim = new GeoBuilder();
+    const FP = [], FN = [], FC = [], FW = [], FCE = [], FGH = [], ftrim = new GeoBuilder();
     // a slab standing out of the wall along p..q (cornices, floor bands, chajjas): its underside, face and top, so it throws a real shadow
-    const slab = (p, q, nx, nz, y0, y1, d, col) => {
+    const slab = (p, q, nx, nz, y0, y1, d, col, tb = trim) => {
       const ex = q[0] - p[0], ez = q[1] - p[1], el = Math.hypot(ex, ez), ux = ex / el * d * 0.6, uz = ez / el * d * 0.6;
       const a = [p[0] - ux, p[1] - uz], b = [q[0] + ux, q[1] + uz], A = [a[0] + nx * d, a[1] + nz * d], B = [b[0] + nx * d, b[1] + nz * d];
-      trim.quad([a[0], y0, a[1]], [A[0], y0, A[1]], [B[0], y0, B[1]], [b[0], y0, b[1]], undefined, shade(col, 0.82));
-      trim.quad([A[0], y0, A[1]], [A[0], y1, A[1]], [B[0], y1, B[1]], [B[0], y0, B[1]], undefined, col);
-      trim.quad([A[0], y1, A[1]], [a[0], y1, a[1]], [b[0], y1, b[1]], [B[0], y1, B[1]], undefined, shade(col, 1.05));
+      tb.quad([a[0], y0, a[1]], [A[0], y0, A[1]], [B[0], y0, B[1]], [b[0], y0, b[1]], undefined, shade(col, 0.82));
+      tb.quad([A[0], y0, A[1]], [A[0], y1, A[1]], [B[0], y1, B[1]], [B[0], y0, B[1]], undefined, col);
+      tb.quad([A[0], y1, A[1]], [a[0], y1, a[1]], [b[0], y1, b[1]], [B[0], y1, B[1]], undefined, shade(col, 1.05));
     };
     const AWN = ['#9c3b2e', '#2f6b4f', '#2c4f7c', '#b58a2a', '#7d7a73', '#8a4a6a', '#a8553a', '#5a6b3a'].map(hex);
     const near = (x, z) => { let best = 1e9; for (const rd of roads) for (let k = 0; k + 1 < rd.pts.length; k++) { const d = segDist(x, z, rd.pts[k], rd.pts[k + 1]) - rd.w / 2; if (d < best) best = d; } return best; };
@@ -448,7 +471,10 @@ export class City {
         if (style === 'parel' && area > 800) floors = Math.min(floors, 2);
         H = 4.2 + (floors - 1) * 3.2 + 0.8;
       }
-      const gh = Math.min(4.2, H - 0.5), pal = r() < 0.25 && style !== 'parel' ? WASH.kalbadevi : (WASH[style] || WASH.kalbadevi), wash = hex(r.pick(pal)), wallC = shade(wash, 0.92 + r() * 0.1);
+      const dress = dressBuilding(style, area, b.id);
+      const gh = Math.min(4.2, H - 0.5), pal = r() < 0.25 && style !== 'parel' ? WASH.kalbadevi : (WASH[style] || WASH.kalbadevi);
+      // the district's own muted washes most of the time, a brighter painted one now and then; no two neighbours alike
+      const wash = r() < 0.7 ? hex(dress.wash) : hex(r.pick(pal)), wallC = shade(wash, 0.9 + r() * 0.14);
       const up = 3 * Math.min(si, 9) + (r() * 3 | 0); let upCell = [Math.min(31, up) % 8, Math.floor(Math.min(31, up) / 8)];
       const lm = b.cls === 'infill' ? null : landmarkStyle(lat, lon, area); let special = false;
       if (lm === 'vt') { upCell = [r() < 0.5 ? 3 : (r() * 3 | 0), 8]; special = true; }
@@ -466,17 +492,25 @@ export class City {
         const shopI = hash(b.id, k) % 32, sc = [shopI % 8, 4 + Math.floor(shopI / 8)];
         const g0 = front && !special ? gh : 0;
         // two triangles: p0 p1 q1, p0 q1 q0 (normal out)
-        const quad = [[p[0], 0, p[1], u, 0], [q[0], 0, q[1], u + el, 0], [q[0], H, q[1], u + el, H], [p[0], H, p[1], u, H]];
-        for (const i of [0, 1, 2, 0, 2, 3]) {
-          const v = quad[i]; P.push(v[0], v[1], v[2]); N.push(nx, 0, nz); C.push(...wallUse); W.push(v[3], v[4]);
-          CE.push(upCell[0], upCell[1], sc[0], sc[1]); GH.push(g0, b.id % 977);
+        // a front near a street gets a hand-built front when the car is near; its painted stand-in goes in a mesh of its own
+        const detail = front && !special && el >= 2.6 && H - g0 >= 2.8 && b.cls !== 'infill' || (front && b.cls === 'infill' && el >= 3 && H - g0 >= 2.8 && r() < 0.8);
+        const pieces = detail ? (g0 > 0 ? [[0, g0, false], [g0, H, true]] : [[0, H, true]]) : [[0, H, false]];
+        for (const [ya, yb, up] of pieces) {
+          const quad = [[p[0], ya, p[1], u, ya], [q[0], ya, q[1], u + el, ya], [q[0], yb, q[1], u + el, yb], [p[0], yb, p[1], u, yb]];
+          const [aP, aN, aC, aW, aCE, aGH] = up ? [FP, FN, FC, FW, FCE, FGH] : [P, N, C, W, CE, GH];
+          for (const i of [0, 1, 2, 0, 2, 3]) {
+            const v = quad[i]; aP.push(v[0], v[1], v[2]); aN.push(nx, 0, nz); aC.push(...wallUse); aW.push(v[3], v[4]);
+            aCE.push(upCell[0], upCell[1], sc[0], sc[1]); aGH.push(g0, b.id % 977);
+          }
         }
+        if (detail) c.fronts.push({ p, q, nx, nz, y0: g0, H, fh: dress.floorHeight, family: dress.facade, balcony: dress.balcony, roof: dress.roof, wash: wallC, id: hash(b.id, k), style });
         c.walls.push([p[0], p[1], q[0], q[1]]);
         u += el;
         // depth you can see: a cornice at the roof, string courses at each floor, a chajja over the shops and, on some, an awning
         if (el > 1.5 && b.cls !== 'infill' || el > 2.5) {
-          slab(p, q, nx, nz, H - 0.38, H + 0.12, 0.32, shade(wallC, 0.9));
-          if (!special) for (let y = g0 + 3.2; y < H - 1.5; y += 3.2) slab(p, q, nx, nz, y - 0.1, y + 0.06, 0.14, shade(wallC, 0.95));
+          const tb = detail ? ftrim : trim; // the stand-in's cornice and bands go with it when the hand-built front takes over
+          slab(p, q, nx, nz, H - 0.38, H + 0.12, 0.32, shade(wallC, 0.9), tb);
+          if (!special) for (let y = g0 + 3.2; y < H - 1.5; y += 3.2) slab(p, q, nx, nz, y - 0.1, y + 0.06, 0.14, shade(wallC, 0.95), tb);
           if (g0 > 0) {
             slab(p, q, nx, nz, g0 - 0.02, g0 + 0.12, 0.75, shade(wallC, 0.85));
             if (r() < 0.55 && el > 3) { // a cloth or tin awning under it, sloping out over the goods
@@ -511,6 +545,15 @@ export class City {
       g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(W.length), 2));
       const mw = new THREE.Mesh(g, m.wall); mw.castShadow = true; mw.receiveShadow = true; c.group.add(mw);
     }
+    if (FP.length) {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(FP, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(FN, 3));
+      g.setAttribute('color', new THREE.Float32BufferAttribute(FC, 3)); g.setAttribute('wuv', new THREE.Float32BufferAttribute(FW, 2));
+      g.setAttribute('cells', new THREE.Float32BufferAttribute(FCE, 4)); g.setAttribute('gh', new THREE.Float32BufferAttribute(FGH, 2));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(FW.length), 2));
+      const mf = new THREE.Mesh(g, m.wall); mf.castShadow = true; mf.receiveShadow = true; c.group.add(mf); c.frontMesh = mf;
+    }
+    if (!ftrim.empty) { const mt = new THREE.Mesh(ftrim.build(), this.m.trim); mt.castShadow = true; mt.receiveShadow = true; c.group.add(mt); c.frontTrim = mt; }
     if (!trim.empty) { const mt = new THREE.Mesh(trim.build(), this.m.trim); mt.castShadow = true; mt.receiveShadow = true; c.group.add(mt); }
     if (!roof.empty) { const mr = new THREE.Mesh(roof.build(), m.roof); mr.castShadow = true; mr.receiveShadow = true; c.group.add(mr); }
   }
