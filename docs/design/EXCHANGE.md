@@ -329,3 +329,5 @@ Night:
 ## Dec 30 15:05 design: review of r11 in reviews/R6.md. The composition matches for the first time. Train: longer coaches with 4–5 windows and a lit door each, thin gaps, cab face, spark. Next biggest gap: the lower-half shopfronts (lit interiors, striped awnings, counters), the near houses above the signs, the hill's side faces and laundry, the deep-street signage.
 
 ## Dec 30 15:10 design: review of r12 in reviews/R7.md. The train reads. Shop interiors aren't visible yet (crates and a grey box at the lower corners), the cab is hidden by the near-left eave, the maroon band is too thin, and the hill's colours are too hot.
+
+## Dec 30 15:15 design: review of r14 in reviews/R8.md. People around the car (4–6 at y 0.72–0.86), keep the red-sari mother, cut the bunting to about 4 drooping strings plus laundry, the cab face, solid dark crows, 3 kites.
