@@ -21,6 +21,20 @@ export class Sound {
     const C = this.c, s = C.createBufferSource(); s.buffer = this.white; const f = C.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 900 + Math.random() * 300; f.Q.value = 2;
     const g = C.createGain(); g.gain.setValueAtTime(gain, C.currentTime); g.gain.exponentialRampToValueAtTime(0.001, C.currentTime + 0.09); s.connect(f).connect(g).connect(this.master); s.start(); s.stop(C.currentTime + 0.12);
   }
+  clink() {   // iron chain links knocking: three quick bright knocks
+    for (let k = 0; k < 3; k++) setTimeout(() => this.clack(0.25), k * 70 + Math.random() * 30);
+  }
+  snap() {    // a chain link giving way: a sharp crack and a ring
+    const C = this.c, t = C.currentTime; this.clack(0.6);
+    const o = C.createOscillator(); o.type = 'triangle'; o.frequency.value = 1800 + Math.random() * 400; const g = C.createGain();
+    g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.5); o.connect(g).connect(this.master); o.start(t); o.stop(t + 0.55);
+  }
+  whoosh() {  // the board falling past: filtered noise sweeping down
+    const C = this.c, t = C.currentTime, s = C.createBufferSource(); s.buffer = this.white; s.loop = true;
+    const f = C.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.2; f.frequency.setValueAtTime(1600, t); f.frequency.exponentialRampToValueAtTime(250, t + 0.9);
+    const g = C.createGain(); g.gain.setValueAtTime(0.0, t); g.gain.linearRampToValueAtTime(0.25, t + 0.25); g.gain.linearRampToValueAtTime(0, t + 0.95);
+    s.connect(f).connect(g).connect(this.master); s.start(t); s.stop(t + 1.0);
+  }
   horn() {
     const C = this.c, t = C.currentTime;
     for (const [f0, at, len] of [[440, 0, 0.45], [370, 0.5, 0.7]]) {

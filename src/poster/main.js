@@ -117,7 +117,7 @@ for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => sound.st
 // ---- the loop ----
 const clock = new THREE.Clock(); let t = 0;
 let intro = (q.has('still') || q.has('nointro')) ? null : new Intro(wrap);
-if (intro) await intro.ready;
+if (intro) { await intro.ready; intro.sound = sound; }
 const tv = new THREE.Vector3(), sparkP = new THREE.Vector3();
 const glowP = pic.mat.uniforms.uGlowP.value, glowC = pic.mat.uniforms.uGlowC.value;
 const STILL = q.has('still');
