@@ -65,12 +65,13 @@ export class Drive {
   }
   collide(world, dt) {
     const p = this.pos, half = 0.82, len = CAR_DIMS.length / 2;
+    if (world.walls) { this.collideWalls(world.walls); }
     // footpath: allowed but you climb the kerb
-    const onFoot = Math.abs(p.x) > FOOT.inner - 0.2;
+    const onFoot = !world.walls && Math.abs(p.x) > FOOT.inner - 0.2;
     const ty = onFoot ? FOOT.h : 0; this.vy = lerp(this.vy, ty, 1 - Math.exp(-dt * 14)); p.y = this.vy;
     if (onFoot && Math.abs(this.v) > 12) this.v *= Math.exp(-dt * 0.4);
     // building line
-    const lim = FOOT.outer - half - 0.1, J = world.junction;
+    const lim = world.walls ? 1e9 : FOOT.outer - half - 0.1, J = world.junction;
     if (J && Math.abs(p.x) > lim - 0.5 && p.z < J.zA - 0.3 && p.z > J.zB + 0.3) {
       // turning into a cross street: its walls are the junction's edges, a building closes the far end
       const zMax = J.zA - half - 0.05, zMin = J.zB + half + 0.05, xMax = FOOT.outer + J.depth - 0.6 - len;
@@ -93,6 +94,19 @@ export class Drive {
       }
     }
     this.hit *= Math.exp(-dt * 4);
+  }
+  // real-city buildings: push the car's three body circles out of every wall segment
+  collideWalls(walls) {
+    const p = this.pos, half = 0.82, fx = -Math.sin(this.heading), fz = -Math.cos(this.heading);
+    for (const o of [-1.45, 0, 1.45]) for (const w of walls) {
+      const cx = p.x + fx * o, cz = p.z + fz * o, dx = w[2] - w[0], dz = w[3] - w[1], L2 = dx * dx + dz * dz || 1e-9;
+      const t = clamp(((cx - w[0]) * dx + (cz - w[1]) * dz) / L2, 0, 1), qx = w[0] + dx * t, qz = w[1] + dz * t;
+      const ex = cx - qx, ez = cz - qz, d = Math.hypot(ex, ez);
+      if (d < half && d > 1e-6) {
+        p.x += ex / d * (half - d); p.z += ez / d * (half - d);
+        if ((fx * ex + fz * ez) / d * this.v < -0.3) { this.v *= 0.55; this.hit = 1; }
+      }
+    }
   }
   apply(dt) {
     const { body, wheels } = this.car.userData;

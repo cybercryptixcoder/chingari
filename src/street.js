@@ -48,6 +48,7 @@ export function wetRoad(U) {
   road.customProgramCacheKey = () => 'wetroad';
   road.needsUpdate = true;
 }
+export function sharedMaterials() { return materials(); }
 function materials() {
   if (M) return M;
   const road = roadTexture(4);

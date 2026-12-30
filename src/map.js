@@ -1,0 +1,376 @@
+// The real city: Overture Maps / OpenStreetMap road segments and building
+// footprints for Colaba to Dadar (data/map/, packed by tools/map/build_tiles.py),
+// streamed in 200 m cells around the car. Buildings are extruded on their real
+// footprints and dressed procedurally: a facade atlas of painted window bays
+// and shopfronts (with the design stream's boards), washed in each district's
+// colours, lit windows after dark. Roads are ribbons of the old rough tarmac at
+// their real widths. Map data: Overture Maps Foundation; © OpenStreetMap contributors.
+import * as THREE from 'three';
+import { rng, hash, canvas, tex, clamp } from './util.js';
+import { GeoBuilder, hex, shade } from './geo.js';
+import { ROAD } from './textures.js';
+import { sharedMaterials } from './street.js';
+import { drawBoard } from './design/board.js';
+import { drawShutter } from './design/shutter.js';
+import { districtAt } from './design/districts.js';
+import { periodName } from './design/landmarks.js';
+
+const BASE = './data/map/';
+export const CELL = 200;
+const LOAD_R = 430, DROP_R = 620;
+
+// --- facade atlas: 8 x 8 cells of 256 px --------------------------------------
+const STYLE_KEYS = ['colaba', 'fort', 'marine', 'kalbadevi', 'girgaon', 'bhendi', 'lamington', 'parel', 'dadar', 'bandra'];
+const WASH = {
+  colaba: ['#e9d9b8', '#d8c7a0', '#c9dccb', '#efe2c6', '#e6c9a8'],
+  fort: ['#c9b48a', '#bda67c', '#d2bf96', '#b7a27a', '#cdb99a'],
+  marine: ['#f2e2c0', '#f0c8b8', '#c8e0d0', '#f0e6b8', '#cddff0', '#f6d6a0'],
+  kalbadevi: ['#e2b84c', '#f2bd8e', '#e8a8a2', '#e6d36a', '#a6d6b4', '#8fbcdc'],
+  girgaon: ['#7fc0e0', '#efe6cc', '#e8a8a2', '#a6d6b4', '#c9b2dc', '#e2b84c'],
+  bhendi: ['#6cb4b2', '#a6d6b4', '#e8d0a0', '#d8e8e0', '#c8a8d8', '#f0c8c8'],
+  lamington: ['#cdc6b8', '#e8dcc0', '#b7b4ac', '#d8c8b0', '#a8c4d8'],
+  parel: ['#a8a49a', '#9a968c', '#b8b0a0', '#8f8b84', '#c0b8a8'],
+  dadar: ['#f0e4b8', '#e8d0b0', '#c8dcec', '#f2e2c0', '#d8e8c8'],
+  bandra: ['#f2ede0', '#e8c8a8', '#c8e0d0', '#f0d8c0', '#d8c0d8'],
+};
+const SHUTTER = ['#2f6b3a', '#7a2a22', '#1f5c8c', '#2a7a7a', '#5a3a1a', '#1f6e9c', '#a03030', '#3a3aa0', '#c07a10', '#30404a'];
+
+function paintBay(g, gl, X, Y, S, r, style, k) {
+  // white ground, tinted per building by vertex colour
+  g.fillStyle = '#ffffff'; g.fillRect(X, Y, S, S);
+  for (let i = 0; i < 160; i++) { g.fillStyle = `rgba(${r() < 0.5 ? '255,255,255' : '60,55,45'},${r() * 0.07})`; g.fillRect(X + r() * S, Y + r() * S, 3 + r() * 12, 3 + r() * 12); }
+  const sh = SHUTTER[(k * 3 + 1) % SHUTTER.length];
+  const deco = style === 'marine' || style === 'dadar', stone = style === 'fort', mill = style === 'parel';
+  const ww = mill ? S * 0.28 : deco ? S * 0.56 : S * 0.42, wh = mill ? S * 0.3 : S * 0.5, wx = X + (S - ww) / 2, wy = Y + S * 0.2;
+  // chajja (window hood) and its shadow
+  g.fillStyle = 'rgba(0,0,0,0.22)'; g.fillRect(wx - 14, wy - 12, ww + 28, 12);
+  g.fillStyle = stone ? '#cfc2a2' : '#e4ddd0'; g.fillRect(wx - 16, wy - 18, ww + 32, 7);
+  // black monsoon streaks running down from the sill and the hood
+  for (let i = 0; i < 7; i++) {
+    const sx = wx - 10 + r() * (ww + 20), l = 20 + r() * 80, y0 = r() < 0.5 ? wy + wh + 6 : wy - 11;
+    const gr = g.createLinearGradient(0, y0, 0, y0 + l); gr.addColorStop(0, `rgba(22,24,20,${0.35 + r() * 0.35})`); gr.addColorStop(1, 'rgba(22,24,20,0)');
+    g.fillStyle = gr; g.fillRect(sx, y0, 3 + r() * 9, l);
+  }
+  // frame, glass, shutters
+  g.fillStyle = stone ? '#e2d6b8' : '#efe8dc'; g.fillRect(wx - 6, wy - 6, ww + 12, wh + 12);
+  if (stone) { g.beginPath(); g.arc(wx + ww / 2, wy, ww / 2 + 6, Math.PI, 0); g.fill(); }
+  g.fillStyle = '#17150f'; g.fillRect(wx, wy, ww, wh);
+  if (stone) { g.beginPath(); g.arc(wx + ww / 2, wy, ww / 2, Math.PI, 0); g.fill(); }
+  // what glows at night: the glass and a curtain behind it
+  gl.fillStyle = r() < 0.6 ? '#ffd9a0' : '#e8f4ff'; gl.fillRect(wx + 4, wy + 4, ww - 8, wh - 8);
+  g.fillStyle = `hsl(${r() * 360},${30 + r() * 30}%,${28 + r() * 18}%)`; g.fillRect(wx + ww * 0.15, wy + 4, ww * 0.3, wh - 8);
+  if (!deco && !mill) { // louvred shutters folded open
+    g.fillStyle = sh; g.fillRect(wx - ww * 0.32, wy, ww * 0.3, wh); g.fillRect(wx + ww + ww * 0.02, wy, ww * 0.3, wh);
+    g.fillStyle = 'rgba(0,0,0,0.3)'; for (let y = wy; y < wy + wh; y += 7) { g.fillRect(wx - ww * 0.32, y, ww * 0.3, 2); g.fillRect(wx + ww * 1.02, y, ww * 0.3, 2); }
+  } else { g.strokeStyle = '#3a3a3a'; g.lineWidth = 3; for (let x = wx + ww / 3; x < wx + ww; x += ww / 3) { g.beginPath(); g.moveTo(x, wy); g.lineTo(x, wy + wh); g.stroke(); } }
+  if (style === 'girgaon' || style === 'colaba' || (style === 'kalbadevi' && k % 2)) { // a little balcony rail and laundry
+    g.fillStyle = 'rgba(0,0,0,0.18)'; g.fillRect(X + 10, wy + wh + 6, S - 20, 6);
+    g.strokeStyle = SHUTTER[(k + 4) % SHUTTER.length]; g.lineWidth = 3; g.strokeRect(X + 12, wy + wh - 22, S - 24, 28);
+    for (let x = X + 16; x < X + S - 16; x += 9) { g.beginPath(); g.moveTo(x, wy + wh - 22); g.lineTo(x, wy + wh + 6); g.stroke(); }
+    if (r() < 0.7) { g.fillStyle = `hsl(${r() * 360},70%,55%)`; g.fillRect(X + 20 + r() * (S - 80), wy + wh - 20, 30 + r() * 30, 40 + r() * 20); }
+  }
+  // string course at floor level
+  g.fillStyle = 'rgba(0,0,0,0.14)'; g.fillRect(X, Y + S - 5, S, 5);
+}
+function paintShop(g, gl, X, Y, S, r, k, district) {
+  g.fillStyle = '#ffffff'; g.fillRect(X, Y, S, S);
+  const bh = S * 0.24, oy = Y + bh + 8, oh = S - bh - 8;
+  // painted board across the top (design stream)
+  try { drawBoard(g, X + 2, Y + 2, S - 4, bh, { seed: k * 7919 + 13, district, wear: 0.3 + r() * 0.5 }); } catch (e) { g.fillStyle = '#c8231c'; g.fillRect(X + 2, Y + 2, S - 4, bh); }
+  gl.fillStyle = 'rgba(255,255,255,0.35)'; gl.fillRect(X + 2, Y + 2, S - 4, bh);
+  // opening with goods on shelves, a counter; or a shutter
+  const gr = g.createLinearGradient(0, oy, 0, Y + S); gr.addColorStop(0, '#120e0b'); gr.addColorStop(1, '#2a2119');
+  g.fillStyle = gr; g.fillRect(X + 10, oy, S - 20, oh);
+  for (let sy = oy + 10; sy < Y + S - 40; sy += 20) {
+    g.fillStyle = 'rgba(90,70,50,0.8)'; g.fillRect(X + 14, sy + 14, S - 28, 3);
+    for (let gx = X + 16; gx < X + S - 20; gx += 5 + r() * 7) { g.fillStyle = `hsl(${r() * 360},${35 + r() * 35}%,${35 + r() * 30}%)`; g.fillRect(gx, sy + 2 + r() * 4, 3 + r() * 5, 11 - r() * 4); }
+  }
+  g.fillStyle = 'rgba(70,50,35,0.95)'; g.fillRect(X + S * 0.12, Y + S - 46, S * 0.76, 46);
+  gl.fillStyle = r() < 0.6 ? '#dff2ff' : '#ffd39a'; gl.fillRect(X + 10, oy, S - 20, oh);
+  if (r() < 0.3) { // shutter part way down, the shop's name painted across it
+    const open = r() * 0.6;
+    try { drawShutter(g, X + 10, oy, S - 20, oh, { seed: k * 31 + 7, open }); } catch (e) { /* plain */ }
+    gl.fillStyle = '#000'; gl.fillRect(X + 10, oy, S - 20, oh * (1 - open));
+  }
+  // pillars either side, grime at the foot
+  g.fillStyle = 'rgba(0,0,0,0.12)'; g.fillRect(X, oy, 10, oh); g.fillRect(X + S - 10, oy, 10, oh);
+  const bg = g.createLinearGradient(0, Y + S - 50, 0, Y + S); bg.addColorStop(0, 'rgba(50,40,30,0)'); bg.addColorStop(1, 'rgba(50,40,30,0.6)');
+  g.fillStyle = bg; g.fillRect(X, Y + S - 50, S, 50);
+}
+let ATLAS = null;
+function atlas() {
+  if (ATLAS) return ATLAS;
+  const N = 8, S = 256, [c, g] = canvas(N * S, N * S), [cl, gl] = canvas(N * S, N * S);
+  gl.fillStyle = '#000'; gl.fillRect(0, 0, N * S, N * S);
+  for (let i = 0; i < 32; i++) { const si = Math.min(9, Math.floor(i / 3)); paintBay(g, gl, (i % 8) * S, Math.floor(i / 8) * S, S, rng(900 + i), STYLE_KEYS[si], i); }
+  for (let i = 0; i < 32; i++) paintShop(g, gl, (i % 8) * S, (4 + Math.floor(i / 8)) * S, S, rng(500 + i), i, STYLE_KEYS[i % 10]);
+  const t = tex(c, { aniso: 8 }), tl = tex(cl, { aniso: 4 });
+  ATLAS = { t, tl };
+  return ATLAS;
+}
+
+// wall material: the atlas tiled by world metres, a different cell per building
+function wallMaterial(U) {
+  const A = atlas();
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 });
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.tAtlas = { value: A.t }; sh.uniforms.tLit = { value: A.tl }; sh.uniforms.night = U.night; sh.uniforms.wet = U.wet;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 wuv; attribute vec4 cells; attribute vec2 gh;\nvarying vec2 vW; varying vec4 vCells; varying vec2 vGh;')
+      .replace('#include <uv_vertex>', '#include <uv_vertex>\nvW = wuv; vCells = cells; vGh = gh;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      uniform sampler2D tAtlas, tLit; uniform float night, wet; varying vec2 vW; varying vec4 vCells; varying vec2 vGh;
+      float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }`)
+      .replace('#include <map_fragment>', `
+        bool shop = vW.y < vGh.x;
+        vec2 cell = shop ? vCells.zw : vCells.xy;
+        vec2 period = shop ? vec2(4.2, vGh.x) : vec2(3.2, 3.2);
+        vec2 q = shop ? vec2(vW.x / period.x, vW.y / period.y) : vec2(vW.x / period.x, (vW.y - vGh.x) / period.y);
+        vec2 tileId = floor(q);
+        vec2 f = fract(q);
+        vec2 auv = (cell + 0.012 + vec2(f.x, 1.0 - f.y) * 0.976) / 8.0; auv.y = 1.0 - auv.y;
+        vec2 dq = vec2(1.0 / 8.0) * 0.976;
+        vec4 tc = textureGrad(tAtlas, auv, dFdx(q) * dq, dFdy(q) * dq);
+        diffuseColor.rgb *= tc.rgb;
+        vec3 lit = textureGrad(tLit, auv, dFdx(q) * dq, dFdy(q) * dq).rgb;
+        float on = step(shop ? 0.25 : 0.55, h21(tileId + vGh.y * 13.1));
+        vec3 glow = lit * on * night;
+      `)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += glow * 1.6;')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.45, wet * 0.6);');
+  };
+  m.customProgramCacheKey = () => 'citywall';
+  return m;
+}
+
+function groundTexture() {
+  const [c, g] = canvas(256, 256), r = rng(41);
+  g.fillStyle = '#7a6e5e'; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 2500; i++) { const v = 90 + r() * 60 | 0; g.fillStyle = `rgba(${v},${v - 8},${v - 20},${0.15 + r() * 0.3})`; g.fillRect(r() * 256, r() * 256, 1 + r() * 6, 1 + r() * 6); }
+  for (let i = 0; i < 25; i++) { g.fillStyle = `rgba(40,35,28,${0.04 + r() * 0.08})`; g.beginPath(); g.ellipse(r() * 256, r() * 256, 8 + r() * 30, 5 + r() * 20, r() * 3, 0, 7); g.fill(); }
+  const t = tex(c, { repeat: true }); return t;
+}
+
+// --- data -------------------------------------------------------------------
+export class City {
+  constructor(scene) {
+    this.scene = scene; this.index = null; this.regions = new Map(); this.cells = new Map(); this.queue = [];
+    this.U = { night: { value: 0 }, wet: { value: 0 } };
+    const m = sharedMaterials();
+    this.m = { road: m.road, metal: m.metal, lamp: m.lamp, wall: wallMaterial(this.U), roof: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }) };
+    const gt = groundTexture(); gt.repeat.set(400, 400);
+    this.ground = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600), new THREE.MeshStandardMaterial({ map: gt, roughness: 1 }));
+    this.ground.rotation.x = -Math.PI / 2; this.ground.position.y = -0.03; this.ground.receiveShadow = true; scene.add(this.ground);
+    this.ready = this.load();
+  }
+  async load() {
+    this.index = await (await fetch(BASE + 'index.json')).json();
+    this.have = new Set(this.index.regions.map((r) => r[0] + ',' + r[1]));
+    const [lat0, lon0] = this.index.origin; this.lat0 = lat0; this.lon0 = lon0; this.MX = 111320 * Math.cos(lat0 * Math.PI / 180); this.MZ = 110574;
+  }
+  toLatLon(x, z) { return [this.lat0 - z / this.MZ, this.lon0 + x / this.MX]; }
+  region(i, j) {
+    const key = i + ',' + j; if (this.regions.has(key)) return this.regions.get(key);
+    const rec = { data: null, p: null }; this.regions.set(key, rec);
+    if (!this.have || !this.have.has(key)) { rec.data = { b: [], r: [], n: [] }; this.bucket(rec, i, j); return rec; }
+    rec.p = fetch(BASE + `r_${i}_${j}.json`).then((r) => r.json()).then((d) => { rec.data = d; this.bucket(rec, i, j); }).catch(() => { rec.data = { b: [], r: [], n: [] }; this.bucket(rec, i, j); });
+    return rec;
+  }
+  // decode a region into absolute metres and sort it into cells
+  bucket(rec, i, j) {
+    const R = this.index ? this.index.region : 1000, ox = i * R, oz = j * R, d = rec.data;
+    const dec = (a) => { const out = []; for (let k = 0; k < a.length; k += 2) out.push([ox + a[k] / 10, oz + a[k + 1] / 10]); return out; };
+    rec.roads = d.r.map(([cls, ni, w, pts]) => ({ cls, name: d.n[ni] || '', w, pts: dec(pts) }));
+    rec.bld = d.b.map(([h, f, cls, pts], k) => ({ h: h / 10, f, cls, pts: dec(pts), id: hash(i, j, k) }));
+    rec.cells = new Map();
+    const put = (cx, cz, kind, o) => { const key = cx + ',' + cz; if (!rec.cells.has(key)) rec.cells.set(key, { b: [], r: [] }); rec.cells.get(key)[kind].push(o); };
+    for (const b of rec.bld) { let x = 0, z = 0; for (const p of b.pts) { x += p[0]; z += p[1]; } b.cx = x / b.pts.length; b.cz = z / b.pts.length; put(Math.floor(b.cx / CELL), Math.floor(b.cz / CELL), 'b', b); }
+    for (const rd of rec.roads) { // a road goes into every cell its points touch
+      const seen = new Set(); for (const p of rd.pts) { const k = Math.floor(p[0] / CELL) + ',' + Math.floor(p[1] / CELL); if (!seen.has(k)) { seen.add(k); const [a, b] = k.split(',').map(Number); put(a, b, 'r', rd); } }
+    }
+  }
+  // all roads and buildings of a cell, wherever their region file is
+  cellData(cx, cz) {
+    const R = this.index.region, i = Math.floor(cx * CELL / R), j = Math.floor(cz * CELL / R), out = { b: [], r: [] }, seenR = new Set();
+    for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) {
+      const rec = this.region(i + di, j + dj); if (!rec.data) return null;
+      const c = rec.cells.get(cx + ',' + cz); if (!c) continue;
+      out.b.push(...c.b); for (const rd of c.r) if (!seenR.has(rd)) { seenR.add(rd); out.r.push(rd); }
+    }
+    return out;
+  }
+  update(pos, budgetMs = 6) {
+    if (!this.index) return;
+    this.ground.position.x = Math.round(pos.x / 50) * 50; this.ground.position.z = Math.round(pos.z / 50) * 50;
+    const pcx = Math.floor(pos.x / CELL), pcz = Math.floor(pos.z / CELL), n = Math.ceil(LOAD_R / CELL);
+    for (let a = pcx - n; a <= pcx + n; a++) for (let b = pcz - n; b <= pcz + n; b++) {
+      const key = a + ',' + b; if (this.cells.has(key)) continue;
+      const d = Math.hypot((a + 0.5) * CELL - pos.x, (b + 0.5) * CELL - pos.z); if (d > LOAD_R + CELL * 0.71) continue;
+      const c = { key, a, b, group: new THREE.Group(), walls: [], roads: [], ready: false, it: null }; this.cells.set(key, c); this.queue.push(c);
+    }
+    for (const [key, c] of this.cells) if (Math.hypot((c.a + 0.5) * CELL - pos.x, (c.b + 0.5) * CELL - pos.z) > DROP_R) {
+      this.scene.remove(c.group); c.group.traverse((o) => o.geometry && o.geometry.dispose()); this.cells.delete(key); this.queue = this.queue.filter((q) => q !== c);
+    }
+    this.queue.sort((p, q) => Math.hypot((p.a + 0.5) * CELL - pos.x, (p.b + 0.5) * CELL - pos.z) - Math.hypot((q.a + 0.5) * CELL - pos.x, (q.b + 0.5) * CELL - pos.z));
+    const t0 = performance.now();
+    while (this.queue.length && performance.now() - t0 < budgetMs) {
+      const c = this.queue[0];
+      if (!c.it) { const d = this.cellData(c.a, c.b); if (!d) break; c.data = d; c.it = this.build(c); }
+      if (c.it.next().done) { c.ready = true; this.scene.add(c.group); this.queue.shift(); }
+    }
+  }
+  *build(c) {
+    const { b: blds, r: roads } = c.data, m = this.m;
+    // roads: ribbons at their real width, bigger roads drawn over smaller ones
+    const RANK = { motorway: 6, trunk: 5, primary: 4, secondary: 3, tertiary: 2, residential: 1 };
+    const rg = new GeoBuilder(), lamps = new GeoBuilder(), heads = new GeoBuilder();
+    for (const rd of roads) {
+      const y = 0.015 + (RANK[rd.cls] || 0) * 0.004, hw = rd.w / 2; let v = 0;
+      c.roads.push(rd);
+      for (let k = 0; k + 1 < rd.pts.length; k++) {
+        const [x0, z0] = rd.pts[k], [x1, z1] = rd.pts[k + 1], dx = x1 - x0, dz = z1 - z0, L = Math.hypot(dx, dz) || 1e-6;
+        const nx = -dz / L * hw, nz = dx / L * hw, v1 = v + L / ROAD.tileLen, ext = Math.min(hw, 2) / L; // overlap a little at bends
+        const ax = x0 - dx * ext, az = z0 - dz * ext, bx = x1 + dx * ext, bz = z1 + dz * ext;
+        rg.quad([ax - nx, y, az - nz], [ax + nx, y, az + nz], [bx + nx, y, bz + nz], [bx - nx, y, bz - nz], [1, v, 0, v1]);
+        // street lamps along the bigger roads, on alternate sides
+        if ((RANK[rd.cls] || 0) >= 2) for (let s = (hash(c.a, c.b, k) % 30); s < L; s += 34) {
+          const t = s / L, side = (Math.floor((v * ROAD.tileLen + s) / 34) % 2) ? 1 : -1, px = x0 + dx * t + nx / hw * (hw + 0.8) * side, pz = z0 + dz * t + nz / hw * (hw + 0.8) * side;
+          if (Math.floor(px / CELL) !== c.a || Math.floor(pz / CELL) !== c.b) continue;
+          lamps.cyl(px, 0, pz, 7.6, 0.1, 0.065, hex('#4d4a44'), 6);
+          const ax2 = px - nx / hw * 1.4 * side, az2 = pz - nz / hw * 1.4 * side;
+          lamps.rod([px, 7.5, pz], [ax2, 7.7, az2], 0.045, hex('#4d4a44'), 4);
+          heads.box(ax2 - 0.22, 7.5, az2 - 0.22, ax2 + 0.22, 7.62, az2 + 0.22, [1, 1, 1]);
+          c.walls.push({ pole: true, x: px, z: pz, r: 0.2 });
+        }
+        v = v1;
+      }
+    }
+    if (!rg.empty) { const mr = new THREE.Mesh(rg.build(), m.road); mr.receiveShadow = true; c.group.add(mr); }
+    if (!lamps.empty) { const ml = new THREE.Mesh(lamps.build(), m.metal); ml.castShadow = true; c.group.add(ml); }
+    if (!heads.empty) c.group.add(new THREE.Mesh(heads.build(), m.lamp));
+    yield;
+    // infill: where the map has no building beside a road, line it with procedural ones so streets
+    // read as the continuous walls of shops and chawls they were (OSM coverage of Bombay is patchy)
+    const RANKB = { primary: 1, secondary: 1, tertiary: 1, residential: 1, unclassified: 1, living_street: 1, trunk: 1, unknown: 1 };
+    const bbox = blds.map((b) => { let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const p of b.pts) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[1]); z1 = Math.max(z1, p[1]); } return [x0, z0, x1, z1]; });
+    const occupied = (x, z) => { for (let i = 0; i < blds.length; i++) { const bb = bbox[i]; if (x < bb[0] - 1 || x > bb[2] + 1 || z < bb[1] - 1 || z > bb[3] + 1) continue; if (inPoly(x, z, blds[i].pts)) return true; } return false; };
+    const onRoad = (x, z) => { for (const rd of roads) for (let k = 0; k + 1 < rd.pts.length; k++) if (segDist(x, z, rd.pts[k], rd.pts[k + 1]) < rd.w / 2 + 0.4) return true; return false; };
+    const infill = [];
+    for (const rd of roads) {
+      if (!RANKB[rd.cls]) continue;
+      const rr = rng(hash(Math.round(rd.pts[0][0] * 10), Math.round(rd.pts[0][1] * 10)));
+      for (let k = 0; k + 1 < rd.pts.length; k++) {
+        const [x0, z0] = rd.pts[k], [x1, z1] = rd.pts[k + 1], dx = x1 - x0, dz = z1 - z0, L = Math.hypot(dx, dz); if (L < 9) continue;
+        const tx = dx / L, tz = dz / L, nx = -tz, nz = tx;
+        for (const side of [-1, 1]) for (let s = 2; s + 5 < L - 2; ) {
+          const w = 5 + rr() * 8, dep = 9 + rr() * 7, off = rd.w / 2 + 1.6 + rr() * 1.2;
+          if (s + w > L - 2) break;
+          const a = [x0 + tx * s + nx * off * side, z0 + tz * s + nz * off * side], b = [a[0] + tx * w, a[1] + tz * w];
+          const c2 = [b[0] + nx * dep * side, b[1] + nz * dep * side], d2 = [a[0] + nx * dep * side, a[1] + nz * dep * side];
+          const mx = (a[0] + c2[0]) / 2, mz = (a[1] + c2[1]) / 2;
+          s += w + (rr() < 0.12 ? 2 + rr() * 3 : 0); // the odd galli between buildings
+          if (Math.floor(mx / CELL) !== c.a || Math.floor(mz / CELL) !== c.b) continue;
+          const ins = (p, t) => [p[0] + nx * side * t, p[1] + nz * side * t];
+          const probe = [[mx, mz], ins(a, 0.4), ins(b, 0.4), c2, d2, [(c2[0] + d2[0]) / 2, (c2[1] + d2[1]) / 2], ins([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], 0.4)];
+          if (probe.some(([px, pz]) => occupied(px, pz) || onRoad(px, pz)) || infill.some((q) => inPoly(mx, mz, q.pts))) continue;
+          const pts = [a, b, c2, d2]; if (polySigned(pts) < 0) pts.reverse();
+          const nb = { pts, cx: mx, cz: mz, h: 0, f: 0, cls: 'infill', id: hash(Math.round(mx * 10), Math.round(mz * 10)) };
+          infill.push(nb);
+        }
+      }
+    }
+    yield;
+    blds.push(...infill); if (typeof window !== "undefined" && window.__dbgCity) console.log("cell", c.key, "real", blds.length - infill.length, "infill", infill.length, "roads", roads.length, roads.map((r) => r.cls).join("/").slice(0, 80));
+    // buildings: extruded footprints, the facade atlas wrapped round them
+    const P = [], N = [], C = [], W = [], CE = [], GH = [], roof = new GeoBuilder();
+    const near = (x, z) => { let best = 1e9; for (const rd of roads) for (let k = 0; k + 1 < rd.pts.length; k++) { const d = segDist(x, z, rd.pts[k], rd.pts[k + 1]) - rd.w / 2; if (d < best) best = d; } return best; };
+    let n = 0;
+    for (const b of blds) {
+      const r = rng(b.id), [lat, lon] = this.toLatLon(b.cx, b.cz), dist = districtAt(lat, lon);
+      const style = r() < dist.nextWeight ? dist.next : dist.style, si = Math.max(0, STYLE_KEYS.indexOf(style));
+      const area = polyArea(b.pts);
+      let floors = b.f || 0, H;
+      if (b.h > 2) H = b.h;
+      else {
+        if (!floors) floors = area > 2500 ? 1 + (r() * 2 | 0) : area < 50 ? 1 + (r() * 2 | 0) : area < 200 ? 2 + (r() * 3 | 0) : 3 + (r() * 4 | 0);
+        if (style === 'parel' && area > 800) floors = Math.min(floors, 2);
+        H = 4.2 + (floors - 1) * 3.2 + 0.8;
+      }
+      const gh = Math.min(4.2, H - 0.5), wash = hex(r.pick(WASH[style] || WASH.kalbadevi)), wallC = shade(wash, 0.92 + r() * 0.1);
+      const up = 3 * Math.min(si, 9) + (r() * 3 | 0), upCell = [Math.min(31, up) % 8, Math.floor(Math.min(31, up) / 8)];
+      let u = 0; const pts = b.pts, L = pts.length;
+      for (let k = 0; k < L; k++) {
+        let p = pts[k], q = pts[(k + 1) % L]; const ex = q[0] - p[0], ez = q[1] - p[1], el = Math.hypot(ex, ez); if (el < 0.05) continue;
+        // which way is out: away from the centre
+        let nx = -ez / el, nz = ex / el; const mx = (p[0] + q[0]) / 2 - b.cx, mz = (p[1] + q[1]) / 2 - b.cz;
+        if (nx * mx + nz * mz < 0) { nx = -nx; nz = -nz; [p, q] = [q, p]; }
+        const front = el > 2.5 && near((p[0] + q[0]) / 2 + nx * 2, (p[1] + q[1]) / 2 + nz * 2) < 9;
+        const shopI = hash(b.id, k) % 32, sc = [shopI % 8, 4 + Math.floor(shopI / 8)];
+        const g0 = front ? gh : 0;
+        // two triangles: p0 p1 q1, p0 q1 q0 (normal out)
+        const quad = [[p[0], 0, p[1], u, 0], [q[0], 0, q[1], u + el, 0], [q[0], H, q[1], u + el, H], [p[0], H, p[1], u, H]];
+        for (const i of [0, 1, 2, 0, 2, 3]) {
+          const v = quad[i]; P.push(v[0], v[1], v[2]); N.push(nx, 0, nz); C.push(...wallC); W.push(v[3], v[4]);
+          CE.push(upCell[0], upCell[1], sc[0], sc[1]); GH.push(g0, b.id % 977);
+        }
+        c.walls.push([p[0], p[1], q[0], q[1]]);
+        u += el;
+      }
+      // flat roof with a lip of darker concrete, a black water tank on some
+      const shape = pts.map((p) => new THREE.Vector2(p[0], p[1])), tris = THREE.ShapeUtils.triangulateShape(shape, []);
+      const rc = shade(hex(r() < 0.5 ? '#8a8378' : '#6f685e'), 0.9 + r() * 0.15);
+      for (const [a0, a1, a2] of tris) roof.tri([pts[a0][0], H, pts[a0][1]], [pts[a2][0], H, pts[a2][1]], [pts[a1][0], H, pts[a1][1]], rc);
+      if (floors >= 3 && area > 60 && r() < 0.45) roof.cyl(b.cx + (r() - 0.5) * 3, H, b.cz + (r() - 0.5) * 3, H + 1.3, 0.6, 0.6, hex('#1c1c1c'), 10);
+      if (++n % 120 === 0) yield;
+    }
+    if (P.length) {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+      g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('wuv', new THREE.Float32BufferAttribute(W, 2));
+      g.setAttribute('cells', new THREE.Float32BufferAttribute(CE, 4)); g.setAttribute('gh', new THREE.Float32BufferAttribute(GH, 2));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(W.length), 2));
+      const mw = new THREE.Mesh(g, m.wall); mw.castShadow = true; mw.receiveShadow = true; c.group.add(mw);
+    }
+    if (!roof.empty) { const mr = new THREE.Mesh(roof.build(), m.roof); mr.castShadow = true; mr.receiveShadow = true; c.group.add(mr); }
+  }
+  // --- queries used by the game --------------------------------------------
+  wallsNear(x, z, R = 14) {
+    const out = [], poles = [];
+    for (const c of this.cells.values()) {
+      if (!c.ready || Math.abs((c.a + 0.5) * CELL - x) > CELL / 2 + R || Math.abs((c.b + 0.5) * CELL - z) > CELL / 2 + R) continue;
+      for (const w of c.walls) {
+        if (w.pole) { if (Math.abs(w.x - x) < R && Math.abs(w.z - z) < R) poles.push(w); continue; }
+        if (Math.min(w[0], w[2]) - R > x || Math.max(w[0], w[2]) + R < x || Math.min(w[1], w[3]) - R > z || Math.max(w[1], w[3]) + R < z) continue;
+        out.push(w);
+      }
+    }
+    return { walls: out, poles };
+  }
+  nearestRoad(x, z, R = 40) {
+    let best = null, bd = R;
+    for (const c of this.cells.values()) {
+      if (!c.ready || Math.abs((c.a + 0.5) * CELL - x) > CELL / 2 + R || Math.abs((c.b + 0.5) * CELL - z) > CELL / 2 + R) continue;
+      for (const rd of c.roads) for (let k = 0; k + 1 < rd.pts.length; k++) {
+        const d = segDist(x, z, rd.pts[k], rd.pts[k + 1]);
+        if (d < bd) { bd = d; const [x0, z0] = rd.pts[k], [x1, z1] = rd.pts[k + 1]; best = { rd, d, dir: Math.atan2(-(x1 - x0), -(z1 - z0)), k }; }
+      }
+    }
+    return best;
+  }
+  roadName(rd) { return rd && rd.name ? periodName(rd.name) : ''; }
+  setNight(n) { this.U.night.value = n; this.m.lamp.emissiveIntensity = n * 6; }
+  setWet(k) { this.U.wet.value = k; }
+  // roads around a point, for the minimap (absolute metres)
+  roadsNear(x, z, R) {
+    const out = new Set();
+    for (const c of this.cells.values()) if (c.ready && Math.abs((c.a + 0.5) * CELL - x) < CELL / 2 + R && Math.abs((c.b + 0.5) * CELL - z) < CELL / 2 + R) for (const rd of c.roads) out.add(rd);
+    return out;
+  }
+}
+function segDist(x, z, a, b) {
+  const dx = b[0] - a[0], dz = b[1] - a[1], L2 = dx * dx + dz * dz || 1e-9;
+  const t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / L2, 0, 1);
+  return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t);
+}
+function inPoly(x, z, p) { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { if ((p[i][1] > z) !== (p[j][1] > z) && x < (p[j][0] - p[i][0]) * (z - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) c = !c; } return c; }
+function polySigned(p) { let s = 0; for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length]; s += a[0] * b[1] - b[0] * a[1]; } return s / 2; }
+function polyArea(p) { let s = 0; for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length]; s += a[0] * b[1] - b[0] * a[1]; } return Math.abs(s / 2); }

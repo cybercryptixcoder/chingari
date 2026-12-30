@@ -14,6 +14,7 @@ const FONTS = [...new Set([...SIGN_FONTS, ...Object.values(DESIGN_FONTS).flat()]
 import { Drive, ChaseCam } from './drive.js';
 import { Traffic } from './traffic.js';
 import { People } from './people.js';
+import { City } from './map.js';
 import { Audio } from './audio.js';
 
 const q = new URLSearchParams(location.search);
@@ -28,15 +29,19 @@ addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); ca
 
 const sky = new Sky(renderer, scene); sky.setHour(q.get('hour') ? +q.get('hour') : 10.5);
 await Promise.race([Promise.all(FONTS.map((f) => document.fonts.load(`40px "${f}"`))), new Promise((r) => setTimeout(r, 3000))]);
-const street = new Street(scene);
+// the real city (default) or the old endless street (?mode=street)
+const MAPMODE = q.get('mode') !== 'street';
+const city = MAPMODE ? new City(scene) : null;
+const street = MAPMODE ? { update() {}, setNight(n) { city.setNight(n); }, setWet(k) { city.setWet(k); }, junctionAt: () => null, colliders: () => [] } : new Street(scene);
+let snapped = !MAPMODE; window.__dbgCity = q.get('dbg');
 const car = buildAmbassador({ color: 0xefe9da }); car.position.set(-1.6, 0, -6 - (+q.get('z') || 0)); scene.add(car); // ?z=metres starts further down the street
 const drive = new Drive(car), chase = new ChaseCam(cam);
 // headlights: one spot light that the car carries, on after dusk
 const beam = new THREE.SpotLight(0xffe2b0, 0, 70, 0.55, 0.6, 1.4); beam.position.set(0, 0.8, -2.1); beam.target.position.set(0, 0, -20);
 car.add(beam, beam.target);
 street.update(car.position.z, 0, true);
-const traffic = new Traffic(scene);
-const people = new People(scene);
+const traffic = MAPMODE ? { update() {}, setNight() {}, obstacles: () => [], honks: [] } : new Traffic(scene);
+const people = MAPMODE ? { update() {}, rain: 0 } : new People(scene);
 const audio = new Audio();
 const rain = new Rain(scene); // N toggles the monsoon; ?rain=1 starts in it
 if (q.get('rain')) { rain.target = 1; rain.amount = 1; }
@@ -121,8 +126,18 @@ function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   const inp = input();
   if (auto) { inp.throttle = 0.6; if (!drive.v) drive.v = 11; }
-  world.junction = street.junctionAt(car.position.z);
-  world.obstacles = street.colliders(car.position.z).filter((c) => c.pole).concat(traffic.obstacles());
+  if (MAPMODE) {
+    city.update(car.position);
+    if (!snapped) { // start on the nearest real road, pointing along it
+      const nr = city.nearestRoad(car.position.x, car.position.z, 400);
+      if (nr) { const [x0, z0] = nr.rd.pts[nr.k], [x1, z1] = nr.rd.pts[nr.k + 1]; car.position.set((x0 + x1) / 2, 0, (z0 + z1) / 2); drive.heading = nr.dir; snapped = true; }
+    }
+    const near = city.wallsNear(car.position.x, car.position.z);
+    world.walls = near.walls; world.obstacles = near.poles.concat(traffic.obstacles());
+  } else {
+    world.junction = street.junctionAt(car.position.z);
+    world.obstacles = street.colliders(car.position.z).filter((c) => c.pole).concat(traffic.obstacles());
+  }
   traffic.update(dt, drive); traffic.setNight(sky.nightLevel); people.update(dt, drive, traffic);
   audio.update(dt, drive, inp);
   for (const h of traffic.honks.splice(0)) audio.honk(h.kind, h.x - car.position.x, h.z - car.position.z);

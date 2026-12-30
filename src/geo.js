@@ -48,6 +48,13 @@ export class GeoBuilder {
       this.quad(p(A, o0), p(A, o1), p(B, o1), p(B, o0), [0, 0, 1, 1], col);
     }
   }
+  // one triangle, counter-clockwise seen from the front
+  tri(a, b, c, col = [1, 1, 1]) {
+    const e1 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], e2 = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+    let nx = e1[1] * e2[2] - e1[2] * e2[1], ny = e1[2] * e2[0] - e1[0] * e2[2], nz = e1[0] * e2[1] - e1[1] * e2[0];
+    const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+    for (const q of [a, b, c]) { this.p.push(q[0], q[1], q[2]); this.n.push(nx, ny, nz); this.uv.push(q[0] * 0.25, q[2] * 0.25); this.c.push(col[0], col[1], col[2]); }
+  }
   get empty() { return this.p.length === 0; }
   build() {
     const g = new THREE.BufferGeometry();
