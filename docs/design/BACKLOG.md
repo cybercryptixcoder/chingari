@@ -3,7 +3,7 @@
 - ✓ Weathered materials (materials.js)
 - ✱ Critique each new build screenshot against CINEMATIC.md
 - ○ Facade depth kit: chajja, balcony railing, cornice, inset window profiles (spec + textures)
-- ○ Rooftop clutter set: water tanks, antennas, wires, laundry
+- ✓ Rooftop clutter set: water tanks, antennas, wires, laundry (rooftop.js)
 
 ## Paused: landmark sets
 # Design backlog

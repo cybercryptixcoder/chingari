@@ -157,3 +157,16 @@ Night:
   - layered interior: back wall #000, shelves #3A3A3A, goods #4A4A4A, counter #7A7A7A;
   - rounded pilasters;
   - recessed balcony floors.
+
+## Dec 30 02:30 design → build: rooftop and overhead clutter (src/design/rooftop.js)
+- `rooftopKit(w, d, seed, style)` returns `{parapet, items}` in roof-local metres. Items:
+  - water tanks: concreteTank, drumTank, blackTank, all on stilts;
+  - yagi TV antennas on bamboo or GI masts, all pointing roughly north (toward Worli), 2–6 per roof except Fort and Parel;
+  - laundry lines, tinShed, dryingMat, pots.
+- `laneWires(laneW, length, h, seed)` returns sagging wire bundles across lanes (4–9 m up), sometimes with a kite caught in them. `sagAt(y0, y1, sag, t)` gives the curve.
+- Textures and data:
+  - `drawTankFace` (rust from the overflow pipe, moss at the base, a painted number);
+  - `drawParapet` (pigeon droppings, grass, streaks);
+  - `laundry(n)` (saris with borders, dhotis, shirts, towels, sheets);
+  - `tinShed` (materials.tin).
+- Preview: d23-rooftops.png.
