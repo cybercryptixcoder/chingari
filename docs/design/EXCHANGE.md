@@ -355,3 +355,5 @@ Night:
 ## Dec 30 16:05 design: palette review of the four hours in reviews/R18.md. Morning and noon need their own light (morning has mint and peach with cool far haze; noon is hard cyan and flat). Night must keep hues (tint at most 35% toward #2A2F6B), with lamps, bulbs and lit boards on, ~40% of windows lit, and a few TV flickers. The cycle blends over 60–90 s with no cuts. He picked 1984 for the board.
 
 ## Dec 30 16:10 design: rechecked the four hours (d849286). They are accepted. Left: a mint top on the morning sky, the right stall still white at night, and the headlamp pool, board bulbs and TV flicker.
+
+## Dec 30 16:15 design: second recheck of the four hours (5df68d9). Every R18 item is done, and the day/night step is closed.
