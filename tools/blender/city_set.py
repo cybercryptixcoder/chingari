@@ -239,7 +239,7 @@ def street_side(sg, seeds, start_y, end_y, P, names, heights, looks=()):
 # his image: on the left a big orange house with wooden shutters and laundry, then a turquoise one under a tiled roof;
 # on the right a cream-ochre house under tiles. The rest stay each their own.
 street_side(-1, 1000, 3.0, 19.0, P_near, [SHOP_NAMES[i] for i in (2, 4, 6, 8)], [2, 2, 2, 2, 2],
-            [dict(wall=H('#E07A3A'), roof='tile', eave=0.7, balconies=True, gable=False), dict(wall=H('#4FB3A0'), roof='tile', eave=0.9, gable=True)])
+            [dict(wall=H('#E07A3A'), roof='flat', eave=0.3, balconies=True, gable=False), dict(wall=H('#4FB3A0'), roof='tile', eave=0.9, gable=True)])
 street_side(1, 2000, 3.0, 19.0, P_near, [SHOP_NAMES[i] for i in (1, 5, 7, 9)], [2, 2, 2, 3, 2], [dict(wall=H('#E9C27A'), roof='tile', eave=1.0, balconies=True, gable=False)])
 near = P_near.build(); shops = P_shop.build()
 
@@ -282,14 +282,14 @@ rs = random.Random(4242)
 # on the left, a provision store on the right, each under its own striped awning, under the hero signs
 shopfront(P_sp, frame(-4.75, 4.6, 0, math.pi / 2 - 0.55), 6.4, 2.9, 7101, 'cafe')
 shopfront(P_sp, frame(4.75, 4.9, 0, -(math.pi / 2 - 0.55)), 6.0, 2.9, 7102, 'shop')
-jar_counter(P_sp, frame(-2.85, 4.2, 0, -0.45), 2.4, rs)
-crates(P_sp, -2.3, 2.3, 3, rs); crates(P_sp, -3.0, 1.9, 2, rs)
+jar_counter(P_sp, frame(-2.7, 3.0, 0, -0.55), 2.4, rs)
+# (no crate stack at the lower left: the cafe's lit interior shows there, design R7)
 for k in range(3): P_sp.cyl(frame(-2.9 + k * 0.3, 5.4, 2.2), 0.07, 0.14, H('#FFE7A0'), 8, glow=True)
 P_sp.box(frame(-2.6, 7.0, 0, -0.2), 1.6, 0.4, 0.45, {'front': H('#7A4A22'), 'top': H('#9B6A32')})          # a bench
 # right: the cook's stall, a steel table with a big kadhai on the flame, vessels, a kettle, sacks and a bucket, under blue
 
 T = frame(2.9, 5.2, 0, 0.45)
-P_sp.box(T, 2.2, 1.0, 0.85, {'front': H('#9AA3A8'), 'side': H('#7F888C'), 'top': H('#C2C8CC')})
+P_sp.box(T, 2.2, 1.0, 0.85, {'front': H('#3A78B8'), 'side': H('#2E5F92'), 'top': H('#C2C8CC')})   # a blue-painted stall with a steel top
 P_sp.cyl(T @ Matrix.Translation((-0.4, 0, 0.85)), 0.22, 0.18, H('#2A2A2E'))                             # the stove
 P_sp.cyl(T @ Matrix.Translation((-0.4, 0, 1.03)), 0.42, 0.12, H('#3A3430'), 14, top=H('#E8A040'))      # the kadhai, oil hot
 for k in range(3): P_sp.cyl(T @ Matrix.Translation((0.25 + k * 0.28, 0.15, 0.85)), 0.12, 0.22 + k * 0.05, H('#C9CED2'), 10, top=H('#E8D9B0'))

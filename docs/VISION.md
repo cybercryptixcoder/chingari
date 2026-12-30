@@ -385,3 +385,9 @@ Next, in order:
 - Train: doorways are open and warm-lit with commuters standing in them, and the coaches sit close together (thin gaps), so the rake reads as one long body.
 - The hero still opens with the cab's face about a third in from the left (the train still runs every 40 s).
 - Round 12b: the deep street gets small painted blade signs hanging off the walls and two cast-iron lamp posts with sodium lanterns (design R6).
+
+### Build round 13 (Dec 30, ~15:30 UTC), from design review R7 (docs/design/reviews/R7.md)
+- Wall paints now come only from the design stream's ten (src/design/poster.js): no lime or neon orange on the hill.
+- Lower left: the crate stack is gone; the cafe's teal jar counter stands forward with its jars, in front of the lit interior. Lower right: the cook's stall is painted blue with a steel top.
+- The near-left orange house has a flat roof now, so no eave crosses the train's cab.
+- The coaches' maroon band is thicker (about a quarter of the visible body).

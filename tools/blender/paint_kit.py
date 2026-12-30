@@ -13,8 +13,7 @@ def side_of(c, k=0.76):
     u = H('#5a3020'); s = mul(c, k); s = mix(s, u, 0.12); return (min(1, s[0] * 1.03), s[1], s[2] * 0.96)
 
 # ---- the palette (docs/design/NORTH-STAR.md section 4) ----
-WALLS = [H(c) for c in ('#E8B735', '#3FA1C4', '#D8553A', '#E56631', '#5FB29B', '#7CC3AE', '#E07A3A', '#4FB3A0', '#E8C98A',
-                        '#EBC24A', '#D9C27A', '#2FB7C4', '#E6604A', '#F28C3A', '#7FB8D8', '#9AD04F', '#E8892F', '#4A8FD6', '#F3D9A0')]
+WALLS = [H(c) for c in ('#E8B735', '#3FA1C4', '#D8553A', '#E56631', '#5FB29B', '#7CC3AE', '#E07A3A', '#4FB3A0', '#E8C98A', '#EBC24A')]   # the design stream's ten wall paints (src/design/poster.js)
 TILE = [H(c) for c in ('#C2522F', '#B4402C', '#D0603A', '#A8452A')]
 TIN = [H(c) for c in ('#A8806A', '#9A938A', '#8D9AA3', '#B0A49A')]
 RUST = H('#8A4A2A')

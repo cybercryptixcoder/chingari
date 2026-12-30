@@ -39,7 +39,7 @@ def coach(name, idx, cab=False):
             for sy in (-1, 1):
                 P.cyl(F(bx + wx, sy * (Wd / 2 - 0.55), 0.48) @ Matrix.Rotation(math.pi / 2, 4, 'X'), 0.46, 0.12, H('#1E1816'), 14, top=H('#5A524C'))
     # the body: maroon band below, cream-yellow above; the side facing us carries the openings
-    z0 = 0.9; zb = 1.6; zt = Hc - 0.35          # maroon about a quarter of the side, cream-yellow the rest (design R5)
+    z0 = 0.9; zb = 2.05; zt = Hc - 0.35          # maroon about a quarter of the side, cream-yellow the rest (design R5)
     P.box(F(0, 0, z0), L, Wd, zb - z0, {'front': MAR, 'side': MAR_S, 'top': MAR})
     P.box(F(0, 0, zb), L, Wd, zt - zb, {'front': YEL, 'side': YEL_S})
     P.box(F(0, 0, zb - 0.06), L + 0.02, Wd + 0.04, 0.08, {'front': mul(MAR, 0.8)})        # the line between the colours
@@ -71,7 +71,7 @@ def coach(name, idx, cab=False):
         nwin = max(1, round((b - a) / 1.7))      # fewer, bigger single-pane windows
         for i in range(nwin):
             wx = a + (i + 0.5) * (b - a) / nwin; ww = (b - a) / nwin - 0.25
-            wz0, wh = zb + 0.18, 1.2
+            wz0, wh = zb + 0.15, 1.0
             P.box(F(wx, fy - 0.015, wz0 - 0.07), ww + 0.16, 0.04, wh + 0.14, {'front': H('#5A2A22')})           # a dark frame round the opening
             P.box(F(wx, fy - 0.03, wz0), ww, 0.04, wh, {'front': H('#F2A548')}, glow=True)                     # the warm lit carriage inside
             P.box(F(wx, fy - 0.035, wz0 + wh - 0.28), ww, 0.04, 0.28, {'front': H('#FFD98A')}, glow=True)      # the tube light along the ceiling
