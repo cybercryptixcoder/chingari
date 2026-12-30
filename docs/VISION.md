@@ -345,3 +345,8 @@ Next, in order:
 - The bridge and train are turned 16° so the train is seen at a slight angle: the cab's front face shows as it arrives and the rake runs away to the right, as in his image. It's a through girder now: the track runs low between the plate girders, which hide the wheels, so the train sits down in the bridge (picture height about 0.44-0.55, as the spec asks).
 - Train windows are real openings: a dark frame, a warm lit carriage with a tube light, commuters' faces in front of the light, two bars and a rain hood.
 - Fixed: the spark and headlamp glows were being placed 6-10 m ahead of the cab; they now sit on the pantograph and the cab's lamp.
+
+### Build round 5 (Dec 30, ~14:50 UTC): the street spills onto the road beside the car
+- His image has no pavement: counters, stalls and crates come right up to the car at both frame edges (his Dec 29 note too: "stalls/people spill onto road"). Added, in Blender: the Irani cafe's glass-fronted jar counter with tiers of jars under a red-and-cream canvas canopy on bamboo poles, crates of soda, a bench; on the right the cook's steel table with a kadhai on the flame, vessels, a tea kettle, gunny sacks of grain, a bucket and crates under a blue-and-cream canopy; bare bulbs under both.
+- People at the stalls: the cafe man in a topi behind his jars, a mother and child buying, the cook at his kadhai, a customer waiting.
+- The road is a warmer, dustier colour.

@@ -153,7 +153,7 @@ def sign_quad(name, M, w, h, text_hi, text_en, bg, fg, font='rozha'):
 STREET_HW = 5.0            # half width of the street, wall to wall
 P_ground = Painter('ground')
 # the road: lavender-brown with darker patches, no pavements; the split around the end building far down
-road = H('#8E7A78')
+road = H('#9C8A80')    # warm dusty road (his image)
 for i in range(30):
     y0, y1 = -8 + i * 2.2, -8 + (i + 1) * 2.2
     c = mul(road, 0.94) if i % 3 == 0 else road
@@ -236,6 +236,61 @@ def street_side(sg, seeds, start_y, end_y, P, names, heights):
 street_side(-1, 1000, 3.0, 24.0, P_near, SHOP_NAMES[0::2], [2, 2, 3, 2, 2])
 street_side(1, 2000, 3.0, 24.0, P_near, SHOP_NAMES[1::2], [2, 2, 2, 3, 2])
 near = P_near.build(); shops = P_shop.build()
+
+# ---- what spills onto the road right beside the car (his image: no pavement; counters, stalls and crates at both
+# frame edges, under canvas canopies on bamboo poles) ----
+P_sp = Painter('spill')
+def canopy(P, x0, x1, y0, y1, z_in, z_out, a, b, sg):
+    """a striped canvas canopy sloping down toward the road, with a scalloped front edge and bamboo poles"""
+    n = max(4, round((y1 - y0) / 0.45))
+    for k in range(n):
+        ya = y0 + k * (y1 - y0) / n; yb = ya + (y1 - y0) / n; c = a if k % 2 == 0 else b
+        pts = [Vector(p) for p in ((x0, ya, z_in), (x0, yb, z_in), (x1, yb, z_out), (x1, ya, z_out))]
+        if sg > 0: pts = pts[::-1]
+        P.poly(pts, c); P.poly(pts[::-1], mix(c, H('#FFE7A0'), 0.25))
+        sc = [Vector((x1, ya, z_out)), Vector((x1, yb, z_out)), Vector((x1, (ya + yb) / 2, z_out - 0.22))]
+        P.poly(sc, c); P.poly(sc[::-1], c)
+    for yy in (y0 + 0.1, y1 - 0.1): P.cyl(frame(x1, yy, 0), 0.05, z_out, H('#B08A4A'), 6)
+def jar_counter(P, M, w, r):
+    """the Irani cafe's glass-fronted counter: tiers of big jars with red lids, biscuits and rusk inside"""
+    L = lambda x, y, z: M @ Matrix.Translation((x, y, z))
+    P.box(L(0, 0, 0), w, 0.8, 0.85, {'front': H('#2F8F8A'), 'side': H('#25706C'), 'top': H('#E9E2CF')})
+    P.box(L(0, -0.42, 0.12), w - 0.1, 0.04, 0.6, {'front': H('#F2D59A')}, glow=True)          # the lit glass front
+    for tier, (yy, zz) in enumerate(((-0.15, 0.85), (0.15, 1.17))):
+        if tier: P.box(L(0, yy, zz - 0.06), w - 0.2, 0.36, 0.06, {'front': H('#7A4A22')})
+        n = int((w - 0.3) / 0.36)
+        for k in range(n):
+            jx = -w / 2 + 0.3 + k * (w - 0.5) / max(1, n - 1)
+            fill = r.choice([H('#E8B060'), H('#D48A3A'), H('#F2D59A'), H('#C0703A'), H('#E8D9B0')])
+            P.cyl(L(jx, yy, zz), 0.14, 0.32, fill, 10, top=H('#C0251A'), glow=True)
+def crates(P, x, y, n, r):
+    z = 0.0
+    for k in range(n):
+        c = r.choice([H('#9B6A32'), H('#8A5A28'), H('#B07A3A')])
+        P.box(frame(x + (r.random() - 0.5) * 0.15, y, z, (r.random() - 0.5) * 0.3), 0.75, 0.55, 0.45, {'front': c, 'side': mul(c, 0.85), 'top': mul(c, 1.1)})
+        for kk in range(3): P.box(frame(x, y - 0.29, z + 0.08 + kk * 0.14), 0.76, 0.02, 0.04, {'front': mul(c, 0.7)})
+        z += 0.45
+rs = random.Random(4242)
+# left: the cafe's jar counter out on the road, crates of soda bottles, a bench, under a red-and-cream canopy
+canopy(P_sp, -STREET_HW + 0.1, -2.0, 0.5, 8.0, 3.0, 2.5, H('#C0251A'), H('#F7F0DC'), -1)
+jar_counter(P_sp, frame(-2.85, 4.2, 0, -0.45), 2.4, rs)
+crates(P_sp, -2.3, 2.3, 3, rs); crates(P_sp, -3.0, 1.9, 2, rs)
+for k in range(3): P_sp.cyl(frame(-2.9 + k * 0.3, 5.4, 2.2), 0.07, 0.14, H('#FFE7A0'), 8, glow=True)
+P_sp.box(frame(-2.6, 7.0, 0, -0.2), 1.6, 0.4, 0.45, {'front': H('#7A4A22'), 'top': H('#9B6A32')})          # a bench
+# right: the cook's stall, a steel table with a big kadhai on the flame, vessels, a kettle, sacks and a bucket, under blue
+canopy(P_sp, STREET_HW - 0.1, 2.0, 1.5, 8.5, 2.9, 2.45, H('#2D57A8'), H('#F7F0DC'), 1)
+T = frame(2.9, 5.2, 0, 0.45)
+P_sp.box(T, 2.2, 1.0, 0.85, {'front': H('#9AA3A8'), 'side': H('#7F888C'), 'top': H('#C2C8CC')})
+P_sp.cyl(T @ Matrix.Translation((-0.4, 0, 0.85)), 0.22, 0.18, H('#2A2A2E'))                             # the stove
+P_sp.cyl(T @ Matrix.Translation((-0.4, 0, 1.03)), 0.42, 0.12, H('#3A3430'), 14, top=H('#E8A040'))      # the kadhai, oil hot
+for k in range(3): P_sp.cyl(T @ Matrix.Translation((0.25 + k * 0.28, 0.15, 0.85)), 0.12, 0.22 + k * 0.05, H('#C9CED2'), 10, top=H('#E8D9B0'))
+P_sp.cyl(T @ Matrix.Translation((0.7, -0.25, 0.85)), 0.1, 0.2, H('#8A8F94'), 10)                      # the tea kettle
+for k in range(3): P_sp.cyl(frame(3.3 + (rs.random() - 0.5) * 0.3, 2.6 + k * 0.6, 0), 0.28, 0.62, H('#C8B48A'), 10, top=rs.choice([H('#F2E2B0'), H('#E8C060'), H('#D9A040')]))   # gunny sacks of rice, dal, sugar
+P_sp.cyl(frame(2.3, 3.3, 0), 0.2, 0.38, H('#2D57A8'), 10)                                               # a bucket
+crates(P_sp, 3.2, 7.6, 2, rs)
+for k in range(2): P_sp.cyl(frame(2.8 + k * 0.6, 6.2, 2.15), 0.07, 0.14, H('#FFE7A0'), 8, glow=True)
+spill = P_sp.build()
+
 
 # ---- L2: the deep street under the bridge, smaller and warmer, ending at the split building ----
 P_deep = Painter('deep')
@@ -366,7 +421,7 @@ wires = P_w.build()
 # =====================================================================================================================
 # Export, and the notes the game needs (signs, the camera, where the bridge and the street are)
 # =====================================================================================================================
-setobjs = [ground, near, shops, deep, bridge, wires] + hills + [bpy.data.objects[s['name']] for s in SIGNS]
+setobjs = [ground, near, shops, spill, deep, bridge, wires] + hills + [bpy.data.objects[s['name']] for s in SIGNS]
 bpy.ops.object.select_all(action='DESELECT')
 for o in setobjs: o.select_set(True)
 os.makedirs(OUT, exist_ok=True)

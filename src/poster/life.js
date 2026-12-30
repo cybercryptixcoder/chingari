@@ -98,6 +98,10 @@ export function buildLife(scene, meta) {
   place('woman', -3.7, -9.6, 0.7); place('child', -3.15, -9.2, 0.4); place('cap', -2.7, -12.6, 0.2);
   place('man', -4.3, -14.0, 1.3, 0, 1); place('woman', 3.0, -12.4, -0.7, 0, 1); place('man', 4.2, -9.9, -1.4, 0, 1);
   place('man', 3.4, -9.4, 2.4); place('child', -2.3, -16.5, 0.1);
+  // right beside the car, at the stalls spilling onto the road: the cafe's man behind his jars, a mother and child buying,
+  // the cook at his kadhai and a customer waiting
+  place('cap', -3.45, -4.9, Math.PI - 0.45, 0, 1); place('woman', -1.75, -3.5, Math.PI / 2 + 0.5); place('child', -1.55, -2.9, Math.PI / 2 + 0.7);
+  place('man', 3.55, -5.7, Math.PI / 2 + 0.3, 0, 1); place('man', 1.75, -6.3, -Math.PI / 2 + 0.5);
   for (let i = 0; i < 34; i++) {     // the crowd thickens down the street, the way it does near a station
     const side = r() < 0.5 ? -1 : 1, kind = pick(r, ['man', 'man', 'woman', 'cap', 'man', 'woman', 'child']);
     const z = -14 - Math.pow(r(), 0.8) * 44;
