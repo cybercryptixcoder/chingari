@@ -335,3 +335,5 @@ Night:
 ## Dec 30 15:20 design: review of r15 in reviews/R9.md. The spark is a blown-out flare (it should be a small crackle at the pantograph, about x 0.80, y 0.42), bunting crosses the train (keep it above y 0.38), the cab still doesn't read, crows should be solid ink silhouettes, near people tapered.
 
 ## Dec 30 15:25 design: review of r16 in reviews/R10.md, a punch list to finish the hero still: a smaller spark; hill laundry, tanks, antenna, poles, roofs and balconies; the near-left orange and turquoise houses; train interiors; deep-street signs, lamp and awnings; the wear and emboss pass.
+
+## Dec 30 15:30 design: review of r17 in reviews/R11.md. Restore about 4 bunting and bulb strings above the train, break the skyline into separate silhouettes with sky between them (sky fills the top 0.25), stagger the hill ±0.04, render review shots at 1080×1920.
