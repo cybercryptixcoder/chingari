@@ -64,15 +64,15 @@ export function wetRoad(U) {
         float hollow = texture2D(tAsphW, au * 0.5).r;`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         roughnessFactor = mix(roughnessFactor, texture2D(tAsphR, au).g, 0.5);
-        roughnessFactor = mix(roughnessFactor, 0.06, wet * hollow); roughnessFactor = mix(roughnessFactor, 0.35, wet * 0.5 * (1.0 - hollow));
-        diffuseColor.rgb *= 1.0 - wet * (0.3 + 0.25 * hollow);`)
+        roughnessFactor = mix(roughnessFactor, 0.04, wet * hollow); roughnessFactor = mix(roughnessFactor, 0.32, wet * 0.6 * (1.0 - hollow));
+        diffuseColor.rgb *= 1.0 - wet * (0.18 + 0.3 * hollow); // damp, not black`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         { vec3 an = texture2D(tAsphN, au).xyz * 2.0 - 1.0; vec3 wn = normalize(vec3(an.x, an.z, -an.y));
           vec3 vn = normalize((viewMatrix * vec4(wn, 0.0)).xyz); normal = normalize(mix(normal, vn, 0.6 * adet * (1.0 - wet * hollow))); }`)
       .replace('#include <opaque_fragment>', `
         if (wet > 0.01) {
           float rough = texture2D(roughnessMap, vRoughnessMapUv).g;
-          float puddle = max(1.0 - smoothstep(0.62, 0.9, rough), hollow);
+          float puddle = max((1.0 - smoothstep(0.62, 0.9, rough)) * 0.25, hollow); // puddles follow the organic hollows, not the road tiles' patches
           float fr = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 3.0);
           vec2 rip = vec2(sin(vWp.x * 9.0 + rtime * 3.0) + sin(vWp.z * 7.0 - rtime * 2.3), cos(vWp.z * 8.0 + rtime * 2.7)) * 0.0022;
           vec4 ru = vReflUv; ru.xy += rip * ru.w;
