@@ -116,11 +116,12 @@ for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => sound.st
 const clock = new THREE.Clock(); let t = 0;
 const tv = new THREE.Vector3(), sparkP = new THREE.Vector3();
 const glowP = pic.mat.uniforms.uGlowP.value, glowC = pic.mat.uniforms.uGlowC.value;
-const t0 = +(q.get('train') ?? 5.6);   // the hero still: the cab's face about a third in from the left     // seconds into the cycle at load (the screenshot shows it on the bridge)
+const STILL = q.has('still');
+const t0 = +(q.get('train') ?? 5.7);   // the hero still: the cab's face about a third in from the left     // seconds into the cycle at load (the screenshot shows it on the bridge)
 function frame() {
   const dt = Math.min(0.05, clock.getDelta()); t += dt;
   // the train: enters from the right, crosses, leaves on the left; the cab leads
-  const ph = ((t + t0) % PERIOD);
+  const ph = STILL ? t0 : ((t + t0) % PERIOD);      // ?still holds the train at the hero moment, for review shots
   const x = 70 - ph * SPEED;            // the cab's x
   train.position.copy(TRACK0).addScaledVector(TRACK, x + 10 * TS);
   const mid = x + RAKE / 2, dist = Math.abs(mid - 4), near = Math.max(0, 1 - dist / 70);

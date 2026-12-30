@@ -435,18 +435,21 @@ for k in range(0):                       # bunting across the street (none: his 
     for j in range(len(pts) - 1):
         a, b = pts[j], pts[j + 1]; m = (a + b) / 2 - Vector((0, 0, 0.32))
         P_w.poly([a, b, m], rw.choice(CLOTH)); P_w.poly([b, a, m], rw.choice(CLOTH))
-for ti, (P, ty, tz, (xa, xb), _, _) in enumerate(TIERS):     # bunting and coloured bulbs looping from house to house
-    sc = 1.6 + ti * 0.35            # bigger further up the hill, so they read at poster size (design R4)
-    for k in range(6):
-        x0 = xa + rw.random() * (xb - xa - 10); x1 = x0 + 8 + rw.random() * 10
-        z0 = (9.6 if ti == 0 else tz) + 5 + rw.random() * 4
-        pts = sag(Vector((x0, ty - 4.0, z0)), Vector((x1, ty - 4.0, z0 + rw.random() * 2 - 1)), 1.2 + rw.random(), 16)
-        P_w.tube(pts, 0.03 * sc, INK, 3)
-        for j, p in enumerate(pts[1:-1]):
-            if k % 2: P_w.cyl(frame(p.x, p.y, p.z - 0.12 * sc), 0.12 * sc, 0.2 * sc, rw.choice([H('#FFE070'), H('#FF6A5A'), H('#7AE0FF'), H('#9AFF7A'), H('#FF9AE0')]), 6, glow=True)
-            else:
-                m = p - Vector((0, 0, 0.5 * sc)); c = rw.choice(CLOTH)
-                P_w.poly([p - Vector((0.28 * sc, 0, 0)), p + Vector((0.28 * sc, 0, 0)), m], c); P_w.poly([p + Vector((0.28 * sc, 0, 0)), p - Vector((0.28 * sc, 0, 0)), m], c)
+# bunting and bulb strings: only four across the whole hill, each drooping deep from a house on one tier to a house on the
+# next, at an angle (design R8: many level strings read as stripes)
+def tier_point(ti, x):
+    _, ty, tz, _, ytop, _ = TIERS[ti]
+    return Vector((x, ty - 3.8, (9.6 if ti == 0 else tz) + 5.5 + rw.random() * 2))
+for k, (ta, tb, xa_, xb_) in enumerate(((0, 1, -16, -2), (1, 2, 3, 16), (0, 2, 8, 20), (2, 3, -20, -6))):
+    a = tier_point(ta, xa_); b = tier_point(tb, xb_)
+    sc = 2.2 + tb * 0.3
+    pts = sag(a, b, 3.0 + rw.random() * 1.5, 22)
+    P_w.tube(pts, 0.035 * sc, INK, 3)
+    for j, p in enumerate(pts[1:-1]):
+        if k % 2: P_w.cyl(frame(p.x, p.y, p.z - 0.12 * sc), 0.12 * sc, 0.2 * sc, rw.choice([H('#FFE070'), H('#FF6A5A'), H('#7AE0FF'), H('#9AFF7A'), H('#FF9AE0')]), 6, glow=True)
+        else:
+            m = p - Vector((0, 0, 0.5 * sc)); c = rw.choice(CLOTH)
+            P_w.poly([p - Vector((0.28 * sc, 0, 0)), p + Vector((0.28 * sc, 0, 0)), m], c); P_w.poly([p + Vector((0.28 * sc, 0, 0)), p - Vector((0.28 * sc, 0, 0)), m], c)
 wires = P_w.build()
 
 # =====================================================================================================================

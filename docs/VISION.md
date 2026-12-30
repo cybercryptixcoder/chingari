@@ -391,3 +391,9 @@ Next, in order:
 - Lower left: the crate stack is gone; the cafe's teal jar counter stands forward with its jars, in front of the lit interior. Lower right: the cook's stall is painted blue with a steel top.
 - The near-left orange house has a flat roof now, so no eave crosses the train's cab.
 - The coaches' maroon band is thicker (about a quarter of the visible body).
+
+### Build round 14 (Dec 30, ~15:40 UTC), from design review R8 (docs/design/reviews/R8.md)
+- The street round the car is busy: a man in a white kurta and topi, the orange-sari vegetable seller at her handcart, people crossing ahead; the red-sari mother and her child are back at the lower left.
+- The hill's bunting is four strings now, drooping deep from a house on one tier to a house on the next, at angles (the many level strings read as stripes).
+- Crows are dark silhouettes with spread wings; three kites in dark violet fly with their strings at the upper right.
+- `?still` holds the train at its hero moment for review shots; the page opens with the cab's face about a third in from the left, the spark crackling on the wire.

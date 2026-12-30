@@ -35,7 +35,7 @@ export function person(seed, kind = 'man', opt = {}) {
     sleeve = sk;
     for (const sx of [-1, 1]) legs.push(limb(sk, 0.08, 0.035, 0.035, sx * 0.07, 0.08, 0));              // ankles under the hem
   } else {
-    const shirt = child ? pick(r, [0xe8413c, 0xf6c445, 0x2ec4c4]) : pick(r, SHIRT);
+    const shirt = opt.shirt ?? (child ? pick(r, [0xe8413c, 0xf6c445, 0x2ec4c4]) : pick(r, SHIRT));
     const lungi = !child && kind === 'man' && r() < 0.35;
     B.add(new THREE.CylinderGeometry(0.17, 0.155, sh - hip + 0.08, 9), shirt, 0, (sh + hip) / 2 - 0.02, 0);
     B.add(new THREE.CylinderGeometry(0.19, 0.17, 0.07, 9), shade(shirt, 0.9), 0, sh - 0.02, 0);           // shoulders
@@ -100,13 +100,17 @@ export function buildLife(scene, meta) {
   place('man', 3.4, -9.4, 2.4); place('child', -2.3, -16.5, 0.1);
   // right beside the car, at the stalls spilling onto the road: the cafe's man behind his jars, a mother and child buying,
   // the cook at his kadhai and a customer waiting
-  place('cap', -3.45, -4.9, Math.PI - 0.45, 0, 1); place('woman', -1.75, -3.5, Math.PI / 2 + 0.5, 0, 0, { sari: 0xd4384e });   // his poster's red-sari mother, lower left place('child', -1.55, -2.9, Math.PI / 2 + 0.7);
+  place('cap', -3.45, -4.9, Math.PI - 0.45, 0, 1); place('woman', -1.35, -2.4, 0.9, 0, 0, { sari: 0xd4384e }); place('child', -1.0, -2.0, 1.1);   // his poster's red-sari mother and child, lower left   // his poster's red-sari mother, lower left 
   place('man', 3.55, -5.7, Math.PI / 2 + 0.3, 0, 1); place('man', 1.75, -6.3, -Math.PI / 2 + 0.5);
   for (let i = 0; i < 34; i++) {     // the crowd thickens down the street, the way it does near a station
     const side = r() < 0.5 ? -1 : 1, kind = pick(r, ['man', 'man', 'woman', 'cap', 'man', 'woman', 'child']);
     const z = -14 - Math.pow(r(), 0.8) * 44;
     place(kind, side * (0.6 + r() * (z < -27 ? 2.6 : 3.4)), z, r() < 0.5 ? 0 : Math.PI, r() < 0.65 ? (r() < 0.5 ? 1 : -1) : 0, r() < 0.3 ? 1 : 0);
   }
+  // the street round the car is busy (design R8): a man in a white kurta and topi on the left, the orange-sari vegetable
+  // seller at her handcart on the right, and a few more crossing just ahead
+  place('cap', -1.7, -7.2, 0.4, 0, 0, { shirt: 0xf7f0dc }); place('woman', 2.0, -10.4, -0.9, 0, 1, { sari: 0xff8a2a });
+  place('man', 1.5, -8.0, Math.PI - 0.3); place('child', -0.8, -9.2, 0.2); place('man', -2.2, -10.5, Math.PI + 0.4, 1); place('woman', 0.9, -12.5, 0.1, -1);
   live.auto = auto(5); live.auto.position.set(-1.2, 0, -48); scene.add(live.auto);
   // the vegetable handcart on the right and the cook's stall
   const cart = new Bucket();
@@ -126,18 +130,18 @@ export function buildLife(scene, meta) {
     const g = new THREE.Group(); const B = new Bucket(); B.box(0.5, 0.18, 0.18, 0x1a1412, 0, 0, 0); B.box(0.16, 0.12, 0.16, 0x1a1412, 0.3, 0.05, 0);
     const body = B.mesh(mat); g.add(body);
     const wings = [];
-    for (const s of [-1, 1]) { const W = new Bucket(); W.add(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, -0.25, 0, s * 0.9, 0.25, 0, s * 0.35], 3)), 0x1a1412); const w = W.mesh(mat); g.add(w); wings.push({ w, s }); }
+    for (const s of [-1, 1]) { const W = new Bucket(); W.add(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, -0.35, 0, s * 1.3, 0.3, 0, s * 0.5, 0, 0, 0, -0.1, 0, s * 1.1, -0.45, 0, s * 1.15], 3)), 0x1a1412); const w = W.mesh(mat); g.add(w); wings.push({ w, s }); }
     g.scale.setScalar(i < 4 ? 3.4 : 1.6); scene.add(g);      // four big crows on the left, two small ones further off
     live.crows.push({ g, wings, cx: i < 4 ? -16 + r() * 9 : -4 + r() * 8, cy: i < 4 ? 56 + r() * 10 : 64 + r() * 6, cz: i < 4 ? -72 - r() * 8 : -95, rad: 4 + r() * 6, sp: 0.25 + r() * 0.2, ph: r() * 6 });
   }
   for (let i = 0; i < 3; i++) {
-    const B = new Bucket(); const c = pick(r, [0x3d2a3a, 0x2a1a30, 0xc0392b, 0x2b4a8a]);
+    const B = new Bucket(); const c = pick(r, [0x4a2a6a, 0x3a2058, 0x5a2f7a]);
     B.add(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 1.1, 0, -0.8, 0, 0, 0, -1.1, 0, 0, 1.1, 0, 0, -1.1, 0, 0.8, 0, 0], 3)), c);
     B.add(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, -1.1, 0, -0.25, -2.2, 0, 0.25, -2.2, 0], 3)), 0xf6c445);
     const k = B.mesh(mat); scene.add(k);
     const string = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({ color: 0x2a1a14 }));
     scene.add(string);
-    live.kites.push({ k, string, x: 7 + i * 5.5 + r() * 2, y: 35 + i * 2.5 + r() * 2, z: -50 - r() * 4, ph: r() * 6, anchor: new THREE.Vector3(5 + i * 4, 22, -40) });   // near enough that the evening haze doesn't swallow them
+    live.kites.push({ k, string, x: 9 + i * 4.5 + r() * 1.5, y: 44 + i * 2.5 + r() * 1.5, z: -50 - r() * 4, ph: r() * 6, anchor: new THREE.Vector3(5 + i * 4, 22, -40) });   // near enough that the evening haze doesn't swallow them
   }
   return live;
 }
@@ -171,7 +175,7 @@ export function animateLife(live, t, dt, trainNear) {
     const lift = trainNear * 6;
     const a = t * c.sp + c.ph; c.g.position.set(c.cx + Math.cos(a) * c.rad, c.cy + Math.sin(a * 1.3) * 1.2 + lift, c.cz + Math.sin(a) * c.rad * 0.4);
     c.g.rotation.y = -a + Math.PI / 2;
-    const f = Math.sin(t * (9 + trainNear * 8) + c.ph) * 0.7; for (const w of c.wings) w.w.rotation.x = w.s * f;
+    const f = Math.sin(t * (5 + trainNear * 8) + c.ph) * 0.45; for (const w of c.wings) w.w.rotation.x = w.s * f;
   }
   for (const k of live.kites) {
     const dip = trainNear * 1.5;
