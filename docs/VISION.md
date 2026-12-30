@@ -92,6 +92,20 @@ Dec 30 01:16 UTC, his words: "get everything going full steam ahead. Make sure
 it's all working, and get the ball rolling" (build and design streams both resume
 in the same conversation).
 
+## Weather: what's built (Dec 30, 01:45 UTC)
+
+- `src/weather.js`: an in-game calendar (starts on today's date; `?date=7-20` or `?season=monsoon|premonsoon|winter|summer|october` to pick one) moves through the design stream's five seasons (`src/design/seasons.js`). Each day gets a seeded mood inside its season. The calendar moves on a day when the clock passes midnight.
+- Winter: thin cirrus, brown-grey haze, morning mist. Summer: fair cumulus, dusty haze. Pre-monsoon: cumulus build through the afternoon into towers; on some days a storm breaks at dusk with gusts. Monsoon: low grey cloud, rain in bursts of about 1 to 3 minutes with lulls between. October: clear, washed air.
+- Clouds in the sky shader: domain-warped cumulus lit on the sun side, cirrus streaks, a stratus veil; they drift with a wind that turns slowly.
+- Streets stay wet after the rain stops and dry over a few minutes (longer in the monsoon); wet-road reflections follow the wetness, not the rain.
+- N cycles auto, rain, dry. Y jumps a month ahead. The HUD shows the date and season under the clock. `?cam=4` looks up at the sky.
+
+## Realism and a cinematic 1980s look (asked Dec 30, 01:43 UTC)
+
+His words: "Okay, we can do landmarks later, but right now, I want to improve the realism of this game. It doesn't look very real right now. I need depth to everything. I need realistic textures and reflections, and just something a lot more pleasurable to view and color graded, please." Then: "Cinematic 1980s".
+
+Plan: real geometric depth on facades (recessed windows, balcony slabs, cornices, awnings), procedural normal and roughness detail on plaster, stone, asphalt and metal, ambient occlusion for contact depth, reflections from the sky environment on car, glass and wet road, atmospheric depth (aerial perspective, height haze), softer shadows, and a filmic 80s grade (warm highlights, teal-leaning shadows, halation round bright lights, grain, vignette, a little chromatic aberration), plus the design stream's grade fixes. Keep a quality toggle so it stays playable. Landmarks continue after this.
+
 ## Working rules
 
 - The game stays playable at the same private claude.ai link, updated as it

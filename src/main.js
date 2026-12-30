@@ -17,6 +17,7 @@ import { People } from './people.js';
 import { City } from './map.js';
 import { CityTraffic } from './citytraffic.js';
 import { Audio } from './audio.js';
+import { Weather } from './weather.js';
 
 const q = new URLSearchParams(location.search);
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -67,8 +68,10 @@ const traffic = MAPMODE ? new CityTraffic(scene, city) : new Traffic(scene);
 const people = new People(scene, 170, MAPMODE ? city : null);
 const audio = new Audio();
 const rain = new Rain(scene); // N toggles the monsoon; ?rain=1 starts in it
-if (q.get('rain')) { rain.target = 1; rain.amount = 1; }
-if (q.get('cam')) chase.mode = +q.get('cam') % 4; // ?cam=1 driver's seat, 2 bonnet
+const weather = new Weather(q); // seasons, clouds, haze and rain that change like Bombay's weather
+if (q.get('rain')) { weather.override = 'rain'; rain.target = 1; rain.amount = 1; }
+window.__weather = weather;
+if (q.get('cam')) chase.mode = +q.get('cam') % 5; // ?cam=1 driver's seat, 2 bonnet, 3 aerial, 4 sky
 const carVel = new THREE.Vector3();
 const post = new Post(renderer, scene, cam, q.get('local') ? 0 : 4); if (q.get('post') === '0') post.enabled = false; // G toggles bloom + grade
 // wet-road reflection: a mirror camera under a plane just above the tarmac, rendered at half size only while wet
@@ -113,7 +116,8 @@ function onKey(code) {
   if (code === 'KeyR') { drive.heading = 0; drive.v = 0; car.position.x = -1.6; }
   if (code === 'KeyP') sky.auto = !sky.auto;
   if (code === 'KeyM') audio.setMuted(!audio.muted);
-  if (code === 'KeyN') rain.toggle();
+  if (code === 'KeyN') weather.cycleOverride(); // auto -> rain -> dry -> auto
+  if (code === 'KeyY') weather.jumpMonth();
   if (code === 'KeyG') post.enabled = !post.enabled;
 }
 function input() {
@@ -126,7 +130,7 @@ function input() {
   };
 }
 
-const hud = { speed: document.getElementById('speed'), gear: document.getElementById('gear'), clock: document.getElementById('clock') };
+const hud = { speed: document.getElementById('speed'), gear: document.getElementById('gear'), clock: document.getElementById('clock'), season: document.getElementById('season') };
 // painted title card and enamel speed dial from the design stream; plain HTML stays as the fallback
 let speedo = null, speedoKey = '';
 try {
@@ -168,8 +172,10 @@ function frame(now) {
   audio.update(dt, drive, inp);
   for (const h of traffic.honks.splice(0)) audio.honk(h.kind, h.x - car.position.x, h.z - car.position.z);
   drive.update(dt, inp, world);
+  weather.update(dt, sky.hour); weather.apply(sky); rain.target = weather.rain; if (weather.firstFrame) rain.amount = weather.rain;
+  const wet = weather.updateWet(dt, rain.amount);
   sky.rain = rain.amount; sky.update(dt, car.position);
-  street.setNight(sky.nightLevel); street.setWet(rain.amount); people.rain = rain.amount; audio.setRain(rain.amount);
+  street.setNight(sky.nightLevel); street.setWet(wet); people.rain = rain.amount; audio.setRain(rain.amount);
   beam.intensity = sky.nightLevel * 60;
   for (const l of car.userData.lights.head) l.material.emissiveIntensity = sky.nightLevel * 5;
   for (const l of car.userData.lights.tail) l.material.emissiveIntensity = sky.nightLevel * 2 + (inp.brake ? 3 : 0);
@@ -182,12 +188,12 @@ function frame(now) {
   const wipeA = -1.45 + 1.55 * Math.sin(wipePhase / 2) ** 2;
   for (const w of car.userData.wipers) w.rotation.z = wipeA;
   glassUpdate(dt, rain.amount, wipeA, chase.mode === 1 && rain.amount > 0.05);
-  wetU.wet.value = rain.amount; wetU.rtime.value += dt;
-  if (rain.amount > 0.02) {
+  wetU.wet.value = wet; wetU.rtime.value += dt;
+  if (wet > 0.02) {
     mirror.position.set(cam.position.x, 0.045, cam.position.z); mirror.updateMatrixWorld(true);
     rain.mesh.visible = false; wetU.tRefl.value = blankTex; wetU.wet.value = 0; // the road must not sample the target it is drawn into
     mirror.onBeforeRender(renderer, scene, cam);
-    rain.mesh.visible = true; wetU.tRefl.value = mirror.getRenderTarget().texture; wetU.wet.value = rain.amount;
+    rain.mesh.visible = true; wetU.tRefl.value = mirror.getRenderTarget().texture; wetU.wet.value = wet;
     wetU.reflMatrix.value.copy(mirror.material.uniforms.textureMatrix.value).multiply(mirrorInv.copy(mirror.matrixWorld).invert());
   }
   post.update(dt, sky.nightLevel, rain.amount); post.render(scene, cam);
@@ -196,6 +202,7 @@ function frame(now) {
   drawHudDial(Math.abs(drive.speedKmh), hud.gear.textContent);
   const hh = Math.floor(sky.hour), mm = Math.floor((sky.hour - hh) * 60);
   hud.clock.textContent = `${((hh + 11) % 12) + 1}:${String(mm).padStart(2, '0')} ${hh < 12 ? 'am' : 'pm'}`;
+  if (hud.season) hud.season.textContent = weather.label;
   frames++; fpsT += dt; if (fpsT > 1) { window.__stats = { fps: Math.round(frames / fpsT), calls: renderer.info.render.calls, tris: renderer.info.render.triangles, z: Math.round(car.position.z), x: +car.position.x.toFixed(1) }; frames = 0; fpsT = 0; }
 }
 renderer.setAnimationLoop(frame);
