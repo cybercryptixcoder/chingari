@@ -25,6 +25,7 @@ const LOAD_R = 430, DROP_R = 620;
 const NOCAR = { service: 1, living_street: 1 };
 
 // --- facade atlas: 8 x 8 cells of 256 px --------------------------------------
+const SHUTTERS_HEX = ['#2F6B4F', '#3E7C8C', '#8C3B2E', '#5B4A3A', '#4A6FA0', '#6F7A7C'];
 const STYLE_KEYS = ['colaba', 'fort', 'marine', 'kalbadevi', 'girgaon', 'bhendi', 'lamington', 'parel', 'dadar', 'bandra'];
 const WASH = {
   colaba: ['#e9d9b8', '#d8c7a0', '#c9dccb', '#efe2c6', '#e6c9a8'],
@@ -472,6 +473,9 @@ export class City {
     };
     const AWN = ['#9c3b2e', '#2f6b4f', '#2c4f7c', '#b58a2a', '#7d7a73', '#8a4a6a', '#a8553a', '#5a6b3a'].map(hex);
     const near = (x, z) => { let best = 1e9; for (const rd of roads) for (let k = 0; k + 1 < rd.pts.length; k++) { const d = segDist(x, z, rd.pts[k], rd.pts[k + 1]) - rd.w / 2; if (d < best) best = d; } return best; };
+    // is a point inside some other building? (a wall that touches a neighbour gets no hand-built side)
+    const bb = blds.map((o) => { let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const [x, z] of o.pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } return [x0, z0, x1, z1]; });
+    const insideOther = (x, z, self) => { for (let i = 0; i < blds.length; i++) { const o = blds[i], e = bb[i]; if (o === self || x < e[0] || x > e[2] || z < e[1] || z > e[3]) continue; let ins = false; const P = o.pts; for (let a = 0, b2 = P.length - 1; a < P.length; b2 = a++) { if ((P[a][1] > z) !== (P[b2][1] > z) && x < (P[b2][0] - P[a][0]) * (z - P[a][1]) / (P[b2][1] - P[a][1]) + P[a][0]) ins = !ins; } if (ins) return true; } return false; };
     let n = 0;
     for (const b of blds) {
       if (this.floraXZ && Math.hypot(b.cx - this.floraXZ[0], b.cz - this.floraXZ[1]) < 9) continue; // the fountain stands here
@@ -509,7 +513,12 @@ export class City {
         const g0 = front && !special ? gh : 0;
         // two triangles: p0 p1 q1, p0 q1 q0 (normal out)
         // a front near a street gets a hand-built front when the car is near; its painted stand-in goes in a mesh of its own
-        const detail = front && !special && el >= 2.6 && H - g0 >= 2.8 && b.cls !== 'infill' || (front && b.cls === 'infill' && el >= 3 && H - g0 >= 2.8 && r() < 0.8);
+        const mxw = (p[0] + q[0]) / 2, mzw = (p[1] + q[1]) / 2;
+        const side = !front && !special && el >= 4 && H >= 6 && near(mxw + nx * 2, mzw + nz * 2) < 45 && !insideOther(mxw + nx * 1.2, mzw + nz * 1.2, b) && !insideOther(p[0] + (q[0] - p[0]) * 0.15 + nx * 1.2, p[1] + (q[1] - p[1]) * 0.15 + nz * 1.2, b) && !insideOther(p[0] + (q[0] - p[0]) * 0.85 + nx * 1.2, p[1] + (q[1] - p[1]) * 0.85 + nz * 1.2, b);
+        const detail = side || front && !special && el >= 2.6 && H - g0 >= 2.8 && b.cls !== 'infill' || (front && b.cls === 'infill' && el >= 3 && H - g0 >= 2.8 && r() < 0.8);
+        // an arcade over the pavement where the street has room for one: Fort and Colaba's stone and arcade fronts
+        const roadGap = front ? near(mxw + nx * 0.1, mzw + nz * 0.1) : 0;
+        const arcade = detail && !side && g0 > 0 && roadGap > 3.2 && (dress.facade === 'arcade' || ((style === 'fort' || style === 'colaba') && (dress.facade === 'gothic' || dress.facade === 'stone') && r() < 0.6)) ? Math.min(3, roadGap - 0.8) : 0;
         const pieces = detail ? (g0 > 0 ? [[0, g0, false], [g0, H, true]] : [[0, H, true]]) : [[0, H, false]];
         for (const [ya, yb, up] of pieces) {
           const quad = [[p[0], ya, p[1], u, ya], [q[0], ya, q[1], u + el, ya], [q[0], yb, q[1], u + el, yb], [p[0], yb, p[1], u, yb]];
@@ -519,8 +528,9 @@ export class City {
             aCE.push(upCell[0], upCell[1], sc[0], sc[1]); aGH.push(g0, b.id % 977);
           }
         }
-        if (detail) c.fronts.push({ p, q, nx, nz, y0: g0, H, fh: dress.floorHeight, family: dress.facade, balcony: dress.balcony, roof: dress.roof, wash: wallC, id: hash(b.id, k), style });
+        if (detail) c.fronts.push({ p, q, nx, nz, y0: g0, H, fh: dress.floorHeight, family: dress.facade, balcony: dress.balcony, roof: dress.roof, wash: wallC, id: hash(b.id, k), style, side, arcade });
         c.walls.push([p[0], p[1], q[0], q[1]]);
+        if (arcade) c.walls.push([p[0] + nx * arcade, p[1] + nz * arcade, q[0] + nx * arcade, q[1] + nz * arcade]); // the arcade's columns stop the car
         u += el;
         // depth you can see: a cornice at the roof, string courses at each floor, a chajja over the shops and, on some, an awning
         if (el > 1.5 && b.cls !== 'infill' || el > 2.5) {
@@ -544,7 +554,44 @@ export class City {
       const shape = pts.map((p) => new THREE.Vector2(p[0], p[1])), tris = THREE.ShapeUtils.triangulateShape(shape, []);
       const rc = shade(hex(r() < 0.5 ? '#8a8378' : '#6f685e'), 0.9 + r() * 0.15);
       for (const [a0, a1, a2] of tris) roof.tri([pts[a0][0], H, pts[a0][1]], [pts[a2][0], H, pts[a2][1]], [pts[a1][0], H, pts[a1][1]], rc);
-      if (floors >= 3 && area > 60 && r() < 0.45) roof.cyl(b.cx + (r() - 0.5) * 3, H, b.cz + (r() - 0.5) * 3, H + 1.3, 0.6, 0.6, hex('#1c1c1c'), 10);
+      // a parapet all round the terrace: outer face, inner face and coping, so the roofline has thickness
+      const parH = 0.85 + r() * 0.3, parC = shade(wallC, 0.92), copC = shade(wallC, 1.05), pt = 0.2;
+      for (let k = 0; k < L; k++) {
+        let p = pts[k], q = pts[(k + 1) % L]; const ex = q[0] - p[0], ez = q[1] - p[1], el = Math.hypot(ex, ez); if (el < 0.3) continue;
+        let nx = -ez / el, nz = ex / el; if (sa > 0) { nx = -nx; nz = -nz; [p, q] = [q, p]; }
+        const tx = (q[0] - p[0]) / el * pt, tz = (q[1] - p[1]) / el * pt;
+        const P0 = [p[0] - tx, p[1] - tz], Q0 = [q[0] + tx, q[1] + tz], Pi = [p[0] - nx * pt, p[1] - nz * pt], Qi = [q[0] - nx * pt, q[1] - nz * pt];
+        roof.quad([P0[0], H, P0[1]], [Q0[0], H, Q0[1]], [Q0[0], H + parH, Q0[1]], [P0[0], H + parH, P0[1]], [0, 0, el, parH], parC);
+        roof.quad([Qi[0], H, Qi[1]], [Pi[0], H, Pi[1]], [Pi[0], H + parH, Pi[1]], [Qi[0], H + parH, Qi[1]], [0, 0, el, parH], shade(parC, 0.85));
+        roof.quad([P0[0], H + parH, P0[1]], [Q0[0], H + parH, Q0[1]], [Qi[0], H + parH + 0.04, Qi[1]], [Pi[0], H + parH + 0.04, Pi[1]], [0, 0, 1, 1], copC);
+      }
+      // the stair tower (mumty) that comes up onto the terrace, and a concrete water tank on stilts; oriented with the longest wall
+      if (floors >= 3 && area > 70 && !special) {
+        let lk = 0, lmax = 0; for (let k = 0; k < L; k++) { const a = pts[k], q = pts[(k + 1) % L], l = Math.hypot(q[0] - a[0], q[1] - a[1]); if (l > lmax) { lmax = l; lk = k; } }
+        const ax = (pts[(lk + 1) % L][0] - pts[lk][0]) / lmax, az = (pts[(lk + 1) % L][1] - pts[lk][1]) / lmax;
+        const inPoly = (x, z) => { let ins = false; for (let a = 0, b2 = L - 1; a < L; b2 = a++) { if ((pts[a][1] > z) !== (pts[b2][1] > z) && x < (pts[b2][0] - pts[a][0]) * (z - pts[a][1]) / (pts[b2][1] - pts[a][1]) + pts[a][0]) ins = !ins; } return ins; };
+        const obox = (cx, cz, w, d, y0, y1, col) => { // a box turned to the building's own axes
+          const c = [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]].map(([u, v]) => [cx + ax * u - az * v, cz + az * u + ax * v]);
+          for (let i = 0; i < 4; i++) { const a = c[i], e = c[(i + 1) % 4]; roof.quad([e[0], y0, e[1]], [a[0], y0, a[1]], [a[0], y1, a[1]], [e[0], y1, e[1]], [0, 0, 1, 1], shade(col, i % 2 ? 0.9 : 1)); }
+          roof.quad([c[0][0], y1, c[0][1]], [c[3][0], y1, c[3][1]], [c[2][0], y1, c[2][1]], [c[1][0], y1, c[1][1]], [0, 0, 1, 1], shade(col, 1.08));
+          return c;
+        };
+        const spot = (f) => { for (let t = 0; t < 6; t++) { const v = pts[(r() * L) | 0], x = b.cx + (v[0] - b.cx) * f, z = b.cz + (v[1] - b.cz) * f; let ok = inPoly(x, z); for (const [dx, dz] of [[1.8, 1.8], [-1.8, 1.8], [1.8, -1.8], [-1.8, -1.8]]) ok = ok && inPoly(x + dx, z + dz); if (ok) return [x, z]; } return null; };
+        const st = spot(0.5);
+        if (st) { // stair tower with its door and a slab roof that overhangs
+          const sw = 2.6 + r() * 0.6, sd = 2.8 + r() * 0.5, sh = 2.7;
+          obox(st[0], st[1], sw, sd, H, H + sh, shade(wallC, 0.95));
+          obox(st[0], st[1], sw + 0.5, sd + 0.5, H + sh, H + sh + 0.14, shade(hex('#8a8378'), 0.95));
+          const dx = st[0] + az * (sd / 2 + 0.01), dz = st[1] - ax * (sd / 2 + 0.01), hw = 0.45;
+          roof.quad([dx + ax * hw, H, dz + az * hw], [dx - ax * hw, H, dz - az * hw], [dx - ax * hw, H + 2.05, dz - az * hw], [dx + ax * hw, H + 2.05, dz + az * hw], [0, 0, 1, 1], r() < 0.5 ? hex('#3a2a1e') : shade(hex(SHUTTERS_HEX[(b.id >>> 2) % SHUTTERS_HEX.length]), 0.8));
+        }
+        const tk = r() < 0.75 ? spot(0.35) : null;
+        if (tk && (!st || Math.hypot(tk[0] - st[0], tk[1] - st[1]) > 3.6)) { // a square concrete tank on four stilts
+          const ts = 1.6 + r() * 0.9, leg = 0.7 + r() * 0.8, tc = shade(hex('#7d776c'), 0.85 + r() * 0.2), lc = shade(tc, 0.8);
+          for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const lx = tk[0] + ax * u * (ts / 2 - 0.15) - az * v * (ts / 2 - 0.15), lz = tk[1] + az * u * (ts / 2 - 0.15) + ax * v * (ts / 2 - 0.15); roof.box(lx - 0.09, H, lz - 0.09, lx + 0.09, H + leg, lz + 0.09, lc); }
+          obox(tk[0], tk[1], ts, ts, H + leg, H + leg + ts * 0.75, tc);
+        } else if (r() < 0.4) roof.cyl(b.cx + (r() - 0.5) * 3, H, b.cz + (r() - 0.5) * 3, H + 1.3, 0.6, 0.6, hex('#1c1c1c'), 10);
+      }
       if (floors >= 2 && area > 40 && r() < 0.4) { // a fishbone TV antenna, the 80s kind
         const ax = b.cx + (r() - 0.5) * 4, az = b.cz + (r() - 0.5) * 4, ah = 2.2 + r() * 1.8, ang = r() * Math.PI, cs = Math.cos(ang), sn = Math.sin(ang), mc = hex('#3a3936');
         roof.cyl(ax, H, az, H + ah, 0.03, 0.025, mc, 4);

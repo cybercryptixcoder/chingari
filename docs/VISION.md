@@ -143,6 +143,32 @@ Built (Dec 30, 02:05 UTC):
 - Performance on real hardware is untested; the rain reflection renders the
   scene twice.
 
+## Real 3D depth, and a fast load (asked Dec 30, 03:58 UTC)
+
+His words: "the buildings look flat. They need real depth. When I said make an asset, I meant a 3D asset, like a real 3D asset... Also, the game is loading very, very, very slowly. I want it to actually function properly, but without compromising the quality. Maybe we can get rid of something that actually didn't add a lot of value."
+
+Depth, all real geometry (src/kitgeo.js, src/map.js):
+- Thick walls: windows set 30 to 50 cm back (50 cm on stone), with a frame standing proud of the glass, a mullion and a transom.
+- Every side of a building near the car is built, not only the street front; a wall that touches a neighbour stays plain.
+- Arcades over the pavement on Fort and Colaba stone and arcade fronts where the street leaves room: columns, round or pointed arches, a ceiling, a terrace slab and railing above. The car can't drive through the columns.
+- Roofs: a parapet all round with inner face and coping, a stair tower (mumty) with its door and an overhanging slab, a square concrete tank on four stilts.
+
+Speed (measured in the same software renderer, so a real graphics card will be faster):
+
+| | before | after |
+|---|---|---|
+| first frame | 5.2 s | 0.8 to 1.2 s |
+| streets round the car ready | 16 s | 10 to 11.6 s |
+| hand-built buildings ready | 75 s | 10 to 11.6 s |
+| average frame | 250 ms | 50 to 57 ms |
+
+What made it faster:
+- The facade atlas and the road surface used to be painted on every load (4 s and 6 to 9 s). They are now baked once into assets/baked/ by tools/bake.mjs and loaded as images. Re-run `node tools/bake.mjs` after changing either painter (map.js atlas, street.js asphaltMaps); ?bake=1 paints live instead.
+- The hand-built fronts are made in a background worker (src/kitworker.js), so the game doesn't stall while they build.
+- The street reflection snapshot on the car redrew every shadow six times a frame; it now reuses the frame's shadows. That was about a third of the frame.
+- The first streets build with a bigger budget behind the title card.
+- No layer was cut. The reflection snapshot was the costliest and is now cheap; ask before removing any layer.
+
 ## Hand-built buildings (asked Dec 30, 03:13 UTC)
 
 His words: "Okay, can you manually construct assets like buildings because they're way too flat, way too repetitive, monotonous, identical, and ugly? We want to make it more real."

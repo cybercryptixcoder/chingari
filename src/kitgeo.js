@@ -84,11 +84,11 @@ export function makeKit(THREE) {
   function dedupe(pts) { const out = []; for (const p of pts) { const l = out[out.length - 1]; if (!l || Math.hypot(l[0] - p[0], l[1] - p[1]) > 1e-3) out.push(p); } return out; }
 
   // the wall of one bay on one floor, with its opening cut out, then the reveal round the opening
-  function wallWithOpening(B, F, u0, u1, v0, v1, open, depth, col, kind, age) {
+  function wallWithOpening(B, F, u0, u1, v0, v1, open, depth, col, kind, age, w0 = 0) {
     const outer = [new THREE.Vector2(u0, v0), new THREE.Vector2(u1, v0), new THREE.Vector2(u1, v1), new THREE.Vector2(u0, v1)];
     const hole = open.map((p) => new THREE.Vector2(p[0], p[1])); if (THREE.ShapeUtils.isClockWise(hole)) hole.reverse();
     const all = outer.concat(hole), tris = THREE.ShapeUtils.triangulateShape(outer, [hole]);
-    for (const [a, b, c] of tris) B.tri(F.at(all[a].x, all[a].y, 0), F.at(all[b].x, all[b].y, 0), F.at(all[c].x, all[c].y, 0), F.N, col, [all[a].x, all[a].y], [all[b].x, all[b].y], [all[c].x, all[c].y], kind, age, 0);
+    for (const [a, b, c] of tris) B.tri(F.at(all[a].x, all[a].y, w0), F.at(all[b].x, all[b].y, w0), F.at(all[c].x, all[c].y, w0), F.N, col, [all[a].x, all[a].y], [all[b].x, all[b].y], [all[c].x, all[c].y], kind, age, 0);
     // reveal: a strip from each edge of the opening back into the wall
     const rc = shadeC(col, 0.86), n = open.length;
     let cx = 0, cy = 0; for (const p of open) { cx += p[0]; cy += p[1]; } cx /= n; cy /= n;
@@ -97,7 +97,7 @@ export function makeKit(THREE) {
       const mx = (a[0] + b[0]) / 2 - cx, my = (a[1] + b[1]) / 2 - cy, l = Math.hypot(mx, my) || 1;
       const nn = [-(F.ux * mx / l), -my / l, -(F.uz * mx / l)]; // faces into the opening
       const el = Math.hypot(b[0] - a[0], b[1] - a[1]);
-      B.quad(F.at(a[0], a[1], 0), F.at(b[0], b[1], 0), F.at(b[0], b[1], -depth), F.at(a[0], a[1], -depth), nn, rc, [[0, a[1]], [el, b[1]], [el, b[1] - depth], [0, a[1] - depth]], kind, age);
+      B.quad(F.at(a[0], a[1], w0), F.at(b[0], b[1], w0), F.at(b[0], b[1], w0 - depth), F.at(a[0], a[1], w0 - depth), nn, rc, [[0, a[1]], [el, b[1]], [el, b[1] - depth], [0, a[1] - depth]], kind, age);
     }
   }
   // what fills an opening, set back in it: glass, closed louvres, a door
@@ -105,6 +105,18 @@ export function makeKit(THREE) {
     const pts = open.map((p) => new THREE.Vector2(p[0], p[1])), tris = THREE.ShapeUtils.triangulateShape(pts, []);
     let x0 = 1e9, y0 = 1e9; for (const p of open) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); }
     for (const [a, b, c] of tris) B.tri(F.at(pts[a].x, pts[a].y, w), F.at(pts[b].x, pts[b].y, w), F.at(pts[c].x, pts[c].y, w), F.N, col, [pts[a].x - x0, pts[a].y - y0], [pts[b].x - x0, pts[b].y - y0], [pts[c].x - x0, pts[c].y - y0], kind, age, lit);
+  }
+
+  // a window frame standing proud of the glass: a ring round the opening's edge, with its own thickness
+  function frameRing(B, F, open, w, width, thick, col, age) {
+    const n = open.length; let cx = 0, cy = 0; for (const p of open) { cx += p[0]; cy += p[1]; } cx /= n; cy /= n;
+    const inner = open.map((p) => { const dx = cx - p[0], dy = cy - p[1], l = Math.hypot(dx, dy) || 1; return [p[0] + dx / l * width, p[1] + dy / l * width]; });
+    for (let i = 0; i < n; i++) {
+      const a = open[i], b = open[(i + 1) % n], a2 = inner[i], b2 = inner[(i + 1) % n];
+      B.quad(F.at(a[0], a[1], w), F.at(b[0], b[1], w), F.at(b2[0], b2[1], w), F.at(a2[0], a2[1], w), F.N, col, [[0, 0], [1, 0], [1, 0.1], [0, 0.1]], K.WOOD, age);
+      const mx = (a2[0] + b2[0]) / 2 - cx, my = (a2[1] + b2[1]) / 2 - cy, l = Math.hypot(mx, my) || 1;
+      B.quad(F.at(a2[0], a2[1], w), F.at(b2[0], b2[1], w), F.at(b2[0], b2[1], w - thick), F.at(a2[0], a2[1], w - thick), [-(F.ux * mx / l), -my / l, -(F.uz * mx / l)], shadeC(col, 0.8), [[0, 0], [1, 0], [1, 0.1], [0, 0.1]], K.WOOD, age);
+    }
   }
 
   const SHUTTERS = ['#2F6B4F', '#3E7C8C', '#8C3B2E', '#5B4A3A', '#4A6FA0', '#C9A23A', '#6F7A7C', '#2E5E7E', '#7A4A2A', '#3F5F3A'].map(hexC);
@@ -118,7 +130,7 @@ export function makeKit(THREE) {
    */
   function buildFront(B, spec, rnd) {
     const F = new Frame(spec.p, spec.q, spec.nx, spec.nz), L = F.len;
-    const fam = spec.family, age = 0.25 + rnd() * 0.75;
+    const fam = spec.family, age = 0.25 + rnd() * 0.75, side = !!spec.side;
     const stone = fam === 'gothic' || fam === 'stone', deco = fam === 'deco' || fam === 'cinema', chawl = fam === 'chawl', timber = fam === 'timber', mill = fam === 'mill', cottage = fam === 'cottage', arched = fam === 'arched' || fam === 'arcade';
     // limewash is chalky: cap the wall's saturation and lift it a little; strong colour belongs on woodwork, signs and laundry
     const wc = new THREE.Color(spec.wash[0], spec.wash[1], spec.wash[2]), hsl = {}; wc.getHSL(hsl);
@@ -130,17 +142,30 @@ export function makeKit(THREE) {
     const nB = Math.max(1, Math.round(L / bayW)), bw = L / nB;
     // the opening's shape and size, chosen once per building so the front reads as one design
     const shape = stone ? (rnd() < 0.7 ? 'pointed' : 'round') : arched || mill ? 'round' : deco ? 'rect' : rnd() < 0.25 ? 'segmental' : 'rect';
-    const ow = Math.min(bw - 0.7, bw * (deco ? 0.62 : mill ? 0.55 : 0.46 + rnd() * 0.1)), oh = Math.min(fh - 0.75, fh * (mill ? 0.72 : 0.58 + rnd() * 0.08));
+    const ow = Math.min(bw - 0.7, bw * (side ? 0.34 : deco ? 0.62 : mill ? 0.55 : 0.46 + rnd() * 0.1)), oh = Math.min(fh - 0.75, fh * (mill ? 0.72 : 0.58 + rnd() * 0.08));
     const sill = Math.min(fh - oh - 0.2, chawl ? 0.25 : 0.75 + rnd() * 0.15);
-    const depth = stone ? 0.38 : deco ? 0.16 : 0.24 + rnd() * 0.08;
+    const depth = stone ? 0.5 : deco ? 0.3 : 0.34 + rnd() * 0.12; // thick old walls: openings set well back
+    const frameCol = rnd() < 0.55 ? mixC(wall, [1, 1, 1], 0.55) : shadeC(SHUTTERS[(spec.id >>> 5) % SHUTTERS.length], 0.85);
     const shutterC = SHUTTERS[(spec.id >>> 3) % SHUTTERS.length], frameC = mixC(wall, [1, 1, 1], 0.35);
     const hasChajja = !deco && !stone && rnd() < 0.85, chajjaD = 0.45 + rnd() * 0.3, chajjaTin = rnd() < 0.3;
-    const balconyEvery = chawl ? 1 : spec.balcony === 'carved-wood' ? 1 : spec.balcony === 'cast-iron' ? (rnd() < 0.5 ? 2 : 1) : spec.balcony === 'ship-rail' ? 0 : 0;
-    const gallery = chawl || spec.balcony === 'gallery-wood' || spec.balcony === 'gallery-iron';
+    const balconyEvery = side ? 0 : chawl ? 1 : spec.balcony === 'carved-wood' ? 1 : spec.balcony === 'cast-iron' ? (rnd() < 0.5 ? 2 : 1) : spec.balcony === 'ship-rail' ? 0 : 0;
+    const gallery = !side && (chawl || spec.balcony === 'gallery-wood' || spec.balcony === 'gallery-iron');
     const galleryD = 1.3 + rnd() * 0.4, railKind = spec.balcony === 'gallery-wood' || spec.balcony === 'carved-wood' ? K.JALI : K.RAIL_IRON;
     const railC = railKind === K.JALI ? shadeC(WOODC, 0.9 + rnd() * 0.3) : shadeC(IRONC, 0.9 + rnd() * 0.4);
     // pilasters between bays on stone fronts, and at the ends of most others
-    if (stone || (rnd() < 0.4 && !deco)) for (let b = 0; b <= nB; b++) { const u = b * bw; boxL(B, F, Math.max(0, u - 0.22), Math.min(L, u + 0.22), y0, top - 0.3, 0, stone ? 0.22 : 0.1, shadeC(wall, stone ? 0.95 : 1.02), kindW, age, 'flr'); }
+    if (!side && (stone || (rnd() < 0.4 && !deco))) for (let b = 0; b <= nB; b++) { const u = b * bw; boxL(B, F, Math.max(0, u - 0.22), Math.min(L, u + 0.22), y0, top - 0.3, 0, stone ? 0.22 : 0.1, shadeC(wall, stone ? 0.95 : 1.02), kindW, age, 'flr'); }
+    if (spec.arcade && y0 > 2.5 && !side) { // an arcade over the pavement: columns, arches, and a terrace with a railing above
+      const ad = Math.min(spec.arcade, 3.2), ah = y0, cw = 0.42;
+      for (let b = 0; b < nB; b++) {
+        const u0 = b * bw, u1 = u0 + bw, cx = (u0 + u1) / 2, x0 = u0 + cw, x1 = u1 - cw;
+        if (x1 - x0 < 1.2) continue;
+        const open = openingShape(stone ? 'pointed' : 'round', x0, x1, 0, ah - 0.35);
+        wallWithOpening(B, F, u0, u1, -0.4, ah + 0.3, open, 0.45, shadeC(wall, 0.97), kindW, age, ad); // the face sinks a little into the ground so the arch can start at the pavement
+      }
+      boxL(B, F, -0.05, L + 0.05, ah + 0.3, ah + 0.42, 0, ad + 0.05, shadeC(wall, 0.92), kindW, age, 'ftdlr'); // the terrace slab over the arcade
+      boxL(B, F, 0, L, ah - 0.05, ah + 0.3, 0.05, ad - 0.45, shadeC(wall, 0.8), kindW, age, 'd'); // the arcade's ceiling
+      panelL(B, F, 0, L, ah + 0.42, ah + 1.35, ad, railKind === K.JALI ? IRONC : railC, K.RAIL_IRON, age);
+    }
     for (let f = 0; f < nF; f++) {
       const v0 = y0 + f * fh, v1 = Math.min(top, v0 + fh), lastF = f === nF - 1;
       // floor band (string course) at the foot of each floor above the first
@@ -169,6 +194,8 @@ export function makeKit(THREE) {
         else if (r < 0.22) fillOpening(B, F, open, -depth * 0.45, shutterC, K.LOUVRE, age, 0); // shutters closed against the sun
         else {
           fillOpening(B, F, open, -depth + 0.03, GLASSC, K.GLASS, age, lit);
+          frameRing(B, F, open, -depth + 0.11, 0.07, 0.08, frameCol, age); // the frame stands proud of the glass
+          if ((door ? 'rect' : shape) === 'rect' || shape === 'segmental') { boxL(B, F, cx - 0.03, cx + 0.03, yA + 0.05, yB - 0.05, -depth + 0.03, -depth + 0.1, frameCol, K.WOOD, age, 'flr'); const ty = yA + (yB - yA) * 0.72; boxL(B, F, x0 + 0.05, x1 - 0.05, ty - 0.03, ty + 0.03, -depth + 0.03, -depth + 0.1, frameCol, K.WOOD, age, 'ftd'); } // mullion and transom
           if (!deco && rnd() < 0.8) { // shutters folded open against the wall either side
             const sw = (x1 - x0) / 2; panelL(B, F, x0 - sw - 0.02, x0 - 0.02, yA, Math.min(yB, yA + oh), 0.03, shutterC, K.LOUVRE, age); panelL(B, F, x1 + 0.02, x1 + sw + 0.02, yA, Math.min(yB, yA + oh), 0.03, shutterC, K.LOUVRE, age);
           }
