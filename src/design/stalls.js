@@ -50,3 +50,30 @@ export function pickOutfit(seed) {
   if (kind === 'salwar') return { kind, top: r.pick(CLOTHING.salwar), bottom: r.pick(['#FFFFFF', ...CLOTHING.salwar]), dupatta: r.pick(CLOTHING.sari) };
   return { kind, top: CLOTHING.school[0], bottom: CLOTHING.school[1] };
 }
+
+// District and season looks layered over pickOutfit (from memory; verify):
+// Bhendi Bazaar / Mohammed Ali Rd: kurta-pyjama, skullcaps, burqas;
+// Colaba / Sassoon Dock edge: Koli fisherwomen in nine-yard saris tied high, baskets;
+// Girgaon / Dadar / Parel: nine-yard Marathi saris on older women, Gandhi caps on mill hands;
+// Kalbadevi: Gujarati traders in dhoti or white kurta, black caps on elders, porters (hamals) with head loads;
+// Fort: office shirts and trousers, a few suits; Bandra: frocks and skirts, Catholic dress.
+// Seasons: monsoon raincoats (black/navy plastic), rolled trousers, umbrellas; winter shawls and monkey caps on elders.
+const DISTRICT_EXTRAS = {
+  bhendi: [{ p: 0.25, kind: 'kurta', top: '#F4F0E6', bottom: '#F4F0E6', cap: '#FFFFFF' }, { p: 0.15, kind: 'burqa', top: '#141414', bottom: '#141414' }],
+  colaba: [{ p: 0.12, kind: 'koli', top: E.parrot, bottom: E.raniPink, border: E.gold, basket: true }],
+  girgaon: [{ p: 0.15, kind: 'nauvari', top: E.kesari, bottom: E.bottle, border: E.gold }, { p: 0.08, kind: 'man', top: '#F4F0E6', bottom: '#F4F0E6', cap: '#FFFFFF' }],
+  parel: [{ p: 0.2, kind: 'man', top: '#F4F0E6', bottom: '#5E5A54', cap: '#FFFFFF' }, { p: 0.12, kind: 'nauvari', top: E.violet, bottom: E.parrot, border: E.gold }],
+  dadar: [{ p: 0.12, kind: 'nauvari', top: E.raniPink, bottom: E.peacock, border: E.gold }],
+  kalbadevi: [{ p: 0.15, kind: 'dhoti', top: '#F4F0E6', bottom: '#F4F0E6', cap: '#16120F' }, { p: 0.08, kind: 'hamal', top: '#C9B48F', bottom: '#8C7B62', load: true }],
+  fort: [{ p: 0.06, kind: 'suit', top: '#3E4450', bottom: '#3E4450' }],
+  bandra: [{ p: 0.15, kind: 'frock', top: r => r.pick([E.skyBlue, E.lemon, '#F7B7D2', E.white]), bottom: '#F4F0E6' }],
+};
+export function pickLook(seed, district, season) {
+  const r = rng(seed ^ 0x5bd1e995);
+  let look = null;
+  for (const e of DISTRICT_EXTRAS[district] || []) { if (r() < e.p) { look = { ...e, top: typeof e.top === 'function' ? e.top(r) : e.top }; delete look.p; break; } }
+  look = look || pickOutfit(seed);
+  if (season === 'monsoon') { if (r() < 0.25) look = { ...look, raincoat: r.pick(['#141416', '#1d2846', '#2f3b2a']) }; look.rolledTrousers = look.kind === 'man' && r() < 0.5; }
+  if (season === 'winter' && r() < 0.15) look = { ...look, shawl: r.pick(['#7A1F2B', '#5E5A54', '#C9962B', '#2f3b2a']) };
+  return look;
+}

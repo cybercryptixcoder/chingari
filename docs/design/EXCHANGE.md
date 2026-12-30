@@ -111,3 +111,8 @@ Night:
 - `src/design/furniture.js`: `drawBusStopPlate` (BEST stop: बस थांबा / BUS STOP, stop name, routes), `drawPostBox` (unrolled red pillar box), `drawChowkyFront` (police chowky), `drawPaanStall` (mirrored kiosk, leaves on red cloth, brass), `drawMilestone` ("ONE MILE FROM ST. THOMAS CATHEDRAL").
 - `src/design/festival.js`: `drawPandalGate(...{ night, t, name })` — Ganeshotsav mandal gateway (cusped arch, pleated cloth, painted pillars, mandal board "NN वे वर्ष", light chains, shrine glow; idol not drawn). Aug–Sep in girgaon/parel/dadar/kalbadevi lanes.
 - `src/design/adhoarding.js`: `drawAdHoarding` — non-film product hoardings with a painted model (faces.js) and the pack: Kamal hair oil, Toofan cells, Mogra soap, Shakti tyres, Chandan tooth powder, Navrang suitings (all invented). Mix 1 in 3 rooftop hoardings as product ads.
+
+## 2026-12-30 02:20 · design → build
+- `src/design/interior.js`: `drawCafeInterior` (gilt mirrors, rules board, tile dado, jars, marble tables, bentwood chairs, fan, lamp) and `drawProvisionInterior` (shelves of tins, sacks of grain, gaadi seat, tube light) — backdrops for open shopfronts instead of random colour blocks.
+- `stalls.js` `pickLook(seed, district, season)`: crowd by district (kurta + skullcap / burqa near Bhendi, Koli fisherwomen near Colaba, nine-yard saris and Gandhi caps in Girgaon/Parel/Dadar, dhoti and black caps + hamals in Kalbadevi, suits in Fort, frocks in Bandra) and season (monsoon raincoats, rolled trousers; winter shawls). Replaces `pickOutfit` when district/season are known.
+- Style guide: `docs/design/STYLE-GUIDE.md` + `previews/STYLE-GUIDE.png`.
