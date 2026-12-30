@@ -124,7 +124,7 @@ def window(P, wx, ww, r, sgn, people=True):
     (his image), the lit carriage behind, faces at the sill, two steel bars across the open part (the anti-theft grill)"""
     fy = -W2 - 0.012; wz0, wh = ZB + 0.18, 1.02; cz = wz0 + wh / 2
     face(P, rounded_rect(wx, cz, ww + 0.16, wh + 0.16, 0.16, fy), FRAME, sgn)
-    face(P, rounded_rect(wx, cz, ww, wh, 0.11, fy - 0.006), LITW, sgn, True)
+    face(P, rounded_rect(wx, cz, ww, wh, 0.11, fy - 0.006), H('#E8B860'), sgn, True)   # a paler lit pane, so the heads stand out (design R19)
     nl = 3; top = wz0 + wh - 0.07; lh = 0.07                           # the louvres: slats of the shutter let halfway down, lit from behind
     for k in range(nl):
         z = top - k * (lh + 0.03)
@@ -134,9 +134,10 @@ def window(P, wx, ww, r, sgn, people=True):
         n = 1 if ww < 0.9 else 2                                        # one or two big head-and-shoulder silhouettes a pane (design R19)
         for k in range(n):
             px = wx - ww / 2 + (k + 0.5) * ww / n + (r.random() - 0.5) * 0.08; sk = r.choice(SKIN); sh = r.choice(SHIRT)
-            strip(P, px - 0.3, px + 0.3, wz0, wz0 + 0.3, fy - 0.016, sh, sgn, True)
-            strip(P, px - 0.15, px + 0.15, wz0 + 0.3, wz0 + 0.64, fy - 0.017, sk, sgn, True)
-            strip(P, px - 0.17, px + 0.17, wz0 + 0.6, wz0 + 0.7, fy - 0.018, H('#1A1412'), sgn, True)
+            strip(P, px - 0.3, px + 0.3, wz0, wz0 + 0.26, fy - 0.016, sh, sgn, True)
+            strip(P, px - 0.14, px + 0.14, wz0 + 0.26, wz0 + 0.56, fy - 0.017, mul(sk, 0.8), sgn, True)     # a darker face against the lit pane
+            strip(P, px - 0.17, px + 0.17, wz0 + 0.5, wz0 + 0.62, fy - 0.018, H('#120C0A'), sgn, True)    # a dark cap of hair
+            strip(P, px - 0.17, px - 0.12, wz0 + 0.38, wz0 + 0.56, fy - 0.018, H('#120C0A'), sgn, True)
     for bz in (wz0 + 0.18, wz0 + 0.4):                                  # the bars across the lower, open part
         strip(P, wx - ww / 2, wx + ww / 2, bz - 0.022, bz + 0.022, fy - 0.022, STEEL, sgn)
     strip(P, wx - ww / 2 - 0.12, wx + ww / 2 + 0.12, wz0 + wh + 0.1, wz0 + wh + 0.16, fy - 0.03, mul(YEL, 0.72), sgn)   # the rain gutter over it
