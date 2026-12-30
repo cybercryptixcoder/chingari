@@ -27,16 +27,26 @@ let M; // shared materials
 // strongest in the smooth patches (puddles in the roughness map) and at grazing angles.
 import { sodiumPatch } from './sodium.js';
 import { asphalt, heightToNormal, MATERIAL_SCALE } from './design/materials.js';
+import { BAKED } from './baked.js';
 // the design stream's asphalt (tar patches, cracks, oil, dust, puddle hollows) laid over every road in world metres
 let ASPH = null;
 function asphaltMaps() {
   if (ASPH) return ASPH;
+  const tA = performance.now();
+  if (BAKED.asphalt) {
+    const B = BAKED.asphalt, mk = (img, srgb) => { const t = new THREE.Texture(img); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.needsUpdate = true; return t; };
+    ASPH = { tAsph: { value: mk(B.albedo, true) }, tAsphN: { value: mk(B.normal, false) }, tAsphR: { value: mk(B.rough, false) }, tAsphW: { value: mk(B.wet, false) }, asphAvg: { value: B.avg } };
+    if (window.__load) window.__load.asphaltMs = Math.round(performance.now() - tA);
+    return ASPH;
+  }
   const a = asphalt(512, { lane: true, dust: 0.35, seed: 4 });
   const d = a.albedo.getContext('2d').getImageData(0, 0, 512, 512).data; let avg = 0;
   for (let i = 0; i < d.length; i += 16) avg += Math.pow((d[i] * 0.2126 + d[i + 1] * 0.7152 + d[i + 2] * 0.0722) / 255, 2.2);
   avg /= d.length / 16;
-  ASPH = { tAsph: { value: tex(a.albedo, { repeat: true }) }, tAsphN: { value: tex(heightToNormal(a.height, MATERIAL_SCALE.asphalt.normal * 2), { srgb: false, repeat: true }) },
+  const nrm = heightToNormal(a.height, MATERIAL_SCALE.asphalt.normal * 2);
+  ASPH = { canvases: { albedo: a.albedo, rough: a.rough, normal: nrm, wet: a.wet, avg }, tAsph: { value: tex(a.albedo, { repeat: true }) }, tAsphN: { value: tex(nrm, { srgb: false, repeat: true }) },
     tAsphR: { value: tex(a.rough, { srgb: false, repeat: true }) }, tAsphW: { value: tex(a.wet, { srgb: false, repeat: true }) }, asphAvg: { value: avg } };
+  if (window.__load) window.__load.asphaltMs = Math.round(performance.now() - tA);
   return ASPH;
 }
 export function wetRoad(U) {
@@ -76,6 +86,13 @@ export function wetRoad(U) {
   road.needsUpdate = true;
 }
 export function sharedMaterials() { return materials(); }
+// for tools/bake.mjs: paint everything and hand back the images
+export function bakeOut(atlasFn) {
+  const A = atlasFn().canvases, R = asphaltMaps().canvases;
+  const url = (c, t, qq) => { if (c.toDataURL) return c.toDataURL(t, qq); const k = document.createElement('canvas'); k.width = c.width; k.height = c.height; k.getContext('2d').drawImage(c, 0, 0); return k.toDataURL(t, qq); };
+  return { 'atlas.jpg': url(A.c, 'image/jpeg', 0.92), 'atlas_lit.png': url(A.cl, 'image/png'), 'atlas_depth.png': url(A.cd, 'image/png'),
+    'asphalt.jpg': url(R.albedo, 'image/jpeg', 0.92), 'asphalt_rough.png': url(R.rough, 'image/png'), 'asphalt_normal.png': url(R.normal, 'image/png'), 'asphalt_wet.png': url(R.wet, 'image/png'), asphAvg: R.avg };
+}
 function materials() {
   if (M) return M;
   const road = roadTexture(4);

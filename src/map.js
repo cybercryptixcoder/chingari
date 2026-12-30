@@ -8,13 +8,14 @@
 import * as THREE from 'three';
 import { rng, hash, canvas, tex, clamp } from './util.js';
 import { sodiumPatch } from './sodium.js';
+import { BAKED } from './baked.js';
 import { GeoBuilder, hex, shade } from './geo.js';
 import { ROAD } from './textures.js';
 import { sharedMaterials } from './street.js';
 import { drawBoard } from './design/board.js';
 import { drawShutter } from './design/shutter.js';
 import { districtAt, dressBuilding } from './design/districts.js';
-import { KitBuilder, buildFront, kitMaterial, kitDepthMaterial } from './kit.js';
+import { KitWorker, geometryFrom, kitMaterial, kitDepthMaterial } from './kit.js';
 import { periodName, drawGothicStone, drawDecoFacade } from './design/landmarks.js';
 import { drawVTBay } from './design/landmarks2.js';
 
@@ -109,8 +110,16 @@ function paintShop(g, gl, X, Y, S, r, k, district) {
   g.fillStyle = bg; g.fillRect(X, Y + S - 50, S, 50);
 }
 let ATLAS = null, D = null;
+export { atlas as paintAtlas };
 function atlas() {
   if (ATLAS) return ATLAS;
+  const tA = performance.now();
+  if (BAKED.atlas) { // the painting was done once ahead of time (tools/bake.mjs)
+    const mk = (img, srgb, aniso) => { const t = new THREE.Texture(img); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; t.needsUpdate = true; return t; };
+    ATLAS = { t: mk(BAKED.atlas.atlas, true, 8), tl: mk(BAKED.atlas.lit, true, 4), td: mk(BAKED.atlas.depth, false, 4) };
+    if (window.__load) window.__load.atlasMs = Math.round(performance.now() - tA);
+    return ATLAS;
+  }
   const N = 8, S = 256, [c, g] = canvas(N * S, 10 * S), [cl, gl] = canvas(N * S, 10 * S), [cd, gd] = canvas(N * S, 10 * S);
   D = gd; gd.fillStyle = '#ffffff'; gd.fillRect(0, 0, N * S, 10 * S);
   gl.fillStyle = '#000'; gl.fillRect(0, 0, N * S, 10 * S);
@@ -132,7 +141,7 @@ function atlas() {
     for (let i = 0; i < im.data.length; i += 4) { const l = (im.data[i] * 0.3 + im.data[i + 1] * 0.55 + im.data[i + 2] * 0.15) / 255, v = Math.max(0, Math.min(255, (0.25 + l * 1.4) * 255)); dd.data[i] = dd.data[i + 1] = dd.data[i + 2] = v; }
     gd.putImageData(dd, 0, 8 * S); }
   const t = tex(c, { aniso: 8 }), tl = tex(cl, { aniso: 4 }), td = tex(cd, { srgb: false, aniso: 4 });
-  ATLAS = { t, tl, td };
+  ATLAS = { t, tl, td, canvases: { c, cl, cd } }; if (typeof window !== 'undefined' && window.__load) window.__load.atlasMs = Math.round(performance.now() - tA);
   return ATLAS;
 }
 
@@ -266,7 +275,7 @@ export class City {
     const m = sharedMaterials();
     this.m = { road: m.road, metal: m.metal, lamp: m.lamp, wall: wallMaterial(this.U), roof: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }), trim: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide }) };
     this.m.trim.onBeforeCompile = sodiumPatch; this.m.trim.customProgramCacheKey = () => 'citytrim';
-    this.m.kit = kitMaterial(this.U); this.m.kitDepth = kitDepthMaterial(); this.kitQueue = [];
+    this.m.kit = kitMaterial(this.U); this.m.kitDepth = kitDepthMaterial(); this.kitQueue = []; this.kitWorker = new KitWorker();
     const gt = groundTexture(); gt.repeat.set(400, 400);
     const gm = new THREE.MeshStandardMaterial({ map: gt, roughness: 1 }); gm.onBeforeCompile = sodiumPatch; gm.customProgramCacheKey = () => 'cityground';
     this.ground = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600), gm);
@@ -349,22 +358,27 @@ export class City {
     for (const c of this.cells.values()) {
       if (!c.ready) continue;
       const d = Math.hypot((c.a + 0.5) * CELL - pos.x, (c.b + 0.5) * CELL - pos.z);
-      if (d < DETAIL_R && !c.kit && !c.kitIt && c.fronts.length) { c.kitIt = this.buildKit(c); this.kitQueue.push(c); }
+      if (d < DETAIL_R && !c.kit && !c.kitPending && c.fronts.length) { c.kitPending = true; this.requestKit(c); }
       else if (d > DETAIL_R + 90 && c.kit) { c.group.remove(c.kit); c.kit.geometry.dispose(); c.kit = null; if (c.frontMesh) c.frontMesh.visible = true; if (c.frontTrim) c.frontTrim.visible = true; }
     }
-    this.kitQueue.sort((p, q) => Math.hypot((p.a + 0.5) * CELL - pos.x, (p.b + 0.5) * CELL - pos.z) - Math.hypot((q.a + 0.5) * CELL - pos.x, (q.b + 0.5) * CELL - pos.z));
-    while (this.kitQueue.length && performance.now() - t0 < budgetMs + 4) {
-      const c = this.kitQueue[0];
-      if (!this.cells.has(c.key)) { this.kitQueue.shift(); continue; }
-      if (c.kitIt.next().done) { c.kitIt = null; this.kitQueue.shift(); }
-    }
   }
-  *buildKit(c) {
-    const B = new KitBuilder(); let n = 0;
-    for (const spec of c.fronts) { buildFront(B, spec, rng(spec.id * 7 + 1)); if (++n % 6 === 0) yield; }
-    if (B.empty) return;
-    const mesh = new THREE.Mesh(B.build(), this.m.kit); mesh.castShadow = true; mesh.receiveShadow = true; mesh.customDepthMaterial = this.m.kitDepth;
-    c.kit = mesh; c.group.add(mesh); if (c.frontMesh) c.frontMesh.visible = false; if (c.frontTrim) c.frontTrim.visible = false;
+  requestKit(c) {
+    this.kitWorker.build(c.fronts).then((a) => {
+      c.kitPending = false;
+      if (!this.cells.has(c.key) || c.kit || !a || !a.P.length) return;
+      const mesh = new THREE.Mesh(geometryFrom(a), this.m.kit); mesh.castShadow = true; mesh.receiveShadow = true; mesh.customDepthMaterial = this.m.kitDepth;
+      c.kit = mesh; c.group.add(mesh); if (c.frontMesh) c.frontMesh.visible = false; if (c.frontTrim) c.frontTrim.visible = false;
+    });
+  }
+  // for the load timings: are the streets round the car built, and their hand-built fronts?
+  loadState(pos) {
+    let near = true, kit = true, n = 0;
+    for (let a = Math.floor((pos.x - 250) / CELL); a <= Math.floor((pos.x + 250) / CELL); a++) for (let b = Math.floor((pos.z - 250) / CELL); b <= Math.floor((pos.z + 250) / CELL); b++) {
+      const c = this.cells.get(a + ',' + b); if (!c) { near = false; kit = false; continue; }
+      if (!c.ready) near = false; else n++;
+      const d = Math.hypot((c.a + 0.5) * CELL - pos.x, (c.b + 0.5) * CELL - pos.z); if (d < DETAIL_R && c.fronts.length && !c.kit) kit = false;
+    }
+    return { near, kit: near && kit, cells: n };
   }
   *build(c) {
     const { b: blds, r: roads } = c.data, m = this.m;

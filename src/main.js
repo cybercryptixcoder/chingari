@@ -18,9 +18,13 @@ import { City } from './map.js';
 import { CityTraffic } from './citytraffic.js';
 import { Audio } from './audio.js';
 import { Weather } from './weather.js';
+import { loadBaked } from './baked.js';
+import { paintAtlas } from './map.js';
+import { bakeOut } from './street.js';
 import { updateSodium, SODIUM } from './sodium.js';
 
 const q = new URLSearchParams(location.search);
+const LOAD = window.__load = { start: Math.round(performance.now()) }; const mark = (k) => { if (LOAD[k] === undefined) LOAD[k] = Math.round(performance.now()); };
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setSize(innerWidth, innerHeight); renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
@@ -33,8 +37,11 @@ addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); ca
 const sky = new Sky(renderer, scene); sky.setHour(q.get('hour') ? +q.get('hour') : 10.5);
 await Promise.race([Promise.all(FONTS.map((f) => document.fonts.load(`40px "${f}"`))), new Promise((r) => setTimeout(r, 3000))]);
 // the real city (default) or the old endless street (?mode=street)
+mark('fonts');
+LOAD.baked = await loadBaked(); mark('bakedLoaded');
+if (q.get('bake') === '1') window.__bake = () => bakeOut(paintAtlas);
 const MAPMODE = q.get('mode') !== 'street';
-const city = MAPMODE ? new City(scene) : null;
+const city = MAPMODE ? new City(scene) : null; mark('cityMade');
 const street = MAPMODE ? { update() {}, setNight(n) { city.setNight(n); }, setWet(k) { city.setWet(k); }, junctionAt: () => null, colliders: () => [] } : new Street(scene);
 let snapped = !MAPMODE;
 // minimap: the real roads around the car, turned so the way you're facing is up; the road's period name under it
@@ -62,16 +69,18 @@ function drawMinimap(dt) {
 const car = buildAmbassador({ color: 0xefe9da }); car.position.set(-1.6, 0, -6 - (+q.get('z') || 0)); scene.add(car); // ?z=metres starts further down the street
 // the street itself in the paint, chrome and glass: a small cube camera at the car, refreshed a few times a second
 const carEnvRTs = [0, 1].map(() => new THREE.WebGLCubeRenderTarget(128, { type: THREE.HalfFloatType })); let envI = 0;
-const carEnvCam = new THREE.CubeCamera(0.5, 400, carEnvRTs[0]); scene.add(carEnvCam);
+const carEnvCam = new THREE.CubeCamera(0.5, 160, carEnvRTs[0]); scene.add(carEnvCam);
 const carMats = new Set(); car.traverse((o) => { if (o.material && (o.material.isMeshPhysicalMaterial || o.material.metalness > 0.4)) carMats.add(o.material); });
 if (MAPMODE) { carMats.add(city.m.wall); city.m.wall.envMapIntensity = 0.9; } // the windows reflect the street too
 let carEnvT = 0;
 function updateCarEnv(dt) {
+  if (q.get('env') === '0') return;
   carEnvT -= dt; if (carEnvT > 0) return; carEnvT = quality === 'high' ? 0.25 : 1.0;
   // two cubes taken in turn, so nothing samples the cube while it is being drawn
   const carEnvRT = carEnvRTs[envI]; envI = 1 - envI; carEnvCam.renderTarget = carEnvRT;
   carEnvCam.position.set(car.position.x, 1.2, car.position.z);
-  car.visible = false; carEnvCam.update(renderer, scene); car.visible = true;
+  const sAU = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; // reuse this frame's shadows instead of redrawing them six times
+  car.visible = false; carEnvCam.update(renderer, scene); car.visible = true; renderer.shadowMap.autoUpdate = sAU;
   for (const m of carMats) { const first = !m.envMap; m.envMap = carEnvRT.texture; if (first) { m.envMapIntensity = m.envMapIntensity || 1; m.needsUpdate = true; } }
 }
 const drive = new Drive(car), chase = new ChaseCam(cam);
@@ -173,12 +182,14 @@ const world = { obstacles: [] };
 const auto = q.get('auto') ? 1 : 0; // automated screenshot runs drive themselves
 let last = performance.now(), frames = 0, fpsT = 0;
 window.__stats = {}; window.__scene = scene; // for the test harness
+let frameN = 0, ftAcc = 0, ftN = 0;
 function frame(now) {
+  const fStart = performance.now(); frameN++; if (frameN === 1) mark('firstFrameStart');
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   const inp = input();
   if (auto) { inp.throttle = 0.6; if (!drive.v) drive.v = 11; }
   if (MAPMODE) {
-    city.update(car.position);
+    city.update(car.position, LOAD.streetReady ? 6 : 28);
     if (!snapped && city.lat0 !== undefined && q.get('at') && !car.userData.atSet) { // ?at=lat,lon starts somewhere else
       const [la, lo] = q.get('at').split(',').map(Number), [ax, az] = city.toXZ(la, lo); car.position.set(ax, 0, az); car.userData.atSet = true;
     }
@@ -240,7 +251,10 @@ function frame(now) {
   const hh = Math.floor(sky.hour), mm = Math.floor((sky.hour - hh) * 60);
   hud.clock.textContent = `${((hh + 11) % 12) + 1}:${String(mm).padStart(2, '0')} ${hh < 12 ? 'am' : 'pm'}`;
   if (hud.season) hud.season.textContent = weather.label;
+  { const ft = performance.now() - fStart; if (frameN === 1) mark('firstFrameEnd'); if (frameN > 5) { ftAcc += ft; ftN++; LOAD.frameMs = +(ftAcc / ftN).toFixed(1); LOAD.lastFrameMs = +ft.toFixed(1); }
+    if (MAPMODE && city.index && frameN % 10 === 0) { const st = city.loadState(car.position); if (st.near) mark('streetReady'); if (st.kit) mark('buildingsReady'); LOAD.cells = st.cells; LOAD.tris = renderer.info.render.triangles; } }
   frames++; fpsT += dt; if (fpsT > 1) { window.__stats = { fps: Math.round(frames / fpsT), calls: renderer.info.render.calls, tris: renderer.info.render.triangles, z: Math.round(car.position.z), x: +car.position.x.toFixed(1), car: [car.position.x, car.position.z].map((v) => +v.toFixed(1)), cam: [cam.position.x, cam.position.y, cam.position.z].map((v) => +v.toFixed(1)), heading: +drive.heading.toFixed(2) }; frames = 0; fpsT = 0; }
 }
-renderer.setAnimationLoop(frame);
+renderer.setAnimationLoop((t) => { frame(t); const ft = performance.now() - (window.__fs || 0); });
+
 document.body.classList.add('ready');
