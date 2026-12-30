@@ -307,3 +307,5 @@ Night:
 
 ## Dec 30 10:45 design: layered-city sketches (A behind the car, B side-on parallax) and intro storyboard for his 09:47/09:48 direction
 - Proposal only, waiting on his pick. No game changes yet. See LAYERED-CITY.md.
+
+## Dec 30 10:25 design: he picked A (car drives toward the city wall). Proposed reference board, 3 design languages (pick: Signboard) and the single-scene plan. See SCENE-PLAN.md. Waiting on his pick; no scene building yet. The Blender Ambassador can go ahead.
