@@ -65,3 +65,10 @@ Small things to discover:
 16. Rangoli at a doorway.
 
 Every brand, film and shop is invented. The car is built in Blender (build stream). Shaders follow the Signboard rules once the language is approved.
+
+## His build notes (Dec 30 10:03, his words in short)
+- **Sound design matters.** You hear the train far off, then it passes by. The ground rumbles, and the camera and ground shake a little. Sound should lead the eye the same way the world does: the train is heard before it's seen.
+- **Day and night cycle:** plan it from the start. It changes the whole city: which windows and bulbs are lit, the sky, the shadow tints, who is on the street and which stalls are open.
+- **Don't drown the viewer:** a mass of hundreds of houses gives the eye nothing to look at. Keep a few clear focal points per moment.
+- **Dense but never homogeneous:** the New York lesson. Every building, every light, every rooftop and every inch is different. Never take one thing and repeat it a hundred times. Each building gets its own silhouette, its own signs and its own wear, and each light its own colour, warmth and flicker.
+- **Intro board:** he prefers the Chingari board already in the game over the one in the storyboard (L3). Keep the in-game board design for the intro drop.
