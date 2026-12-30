@@ -193,6 +193,14 @@ void main(){
     float l = dot(col, vec3(0.299, 0.587, 0.114)); col = mix(vec3(l), col, 1.18);        // poster pop: richer pigment
     col *= mix(vec3(1.08, 0.99, 0.90), vec3(1.0, 0.95, 0.98), smoothstep(0.2, 0.9, uv.y)); // the evening wash from behind the hill
   }
+  // pressed tin: the picture is embossed into the metal, so every edge catches light on its upper left and shadow below right
+  {
+    vec2 eo = px * uInk * 1.5;
+    float la = dot(texture2D(tColor, uv - vec2(eo.x, -eo.y)).rgb, vec3(0.333)), lb = dot(texture2D(tColor, uv + vec2(eo.x, -eo.y)).rgb, vec3(0.333));
+    float relief = clamp((la - lb) * 0.6, -0.12, 0.12);
+    if (isSky) relief = 0.0;
+    col += relief;
+  }
   // light that is added on top of the paint: the spark, the train's lamps
   for (int i = 0; i < 6; i++) {
     vec4 g = uGlowP[i]; if (g.w <= 0.0) continue;

@@ -350,3 +350,7 @@ Next, in order:
 - His image has no pavement: counters, stalls and crates come right up to the car at both frame edges (his Dec 29 note too: "stalls/people spill onto road"). Added, in Blender: the Irani cafe's glass-fronted jar counter with tiers of jars under a red-and-cream canvas canopy on bamboo poles, crates of soda, a bench; on the right the cook's steel table with a kadhai on the flame, vessels, a tea kettle, gunny sacks of grain, a bucket and crates under a blue-and-cream canopy; bare bulbs under both.
 - People at the stalls: the cafe man in a topi behind his jars, a mother and child buying, the cook at his kadhai, a customer waiting.
 - The road is a warmer, dustier colour.
+
+### Build round 6 (Dec 30, ~15:00 UTC): the tin plate
+- Pressed tin: the whole picture is embossed, every edge catching light on its upper left and shadow on its lower right, as his prompt asks ("looks done on metal and embossed").
+- Frame: round teal medallions in a yellow ring with a star and a red boss at each corner, yellow C-scrolls curling out along the band, and a two-tone twisted rope.
