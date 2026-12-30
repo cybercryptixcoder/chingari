@@ -85,7 +85,7 @@ charm(car);
     await fontsReady;
     const cv = document.createElement('canvas'); cv.width = 256; cv.height = 72; const g = cv.getContext('2d');
     g.fillStyle = '#F4D03F'; g.fillRect(0, 0, 256, 72); g.strokeStyle = '#1E1614'; g.lineWidth = 5; g.strokeRect(4, 4, 248, 64);
-    g.fillStyle = '#1E1614'; g.font = '44px "CG Alfa Slab One", serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('MRK 4521', 128, 39);
+    g.fillStyle = '#1E1614'; g.font = '58px "CG Alfa Slab One", serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('MAR 4417', 128, 40, 236);
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.NoColorSpace;
     const sz = best.getSize(new THREE.Vector3()), c = best.getCenter(new THREE.Vector3());
     const pl = new THREE.Mesh(tint(new THREE.PlaneGeometry(sz.x * 0.96, sz.y * 0.9), 0xffffff, 0, 0), paintMaterial({ map: tex }));

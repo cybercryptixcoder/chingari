@@ -157,7 +157,7 @@ STREET_HW = 5.0            # half width of the street, wall to wall
 P_ground = Painter('ground')
 # the road: lavender-brown with darker patches, no pavements; the split around the end building far down
 road = H('#9C8A80')    # warm dusty road (his image)
-for i in range(30):
+for i in range(45):
     y0, y1 = -8 + i * 2.2, -8 + (i + 1) * 2.2
     c = mul(road, 0.94) if i % 3 == 0 else road
     P_ground.poly([(-STREET_HW, y0, 0), (STREET_HW, y0, 0), (STREET_HW, y1, 0), (-STREET_HW, y1, 0)], c)
@@ -168,7 +168,7 @@ for k in range(28):   # patches, oil stains, a manhole
 P_ground.cyl(frame(1.2, 14, 0.0), 0.35, 0.02, H('#5E5458'), 16)
 # beyond the split: the two arms of the road turn left and right around the end building
 for sg in (-1, 1):     # the two arms turning away beside the end building
-    P_ground.poly([(sg * STREET_HW, 59, 0), (sg * 20, 59, 0), (sg * 20, 67, 0), (sg * STREET_HW, 67, 0)][::(1 if sg > 0 else -1)], mul(road, 0.97))
+    P_ground.poly([(sg * STREET_HW, 89, 0), (sg * 20, 89, 0), (sg * 20, 97, 0), (sg * STREET_HW, 97, 0)][::(1 if sg > 0 else -1)], mul(road, 0.97))
 ground = P_ground.build()
 
 # ---- L1: the near buildings with shops (left and right), fronts facing the street ----
@@ -241,8 +241,8 @@ def street_side(sg, seeds, start_y, end_y, P, names, heights, looks=()):
         i += 1
 # his image: on the left a big orange house with wooden shutters and laundry, then a turquoise one under a tiled roof;
 # on the right a cream-ochre house under tiles. The rest stay each their own.
-street_side(-1, 1000, 3.0, 19.0, P_near, [SHOP_NAMES[i] for i in (2, 4, 6, 8)], [2, 2, 2, 2, 2],
-            [dict(wall=H('#E07A3A'), roof='flat', eave=0.3, balconies=True, gable=False, style=0), dict(wall=H('#4FB3A0'), roof='flat', eave=0.3, gable=False, balconies=True)])
+street_side(-1, 1000, 3.0, 19.0, P_near, [SHOP_NAMES[i] for i in (2, 4, 6, 8)], [3, 2, 2, 2, 2],
+            [dict(wall=H('#E07A3A'), roof='tile', eave=0.45, balconies=True, gable=False, style=0), dict(wall=H('#4FB3A0'), roof='flat', eave=0.3, gable=False, balconies=True)])
 street_side(1, 2000, 3.0, 19.0, P_near, [SHOP_NAMES[i] for i in (1, 5, 7, 9)], [2, 2, 2, 3, 2], [dict(wall=H('#E9C27A'), roof='tile', eave=1.0, balconies=True, gable=False)])
 near = P_near.build(); shops = P_shop.build()
 
@@ -323,7 +323,7 @@ spill = P_sp.build()
 P_deep = Painter('deep')
 for sg, base in ((-1, 3000), (1, 4000)):
     y = 22.5; i = 0
-    while y < 58:
+    while y < 88:      # the deep street runs on to the vanishing point (design R16), the split building far down at 93
         r = random.Random(base + i)
         w = 3.8 + r.random() * 2.5
         M = frame(sg * (STREET_HW + 3.0), y + w / 2, 0, -sg * math.pi / 2)
@@ -339,8 +339,8 @@ for sg, base in ((-1, 3000), (1, 4000)):
             P_deep.box(frame(sg * (STREET_HW - 0.05), byy, bz + 0.95, 0), 1.4, 0.05, 0.05, {'front': H('#3A3A3A')})
         y += w + 0.05; i += 1
 # the end building that splits the street: three storeys straddling the far end, facing straight down the street
-house(P_deep, 5150, frame(0, 63.5, 0, 0), w=12.0, d=7, floors=5, fh=3.0, wall=H('#E8C98A'), roof='tile', shop=True, lit=0.6)
-shopfront(P_deep, frame(0, 60.0, 0, 0), 11.2, 2.9, 5151, 'shop')
+house(P_deep, 5150, frame(0, 93.5, 0, 0), w=12.0, d=7, floors=5, fh=3.0, wall=H('#E8C98A'), roof='tile', shop=True, lit=0.6)
+shopfront(P_deep, frame(0, 90.0, 0, 0), 11.2, 2.9, 5151, 'shop')
 for sg, ly in ((-1, 30.0), (1, 41.0)):     # cast-iron lamp posts with sodium lanterns down the deep street
     P_deep.cyl(frame(sg * (STREET_HW - 0.5), ly, 0), 0.09, 5.4, H('#2A3A34'), 8)
     P_deep.box(frame(sg * (STREET_HW - 0.9), ly, 5.3), 0.9, 0.08, 0.08, {'front': H('#2A3A34')})
