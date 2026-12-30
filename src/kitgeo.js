@@ -155,11 +155,11 @@ export function makeKit(THREE) {
     // pilasters between bays on stone fronts, and at the ends of most others
     if (!side && (stone || (rnd() < 0.4 && !deco))) for (let b = 0; b <= nB; b++) { const u = b * bw; boxL(B, F, Math.max(0, u - 0.22), Math.min(L, u + 0.22), y0, top - 0.3, 0, stone ? 0.22 : 0.1, shadeC(wall, stone ? 0.95 : 1.02), kindW, age, 'flr'); }
     if (spec.arcade && y0 > 2.5 && !side) { // an arcade over the pavement: columns, arches, and a terrace with a railing above
-      const ad = Math.min(spec.arcade, 3.2), ah = y0, cw = 0.42;
+      const ad = Math.min(spec.arcade, 3.2), ah = y0, cw = 0.45;
       for (let b = 0; b < nB; b++) {
         const u0 = b * bw, u1 = u0 + bw, cx = (u0 + u1) / 2, x0 = u0 + cw, x1 = u1 - cw;
         if (x1 - x0 < 1.2) continue;
-        const open = openingShape(stone ? 'pointed' : 'round', x0, x1, 0, ah - 0.35);
+        const open = openingShape(fam === 'gothic' ? 'pointed' : 'round', x0, x1, 0, ah - 0.35);
         wallWithOpening(B, F, u0, u1, -0.4, ah + 0.3, open, 0.45, shadeC(wall, 0.97), kindW, age, ad); // the face sinks a little into the ground so the arch can start at the pavement
       }
       boxL(B, F, -0.05, L + 0.05, ah + 0.3, ah + 0.42, 0, ad + 0.05, shadeC(wall, 0.92), kindW, age, 'ftdlr'); // the terrace slab over the arcade

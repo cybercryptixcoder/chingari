@@ -15,6 +15,7 @@ import { sharedMaterials } from './street.js';
 import { drawBoard } from './design/board.js';
 import { drawShutter } from './design/shutter.js';
 import { districtAt, dressBuilding } from './design/districts.js';
+import { rooftopKit } from './design/rooftop.js';
 import { KitWorker, geometryFrom, kitMaterial, kitDepthMaterial } from './kit.js';
 import { periodName, drawGothicStone, drawDecoFacade } from './design/landmarks.js';
 import { drawVTBay } from './design/landmarks2.js';
@@ -25,6 +26,8 @@ const LOAD_R = 430, DROP_R = 620;
 const NOCAR = { service: 1, living_street: 1 };
 
 // --- facade atlas: 8 x 8 cells of 256 px --------------------------------------
+const CLOTHS_HEX = ['#C8231C', '#F2B705', '#1E5AA8', '#E86A92', '#2E8B57', '#F5F0E6', '#7A3E9D', '#FF7F2A'];
+const mixC3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 const SHUTTERS_HEX = ['#2F6B4F', '#3E7C8C', '#8C3B2E', '#5B4A3A', '#4A6FA0', '#6F7A7C'];
 const STYLE_KEYS = ['colaba', 'fort', 'marine', 'kalbadevi', 'girgaon', 'bhendi', 'lamington', 'parel', 'dadar', 'bandra'];
 const WASH = {
@@ -460,6 +463,46 @@ export class City {
     }
     yield;
     blds.push(...infill); if (typeof window !== "undefined" && window.__dbgCity) console.log("cell", c.key, "real", blds.length - infill.length, "infill", infill.length, "roads", roads.length, roads.map((r) => r.cls).join("/").slice(0, 80));
+    // split whole-block footprints into plots 8 to 15 m wide along their street front, each with its own height,
+    // colour and roof, with party walls between: Overture often draws a whole block as one building
+    {
+      const nearR = (x, z) => { let best = 1e9; for (const rd of roads) for (let k = 0; k + 1 < rd.pts.length; k++) { const d = segDist(x, z, rd.pts[k], rd.pts[k + 1]) - rd.w / 2; if (d < best) best = d; } return best; };
+      const clip = (poly, ax, az, ox, oz, t, keepAbove) => { // keep the part of poly where (pt - o).a >= t (or <= t)
+        const out = [], f = (p) => ((p[0] - ox) * ax + (p[1] - oz) * az - t) * (keepAbove ? 1 : -1);
+        for (let i = 0; i < poly.length; i++) {
+          const a = poly[i], b = poly[(i + 1) % poly.length], fa = f(a), fb = f(b);
+          if (fa >= 0) out.push(a);
+          if ((fa >= 0) !== (fb >= 0)) { const k = fa / (fa - fb); out.push([a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]); }
+        }
+        return out;
+      };
+      const split = [];
+      for (const b of blds) {
+        const area = polyArea(b.pts), P = b.pts, L = P.length;
+        if (b.cls === 'infill' || area < 160 || area > 6000 || L < 4) { split.push(b); continue; }
+        const [lat, lon] = this.toLatLon(b.cx, b.cz), st = districtAt(lat, lon).style;
+        if (st === 'parel' || landmarkStyle(lat, lon, area)) { split.push(b); continue; }
+        // the frontage: the longest edge that faces a street
+        let bk = -1, bl = 0;
+        for (let k = 0; k < L; k++) { const p = P[k], q = P[(k + 1) % L], l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l > bl && nearR((p[0] + q[0]) / 2, (p[1] + q[1]) / 2) < 12) { bl = l; bk = k; } }
+        if (bk < 0 || bl < 20) { split.push(b); continue; }
+        const p = P[bk], q = P[(bk + 1) % L], ax = (q[0] - p[0]) / bl, az = (q[1] - p[1]) / bl;
+        let t0 = 1e9, t1 = -1e9; for (const v of P) { const t = (v[0] - p[0]) * ax + (v[1] - p[1]) * az; t0 = Math.min(t0, t); t1 = Math.max(t1, t); }
+        const r = rng(b.id ^ 0x5eed), cuts = [t0]; let t = t0;
+        while (t1 - t > 18) { t += 8 + r() * 7; cuts.push(t); }
+        cuts.push(t1);
+        for (let i = 0; i + 1 < cuts.length; i++) {
+          let poly = P;
+          if (i > 0) poly = clip(poly, ax, az, p[0], p[1], cuts[i], true);
+          if (i + 2 < cuts.length) poly = clip(poly, ax, az, p[0], p[1], cuts[i + 1], false);
+          if (poly.length < 3 || polyArea(poly) < 20) continue;
+          let cx = 0, cz = 0; for (const v of poly) { cx += v[0]; cz += v[1]; } cx /= poly.length; cz /= poly.length;
+          const rh = r(), h = b.h > 2 ? Math.max(4, b.h + (rh < 0.3 ? -3.2 : rh > 0.75 ? 3.2 : 0)) : 0;
+          split.push({ pts: poly, cx, cz, h, f: b.h > 2 ? 0 : b.f ? Math.max(1, b.f + (rh < 0.3 ? -1 : rh > 0.75 ? 1 : 0)) : 0, cls: b.cls, id: hash(b.id, 101 + i) });
+        }
+      }
+      blds.length = 0; blds.push(...split);
+    }
     // buildings: extruded footprints, the facade atlas wrapped round them
     const P = [], N = [], C = [], W = [], CE = [], GH = [], roof = new GeoBuilder(), trim = new GeoBuilder();
     const FP = [], FN = [], FC = [], FW = [], FCE = [], FGH = [], ftrim = new GeoBuilder();
@@ -518,7 +561,7 @@ export class City {
         const detail = side || front && !special && el >= 2.6 && H - g0 >= 2.8 && b.cls !== 'infill' || (front && b.cls === 'infill' && el >= 3 && H - g0 >= 2.8 && r() < 0.8);
         // an arcade over the pavement where the street has room for one: Fort and Colaba's stone and arcade fronts
         const roadGap = front ? near(mxw + nx * 0.1, mzw + nz * 0.1) : 0;
-        const arcade = detail && !side && g0 > 0 && roadGap > 3.2 && (dress.facade === 'arcade' || ((style === 'fort' || style === 'colaba') && (dress.facade === 'gothic' || dress.facade === 'stone') && r() < 0.6)) ? Math.min(3, roadGap - 0.8) : 0;
+        const arcade = detail && !side && g0 > 0 && roadGap > 3.2 && dist.name !== 'Ballard Estate' && (dress.facade === 'arcade' || ((style === 'fort' || style === 'colaba') && (dress.facade === 'gothic' || dress.facade === 'stone') && r() < 0.6)) ? Math.min(3, roadGap - 0.8) : 0;
         const pieces = detail ? (g0 > 0 ? [[0, g0, false], [g0, H, true]] : [[0, H, true]]) : [[0, H, false]];
         for (const [ya, yb, up] of pieces) {
           const quad = [[p[0], ya, p[1], u, ya], [q[0], ya, q[1], u + el, ya], [q[0], yb, q[1], u + el, yb], [p[0], yb, p[1], u, yb]];
@@ -550,9 +593,37 @@ export class City {
           }
         }
       }
-      // flat roof with a lip of darker concrete, a black water tank on some
+      const pitched = dress.roof === 'tile' && !special && b.cls !== 'infill' && area < 500;
+      if (pitched) { // a Mangalore-tile roof: two slopes meeting at a ridge along the front, eaves overhanging, gables walled up
+        let lk = 0, lmax = 0; for (let k = 0; k < L; k++) { const a = pts[k], q = pts[(k + 1) % L], l = Math.hypot(q[0] - a[0], q[1] - a[1]); if (l > lmax) { lmax = l; lk = k; } }
+        const ax = (pts[(lk + 1) % L][0] - pts[lk][0]) / lmax, az = (pts[(lk + 1) % L][1] - pts[lk][1]) / lmax, bx = -az, bz = ax, o = pts[lk];
+        const U = (v) => (v[0] - o[0]) * ax + (v[1] - o[1]) * az, V = (v) => (v[0] - o[0]) * bx + (v[1] - o[1]) * bz;
+        let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; for (const v of pts) { u0 = Math.min(u0, U(v)); u1 = Math.max(u1, U(v)); v0 = Math.min(v0, V(v)); v1 = Math.max(v1, V(v)); }
+        const um = (u0 + u1) / 2, vm = (v0 + v1) / 2, uh = Math.max(0.5, (u1 - u0) / 2), vh = Math.max(0.5, (v1 - v0) / 2), ov = 0.55;
+        const rise = Math.min(3.2, (vh + ov) * 0.55), hAt = (v) => H + rise * Math.max(0, 1 - Math.abs(v - vm) / (vh + ov));
+        const tileC = mixC3(hex('#9C4A32'), hex('#6E3424'), r() * 0.8), underC = shade(tileC, 0.45);
+        const big = pts.map((v) => { const u = um + (U(v) - um) * (uh + ov) / uh, w = vm + (V(v) - vm) * (vh + ov) / vh; return [o[0] + ax * u + bx * w, o[1] + az * u + bz * w]; });
+        const clipV = (poly, keepAbove) => { const out = [], f = (p) => (V(p) - vm) * (keepAbove ? 1 : -1); for (let i = 0; i < poly.length; i++) { const a = poly[i], c = poly[(i + 1) % poly.length], fa = f(a), fc = f(c); if (fa >= 0) out.push(a); if ((fa >= 0) !== (fc >= 0)) { const k = fa / (fa - fc); out.push([a[0] + (c[0] - a[0]) * k, a[1] + (c[1] - a[1]) * k]); } } return out; };
+        const triUp = (A, B2, C2, col, up) => { const e1 = [B2[0] - A[0], B2[2] - A[2]], e2 = [C2[0] - A[0], C2[2] - A[2]], ny = e1[1] * e2[0] - e1[0] * e2[1]; if ((ny > 0) === up) roof.tri(A, B2, C2, col); else roof.tri(A, C2, B2, col); };
+        for (const half of [clipV(big, true), clipV(big, false)]) {
+          if (half.length < 3) continue;
+          const sh = half.map((v) => new THREE.Vector2(v[0], v[1])), tr = THREE.ShapeUtils.triangulateShape(sh, []), tc = shade(tileC, 0.9 + r() * 0.15);
+          for (const [i0, i1, i2] of tr) { const A = [half[i0][0], hAt(V(half[i0])), half[i0][1]], B2 = [half[i1][0], hAt(V(half[i1])), half[i1][1]], C2 = [half[i2][0], hAt(V(half[i2])), half[i2][1]];
+            triUp(A, B2, C2, tc, true); triUp([A[0], A[1] - 0.08, A[2]], [B2[0], B2[1] - 0.08, B2[2]], [C2[0], C2[1] - 0.08, C2[2]], underC, false); }
+        }
+        const re = [um - uh - ov, um + uh + ov].map((u) => [o[0] + ax * u + bx * vm, H + rise + 0.05, o[1] + az * u + bz * vm]);
+        roof.rod(re[0], re[1], 0.12, shade(tileC, 0.7), 4); // the ridge cap
+        for (let k = 0; k < L; k++) { // gables and the strip under the eaves, walled up to the roof
+          let p = pts[k], q = pts[(k + 1) % L]; if (Math.hypot(q[0] - p[0], q[1] - p[1]) < 0.2) continue; if (sa > 0) [p, q] = [q, p];
+          const vp = V(p), vq = V(q), hp = hAt(vp), hq = hAt(vq), gc = shade(wallC, 0.93);
+          if ((vp - vm) * (vq - vm) < 0) { const k2 = (vm - vp) / (vq - vp), m = [p[0] + (q[0] - p[0]) * k2, p[1] + (q[1] - p[1]) * k2], hm = H + rise * (1 - 0 / (vh + ov));
+            roof.quad([p[0], H, p[1]], [m[0], H, m[1]], [m[0], hm, m[1]], [p[0], hp, p[1]], [0, 0, 1, 1], gc); roof.quad([m[0], H, m[1]], [q[0], H, q[1]], [q[0], hq, q[1]], [m[0], hm, m[1]], [0, 0, 1, 1], gc); }
+          else roof.quad([p[0], H, p[1]], [q[0], H, q[1]], [q[0], hq, q[1]], [p[0], hp, p[1]], [0, 0, 1, 1], gc);
+        }
+      } else {
+      // a flat terrace: weathered cement with tar patches, or the white broken-tile "china mosaic" waterproofing
       const shape = pts.map((p) => new THREE.Vector2(p[0], p[1])), tris = THREE.ShapeUtils.triangulateShape(shape, []);
-      const rc = shade(hex(r() < 0.5 ? '#8a8378' : '#6f685e'), 0.9 + r() * 0.15);
+      const surf = r(), rc = surf < 0.3 && style !== 'parel' ? shade(hex('#E8E6E0'), 0.88 + r() * 0.1) : surf < 0.42 ? shade(hex('#2E2B28'), 1 + r() * 0.3) : shade(hex('#8A8781'), 0.8 + r() * 0.25);
       for (const [a0, a1, a2] of tris) roof.tri([pts[a0][0], H, pts[a0][1]], [pts[a2][0], H, pts[a2][1]], [pts[a1][0], H, pts[a1][1]], rc);
       // a parapet all round the terrace: outer face, inner face and coping, so the roofline has thickness
       const parH = 0.85 + r() * 0.3, parC = shade(wallC, 0.92), copC = shade(wallC, 1.05), pt = 0.2;
@@ -566,7 +637,7 @@ export class City {
         roof.quad([P0[0], H + parH, P0[1]], [Q0[0], H + parH, Q0[1]], [Qi[0], H + parH + 0.04, Qi[1]], [Pi[0], H + parH + 0.04, Pi[1]], [0, 0, 1, 1], copC);
       }
       // the stair tower (mumty) that comes up onto the terrace, and a concrete water tank on stilts; oriented with the longest wall
-      if (floors >= 3 && area > 70 && !special) {
+      if (area > 40) {
         let lk = 0, lmax = 0; for (let k = 0; k < L; k++) { const a = pts[k], q = pts[(k + 1) % L], l = Math.hypot(q[0] - a[0], q[1] - a[1]); if (l > lmax) { lmax = l; lk = k; } }
         const ax = (pts[(lk + 1) % L][0] - pts[lk][0]) / lmax, az = (pts[(lk + 1) % L][1] - pts[lk][1]) / lmax;
         const inPoly = (x, z) => { let ins = false; for (let a = 0, b2 = L - 1; a < L; b2 = a++) { if ((pts[a][1] > z) !== (pts[b2][1] > z) && x < (pts[b2][0] - pts[a][0]) * (z - pts[a][1]) / (pts[b2][1] - pts[a][1]) + pts[a][0]) ins = !ins; } return ins; };
@@ -577,7 +648,7 @@ export class City {
           return c;
         };
         const spot = (f) => { for (let t = 0; t < 6; t++) { const v = pts[(r() * L) | 0], x = b.cx + (v[0] - b.cx) * f, z = b.cz + (v[1] - b.cz) * f; let ok = inPoly(x, z); for (const [dx, dz] of [[1.8, 1.8], [-1.8, 1.8], [1.8, -1.8], [-1.8, -1.8]]) ok = ok && inPoly(x + dx, z + dz); if (ok) return [x, z]; } return null; };
-        const st = spot(0.5);
+        const st = floors >= 3 && area > 70 && !special ? spot(0.5) : null;
         if (st) { // stair tower with its door and a slab roof that overhangs
           const sw = 2.6 + r() * 0.6, sd = 2.8 + r() * 0.5, sh = 2.7;
           obox(st[0], st[1], sw, sd, H, H + sh, shade(wallC, 0.95));
@@ -585,18 +656,32 @@ export class City {
           const dx = st[0] + az * (sd / 2 + 0.01), dz = st[1] - ax * (sd / 2 + 0.01), hw = 0.45;
           roof.quad([dx + ax * hw, H, dz + az * hw], [dx - ax * hw, H, dz - az * hw], [dx - ax * hw, H + 2.05, dz - az * hw], [dx + ax * hw, H + 2.05, dz + az * hw], [0, 0, 1, 1], r() < 0.5 ? hex('#3a2a1e') : shade(hex(SHUTTERS_HEX[(b.id >>> 2) % SHUTTERS_HEX.length]), 0.8));
         }
-        const tk = r() < 0.75 ? spot(0.35) : null;
+        const tk = floors >= 2 && area > 50 && r() < 0.75 ? spot(0.35) : null;
         if (tk && (!st || Math.hypot(tk[0] - st[0], tk[1] - st[1]) > 3.6)) { // a square concrete tank on four stilts
           const ts = 1.6 + r() * 0.9, leg = 0.7 + r() * 0.8, tc = shade(hex('#7d776c'), 0.85 + r() * 0.2), lc = shade(tc, 0.8);
           for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const lx = tk[0] + ax * u * (ts / 2 - 0.15) - az * v * (ts / 2 - 0.15), lz = tk[1] + az * u * (ts / 2 - 0.15) + ax * v * (ts / 2 - 0.15); roof.box(lx - 0.09, H, lz - 0.09, lx + 0.09, H + leg, lz + 0.09, lc); }
           obox(tk[0], tk[1], ts, ts, H + leg, H + leg + ts * 0.75, tc);
         } else if (r() < 0.4) roof.cyl(b.cx + (r() - 0.5) * 3, H, b.cz + (r() - 0.5) * 3, H + 1.3, 0.6, 0.6, hex('#1c1c1c'), 10);
+              // terrace clutter: a tin shed, a laundry line between two posts, a drying mat (the design stream's rooftop kit)
+        const kitR = rooftopKit(8, 8, b.id, style);
+        for (const it of kitR.items) {
+          if (it.type === 'tinShed' && area > 60) { const sp = spot(0.3); if (sp && (!st || Math.hypot(sp[0] - st[0], sp[1] - st[1]) > 3.5)) { obox(sp[0], sp[1], it.w, it.d, H, H + it.h, shade(hex('#8A8F8C'), 0.8 + r() * 0.3)); obox(sp[0], sp[1], it.w + 0.3, it.d + 0.3, H + it.h, H + it.h + 0.05, shade(hex('#7d6a58'), 0.9 + r() * 0.2)); } }
+          else if (it.type === 'laundry') { const s0 = spot(0.55), s1 = spot(0.55); if (s0 && s1 && Math.hypot(s1[0] - s0[0], s1[1] - s0[1]) > 3) {
+            const lh = H + 1.7, lc = hex('#3a3936'); roof.cyl(s0[0], H, s0[1], lh, 0.03, 0.03, lc, 4); roof.cyl(s1[0], H, s1[1], lh, 0.03, 0.03, lc, 4); roof.rod([s0[0], lh, s0[1]], [s1[0], lh, s1[1]], 0.008, lc, 3);
+            const dl = Math.hypot(s1[0] - s0[0], s1[1] - s0[1]), ux = (s1[0] - s0[0]) / dl, uz = (s1[1] - s0[1]) / dl;
+            for (let t = 0.4; t < dl - 0.5; t += 0.5 + r() * 0.9) { const cw = 0.35 + r() * 0.5, ch = 0.45 + r() * 0.6, x0 = s0[0] + ux * t, z0 = s0[1] + uz * t, x1 = x0 + ux * cw, z1 = z0 + uz * cw, cc = hex(CLOTHS_HEX[(r() * CLOTHS_HEX.length) | 0]);
+              roof.quad([x0, lh - ch, z0], [x1, lh - ch, z1], [x1, lh, z1], [x0, lh, z0], [0, 0, 1, 1], cc); roof.quad([x1, lh - ch, z1], [x0, lh - ch, z0], [x0, lh, z0], [x1, lh, z1], [0, 0, 1, 1], cc); }
+          } }
+          else if (it.type === 'dryingMat') { const sp = spot(0.4); if (sp) obox(sp[0], sp[1], it.w, it.d, H + 0.01, H + 0.03, hex(it.color)); }
+        }
       }
-      if (floors >= 2 && area > 40 && r() < 0.4) { // a fishbone TV antenna, the 80s kind
-        const ax = b.cx + (r() - 0.5) * 4, az = b.cz + (r() - 0.5) * 4, ah = 2.2 + r() * 1.8, ang = r() * Math.PI, cs = Math.cos(ang), sn = Math.sin(ang), mc = hex('#3a3936');
-        roof.cyl(ax, H, az, H + ah, 0.03, 0.025, mc, 4);
-        roof.rod([ax - cs * 0.9, H + ah - 0.05, az - sn * 0.9], [ax + cs * 0.9, H + ah - 0.05, az + sn * 0.9], 0.015, mc, 3);
-        for (let e = 0; e < 5; e++) { const o = -0.8 + e * 0.4, w = 0.55 - e * 0.07; roof.rod([ax + cs * o - sn * w, H + ah - 0.05, az + sn * o + cs * w], [ax + cs * o + sn * w, H + ah - 0.05, az + sn * o - cs * w], 0.01, mc, 3); }
+      }
+      const nAnt = style === 'fort' || style === 'parel' ? (r() < 0.4 ? 1 : 0) : floors >= 2 && area > 40 ? 1 + (r() * 3 | 0) : 0;
+      for (let ai = 0; ai < nAnt; ai++) { // fishbone TV antennas, the 80s kind, all pointing roughly the same way
+        const ax = b.cx + (r() - 0.5) * 4, az = b.cz + (r() - 0.5) * 4, Hr = pitched ? H + 0.3 : H, ah = 2.2 + r() * 1.8, ang = 0.4 + (r() - 0.5) * 0.3, cs = Math.cos(ang), sn = Math.sin(ang), mc = hex('#3a3936');
+        roof.cyl(ax, Hr, az, Hr + ah, 0.03, 0.025, mc, 4);
+        roof.rod([ax - cs * 0.9, Hr + ah - 0.05, az - sn * 0.9], [ax + cs * 0.9, Hr + ah - 0.05, az + sn * 0.9], 0.015, mc, 3);
+        for (let e = 0; e < 5; e++) { const o = -0.8 + e * 0.4, w = 0.55 - e * 0.07; roof.rod([ax + cs * o - sn * w, Hr + ah - 0.05, az + sn * o + cs * w], [ax + cs * o + sn * w, Hr + ah - 0.05, az + sn * o - cs * w], 0.01, mc, 3); }
       }
       if (++n % 120 === 0) yield;
     }

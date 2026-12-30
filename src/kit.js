@@ -91,7 +91,7 @@ export function kitMaterial(U) {
           float damp = 1.0 - smoothstep(0.3, 1.1, vKw.y); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.42, 0.45, 0.36), damp * kage);
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.33))) * 1.08, clamp((vKw.y - 6.0) / 30.0, 0.0, 0.25));
           diffuseColor.rgb *= 0.9 + 0.2 * kn(q * 9.0);
-          if (kind == 12.0) { vec2 bq = vec2(q.x / 0.6 + floor(q.y / 0.32) * 0.5, q.y / 0.32); vec2 j = abs(fract(bq) - 0.5); diffuseColor.rgb *= 0.86 + 0.14 * step(max(j.x * 0.6, j.y * 0.32), 0.15) + 0.06 * kh(floor(bq)); }
+          if (kind == 12.0) { vec2 bq = vec2(q.x / 0.6 + floor(q.y / 0.32) * 0.5, q.y / 0.32); vec2 j = abs(fract(bq) - 0.5); diffuseColor.rgb *= (1.0 - 0.2 * max(step(0.47, j.x), step(0.44, j.y))) * (0.92 + 0.12 * kh(floor(bq))); } // ashlar courses: thin mortar joints, each block its own tone
         }
       `)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = kr; roughnessFactor = mix(roughnessFactor, min(roughnessFactor, 0.35), wet * 0.6);')
