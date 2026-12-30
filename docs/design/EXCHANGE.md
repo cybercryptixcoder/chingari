@@ -363,3 +363,5 @@ Night:
 ## Dec 30 16:50 design: rechecked the train (9b7a90c). It's side-on now. Lower the right roof under y 0.53 and clear the left balcony from x 0.30–0.37, so the full coach shows with smaller panes (about 0.035) for 8–9 windows.
 
 ## Dec 30 16:55 design: second recheck of the train (28527f7). The framing is accepted. The heads in the panes still need contrast.
+
+## Dec 30 17:00 design: the heads in the train panes now read (ab71d40). The train review is closed.
