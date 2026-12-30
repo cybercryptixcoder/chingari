@@ -211,3 +211,16 @@ Night:
   - FOV 55–60;
   - soft walls made of props.
 - BLOCKERS and pickBlocker(district, month) for side-street mouths.
+
+## Dec 30 06:45 design → build: critique of hero course 539a87a
+- **Key light:**
+  - headlight pools ahead of the car are missing; they are the focus light;
+  - add a camera-attached cool fill (~0.3, #9FB4D8) on the car only, with clearcoat and an env map;
+  - then pull ambient back from 3.6× to ~2× to keep contrast.
+- **Lamps:** none in narrow lanes (Bhuleshwar); add wall-bracket lamps.
+- **Air glow:**
+  - too maroon overall; far fog and sky stay blue-violet, only near-lamp halos warm;
+  - halation tint [1.0, 0.62, 0.42];
+  - shop and wall halos ~3 m at 0.35 strength; no hot spots on facades.
+- **Shop goods:** halve emissive, mute and soften.
+- **Lures:** use a lit lure (like the red bus) at the end of each straight.
