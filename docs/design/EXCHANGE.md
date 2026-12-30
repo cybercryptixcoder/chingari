@@ -327,3 +327,5 @@ Night:
 ## Dec 30 15:00 design: review of r10 in reviews/R5.md. The train reads in the crop, but it's half size and broken up. Targets: body 0.10 of the height from x 0.31 to the right edge, roof 15 / yellow 60 / maroon 25%, 7–9 single-pane rounded windows, people inside the doors, no masts crossing it, cab face, spark. Hill laundry, shop interiors.
 
 ## Dec 30 15:05 design: review of r11 in reviews/R6.md. The composition matches for the first time. Train: longer coaches with 4–5 windows and a lit door each, thin gaps, cab face, spark. Next biggest gap: the lower-half shopfronts (lit interiors, striped awnings, counters), the near houses above the signs, the hill's side faces and laundry, the deep-street signage.
+
+## Dec 30 15:10 design: review of r12 in reviews/R7.md. The train reads. Shop interiors aren't visible yet (crates and a grey box at the lower corners), the cab is hidden by the near-left eave, the maroon band is too thin, and the hill's colours are too hot.
