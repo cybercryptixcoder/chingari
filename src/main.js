@@ -231,7 +231,7 @@ function frame(now) {
     const sc = sky.sun.color.clone().multiplyScalar(sky.sun.intensity * 0.12);
     post.setAir({ sunDir: sky.uniforms.sunDir.value, sunCol: sc, haze: scene.fog.color, density: scene.fog.density * 0.6 + 0.0004, falloff: weather.season === 'winter' ? 24 : 34,
       mist: weather.mistNow || 0, wind: weather.wind, lampsV: SODIUM.lampV.value, lampK: sky.nightLevel * 2.2, time: performance.now() / 1000,
-      focus: chase.mode === 0 ? cam.position.distanceTo(car.position) + 0.3 : 30, quality });
+      focus: Math.max(15, chase.mode === 0 ? cam.position.distanceTo(car.position) + 0.3 : 30), quality });
   }
   post.update(dt, sky.nightLevel, rain.amount, sky.hour, weather.season); post.render(scene, cam);
   if (MAPMODE) drawMinimap(dt);

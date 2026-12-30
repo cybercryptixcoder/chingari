@@ -89,12 +89,12 @@ function paintShop(g, gl, X, Y, S, r, k, district) {
   try { drawBoard(g, X + 2, Y + 2, S - 4, bh, { seed: k * 7919 + 13, district, wear: 0.3 + r() * 0.5 }); } catch (e) { g.fillStyle = '#c8231c'; g.fillRect(X + 2, Y + 2, S - 4, bh); }
   gl.fillStyle = 'rgba(255,255,255,0.35)'; gl.fillRect(X + 2, Y + 2, S - 4, bh);
   // opening with goods on shelves, a counter; or a shutter
-  const gr = g.createLinearGradient(0, oy, 0, Y + S); gr.addColorStop(0, '#120e0b'); gr.addColorStop(1, '#2a2119');
+  const gr = g.createLinearGradient(0, oy, 0, Y + S); gr.addColorStop(0, '#3a2e24'); gr.addColorStop(1, '#2a2119');
   g.fillStyle = gr; g.fillRect(X + 10, oy, S - 20, oh);
   D.fillStyle = '#000000'; D.fillRect(X + 10, oy, S - 20, oh); D.fillStyle = '#ffffff'; D.fillRect(X + 2, Y + 2, S - 4, bh); // the opening goes deep; the board stands proud
   for (let sy = oy + 10; sy < Y + S - 40; sy += 20) {
     g.fillStyle = 'rgba(90,70,50,0.8)'; g.fillRect(X + 14, sy + 14, S - 28, 3);
-    for (let gx = X + 16; gx < X + S - 20; gx += 5 + r() * 7) { g.fillStyle = `hsl(${r() * 360},${35 + r() * 35}%,${35 + r() * 30}%)`; g.fillRect(gx, sy + 2 + r() * 4, 3 + r() * 5, 11 - r() * 4); }
+    for (let gx = X + 16; gx < X + S - 24; gx += 10 + r() * 10) { g.fillStyle = `hsl(${r() * 360},${30 + r() * 30}%,${45 + r() * 20}%)`; g.fillRect(gx, sy + 2 + r() * 3, 7 + r() * 8, 12 - r() * 3); } // goods in bigger, softer blocks so they don't shimmer
   }
   g.fillStyle = 'rgba(70,50,35,0.95)'; g.fillRect(X + S * 0.12, Y + S - 46, S * 0.76, 46); D.fillStyle = '#7a7a7a'; D.fillRect(X + S * 0.12, Y + S - 46, S * 0.76, 46);
   gl.fillStyle = r() < 0.6 ? '#dff2ff' : '#ffd39a'; gl.fillRect(X + 10, oy, S - 20, oh);
@@ -469,12 +469,14 @@ export class City {
       else {
         if (!floors) floors = area > 2500 ? 1 + (r() * 2 | 0) : area < 50 ? 1 + (r() * 2 | 0) : area < 200 ? 2 + (r() * 3 | 0) : 3 + (r() * 4 | 0);
         if (style === 'parel' && area > 800) floors = Math.min(floors, 2);
+        if (r() < 0.3 && style !== 'parel') floors += 1; // a later RCC floor on top, so the skyline steps
         H = 4.2 + (floors - 1) * 3.2 + 0.8;
       }
       const dress = dressBuilding(style, area, b.id);
       const gh = Math.min(4.2, H - 0.5), pal = r() < 0.25 && style !== 'parel' ? WASH.kalbadevi : (WASH[style] || WASH.kalbadevi);
       // the district's own muted washes most of the time, a brighter painted one now and then; no two neighbours alike
-      const wash = r() < 0.7 ? hex(dress.wash) : hex(r.pick(pal)), wallC = shade(wash, 0.9 + r() * 0.14);
+      const wash0 = r() < 0.7 ? hex(dress.wash) : hex(r.pick(pal)), wc0 = new THREE.Color(...wash0), hs0 = {}; wc0.getHSL(hs0); wc0.setHSL(hs0.h, Math.min(hs0.s, 0.4), Math.min(0.92, hs0.l + 0.04));
+      const wash = [wc0.r, wc0.g, wc0.b], wallC = shade(wash, 0.9 + r() * 0.14);
       const up = 3 * Math.min(si, 9) + (r() * 3 | 0); let upCell = [Math.min(31, up) % 8, Math.floor(Math.min(31, up) / 8)];
       const lm = b.cls === 'infill' ? null : landmarkStyle(lat, lon, area); let special = false;
       if (lm === 'vt') { upCell = [r() < 0.5 ? 3 : (r() * 3 | 0), 8]; special = true; }

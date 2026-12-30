@@ -129,7 +129,10 @@ export function buildFront(B, spec, rnd) {
   const F = new Frame(spec.p, spec.q, spec.nx, spec.nz), L = F.len;
   const fam = spec.family, age = 0.25 + rnd() * 0.75;
   const stone = fam === 'gothic' || fam === 'stone', deco = fam === 'deco' || fam === 'cinema', chawl = fam === 'chawl', timber = fam === 'timber', mill = fam === 'mill', cottage = fam === 'cottage', arched = fam === 'arched' || fam === 'arcade';
-  const wall = spec.wash, kindW = stone ? K.STONE : K.PLASTER;
+  // limewash is chalky: cap the wall's saturation and lift it a little; strong colour belongs on woodwork, signs and laundry
+  const wc = new THREE.Color(spec.wash[0], spec.wash[1], spec.wash[2]), hsl = {}; wc.getHSL(hsl);
+  wc.setHSL(hsl.h, Math.min(hsl.s, stone ? 0.3 : 0.35), Math.min(0.92, hsl.l + 0.06));
+  const wall = [wc.r, wc.g, wc.b], kindW = stone ? K.STONE : K.PLASTER;
   const top = spec.H, y0 = spec.y0, fh = spec.fh;
   const nF = Math.max(1, Math.floor((top - y0 - 0.7) / fh + 0.15));
   const bayW = mill ? 4.2 : deco ? 3.8 + rnd() * 0.8 : chawl ? 3.0 + rnd() * 0.4 : 2.6 + rnd() * 1.0;
@@ -152,7 +155,7 @@ export function buildFront(B, spec, rnd) {
     // floor band (string course) at the foot of each floor above the first
     if (f > 0 && !gallery) boxL(B, F, 0, L, v0 - 0.08, v0 + 0.1, 0, stone ? 0.18 : deco ? 0.06 : 0.12, shadeC(wall, 0.94), kindW, age, 'ftd');
     if (deco) boxL(B, F, 0, L, v0 + sill + oh + 0.08, v0 + sill + oh + 0.16, 0, 0.55, shadeC(wall, 1.04), K.PLASTER, age, 'ftdlr'); // Deco eyebrow running the whole width
-    if (gallery) { // a chawl gallery: one long balcony with posts, a railing and laundry, doors and windows behind
+    if (gallery && v1 - v0 >= 2.3) { // a chawl gallery: one long balcony with posts, a railing and laundry, doors and windows behind
       boxL(B, F, -0.1, L + 0.1, v0 - 0.02, v0 + 0.14, 0, galleryD, CONCRETE, K.PLASTER, age, 'ftdlr');
       panelL(B, F, -0.05, L + 0.05, v0 + 0.14, v0 + 1.1, galleryD - 0.03, railC, railKind, age);
       sidePanelL(B, F, -0.05, v0 + 0.14, v0 + 1.1, 0, galleryD, railC, railKind, age); sidePanelL(B, F, L + 0.05, v0 + 0.14, v0 + 1.1, 0, galleryD, railC, railKind, age);
@@ -166,6 +169,7 @@ export function buildFront(B, spec, rnd) {
       const u0 = b * bw, u1 = u0 + bw, cx = (u0 + u1) / 2;
       const door = gallery && b % 2 === 0;
       const x0 = cx - (door ? 0.55 : ow / 2), x1 = cx + (door ? 0.55 : ow / 2), yA = v0 + (door ? 0.05 : sill), yB = Math.min(v1 - 0.3, yA + (door ? Math.min(2.2, fh - 0.5) : oh));
+      if (v1 - v0 < 2.3 || x0 < u0 + 0.12 || x1 > u1 - 0.12 || yB - yA < 0.9 || yB > v1 - 0.12) { panelL(B, F, u0, u1, v0, v1, 0, wall, kindW, age, 0, false); continue; } // no room for an opening: plain wall
       const open = openingShape(door ? 'rect' : shape, x0, x1, yA, yB);
       wallWithOpening(B, F, u0, u1, v0, v1, open, depth, wall, kindW, age);
       // what is in it

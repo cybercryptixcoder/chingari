@@ -89,6 +89,7 @@ export class Post {
     const u = this.grade.uniforms; u.time.value += dt;
     const P = gradeFor(hour, season, rain), G = gradeUniforms(P);
     for (const [k, v] of Object.entries(G)) { if (!u[k]) continue; if (Array.isArray(v)) u[k].value.set(v[0], v[1], v[2]); else u[k].value = v; }
+    u.grain.value *= 0.6; // the grade already weights grain to the midtones; less of it in flat bright sky
     // bloom only on what emits light: the threshold sits above sunlit paint (a white car in the sun stays white, not glowing)
     const B = P.bloom || { strength: 0.2, radius: 0.5, tint: [1, 0.6, 0.4] };
     this.bloom.strength = B.strength * 1.1;

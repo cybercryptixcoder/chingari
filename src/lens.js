@@ -123,7 +123,7 @@ export function cameraPass(cam, depthOf) {
     ${DEPTH_FNS}
     const vec2 PD[12] = vec2[](vec2(-0.326,-0.406), vec2(-0.840,-0.074), vec2(-0.696,0.457), vec2(-0.203,0.621), vec2(0.962,-0.195), vec2(0.473,-0.480),
       vec2(0.519,0.767), vec2(0.185,-0.893), vec2(0.507,0.064), vec2(0.896,0.412), vec2(-0.322,-0.933), vec2(-0.792,-0.598));
-    float coc(float z) { return clamp(abs(z - focus) / max(z, 0.1) * aperture, 0.0, maxCoc); }
+    float coc(float z) { float far = max(0.0, z - focus * 5.0) / max(z, 0.1), near = max(0.0, focus * 0.45 - z) / max(z, 0.1); return clamp((far + near) * aperture, 0.0, maxCoc); } // sharp from close by to well beyond the car; only the far distance and things right at the lens go soft
     void main(){
       vec3 P = viewPos(vUv); float z = -P.z; float d0 = texture2D(tDepth, vUv).r;
       if (d0 >= 0.99999) z = 2000.0;
@@ -145,7 +145,7 @@ export function cameraPass(cam, depthOf) {
       }
       gl_FragColor = vec4(acc / wsum, 1.0);
     }`, { camWorld: { value: new THREE.Matrix4() }, prevViewProj: { value: new THREE.Matrix4() }, res: { value: new THREE.Vector2(1280, 720) },
-    focus: { value: 8 }, aperture: { value: 2.2 }, maxCoc: { value: 4 }, shutter: { value: 0.5 }, keepNear: { value: 11 } });
+    focus: { value: 15 }, aperture: { value: 3.0 }, maxCoc: { value: 3 }, shutter: { value: 0.5 }, keepNear: { value: 11 } });
   const vp = new THREE.Matrix4();
   p.beforeRender = (u) => { u.camWorld.value.copy(p.cam.matrixWorld); };
   p.endFrame = () => { vp.multiplyMatrices(p.cam.projectionMatrix, p.cam.matrixWorldInverse); p.u.prevViewProj.value.copy(vp); };
