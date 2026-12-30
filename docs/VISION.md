@@ -374,3 +374,8 @@ Next, in order:
 - The train reads as a train: like his poster, the rake leans its top about 13° toward the viewer (honestly, from 2 m below a 7 m deck we'd only see its belly), so its roof, side, windows and doors show. The near-left orange house is a storey lower so its eave no longer crosses the train.
 - Bunting and coloured bulb strings loop from house to house across every tier of the hill, sized up so they read at poster scale.
 - The mother in the red sari (#D4384E) stands large at the lower left, as in his image.
+
+### Build round 11 (Dec 30, ~15:20 UTC), from design review R5 (docs/design/reviews/R5.md): the train as hero
+- The bridge moved 5 m nearer (y 21; the near street now runs to 19 and the deep street starts at 22.5) and the rake is drawn at 1.3x, so its body is about a tenth of the picture's height. The girders, deck, sleepers, abutments and the wire height all follow the train's scale.
+- Coach sides: maroon about a quarter, cream-yellow the rest; fewer, bigger single-pane lit windows with faces, no bars; nobody hanging outside (people stand inside the open doors).
+- Overhead-wire masts kept off the coaches' side (only at the frame's edges).

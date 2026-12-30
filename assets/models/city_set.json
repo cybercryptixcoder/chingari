@@ -31,16 +31,6 @@
    "font": "rozha"
   },
   {
-   "name": "sign_L3",
-   "w": 4.049027171486866,
-   "h": 1.5628811521882613,
-   "hi": "महालक्ष्मी साडी",
-   "en": "MAHALAXMI SAREE CENTRE",
-   "bg": "#f4d03f",
-   "fg": "#8E1F3A",
-   "font": "rozha"
-  },
-  {
    "name": "sign_R0",
    "w": 4.521879573178882,
    "h": 1.8163609139998071,
@@ -68,16 +58,6 @@
    "en": "NAVIN PHOTO STUDIO",
    "bg": "#f2e2a8",
    "fg": "#1F6B3A",
-   "font": "rozha"
-  },
-  {
-   "name": "sign_R3",
-   "w": 3.7845813240980966,
-   "h": 1.6603015565583839,
-   "hi": "जय हिंद",
-   "en": "JAI HIND CYCLE MART",
-   "bg": "#2d57a8",
-   "fg": "#F4D03F",
    "font": "rozha"
   },
   {
@@ -112,14 +92,14 @@
   "aspect": 0.5625
  },
  "bridge": {
-  "y": 26.0,
+  "y": 21.0,
   "yaw_deg": 16.0,
-  "z_under": 6.73,
-  "z_top": 8.65,
-  "rail": 7.33,
-  "wire": 13.68
+  "z_under": 5.97,
+  "z_top": 7.58,
+  "rail": 6.569999999999999,
+  "wire": 13.174
  },
- "train_scale": 1.25,
+ "train_scale": 1.3,
  "street_half_width": 5.0,
  "note": "Blender axes: x right, y forward, z up. In the game (glTF) a point (x, y, z) is at (x, z, -y)."
 }

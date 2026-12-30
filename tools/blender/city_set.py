@@ -238,9 +238,9 @@ def street_side(sg, seeds, start_y, end_y, P, names, heights, looks=()):
         i += 1
 # his image: on the left a big orange house with wooden shutters and laundry, then a turquoise one under a tiled roof;
 # on the right a cream-ochre house under tiles. The rest stay each their own.
-street_side(-1, 1000, 3.0, 24.0, P_near, [SHOP_NAMES[i] for i in (2, 4, 6, 8)], [2, 2, 2, 2, 2],
+street_side(-1, 1000, 3.0, 19.0, P_near, [SHOP_NAMES[i] for i in (2, 4, 6, 8)], [2, 2, 2, 2, 2],
             [dict(wall=H('#E07A3A'), roof='tile', eave=0.7, balconies=True, gable=False), dict(wall=H('#4FB3A0'), roof='tile', eave=0.9, gable=True)])
-street_side(1, 2000, 3.0, 24.0, P_near, [SHOP_NAMES[i] for i in (1, 5, 7, 9)], [2, 2, 2, 3, 2], [dict(wall=H('#E9C27A'), roof='tile', eave=1.0, balconies=True, gable=False)])
+street_side(1, 2000, 3.0, 19.0, P_near, [SHOP_NAMES[i] for i in (1, 5, 7, 9)], [2, 2, 2, 3, 2], [dict(wall=H('#E9C27A'), roof='tile', eave=1.0, balconies=True, gable=False)])
 near = P_near.build(); shops = P_shop.build()
 
 # ---- what spills onto the road right beside the car (his image: no pavement; counters, stalls and crates at both
@@ -306,7 +306,7 @@ spill = P_sp.build()
 # ---- L2: the deep street under the bridge, smaller and warmer, ending at the split building ----
 P_deep = Painter('deep')
 for sg, base in ((-1, 3000), (1, 4000)):
-    y = 27.5; i = 0
+    y = 22.5; i = 0
     while y < 58:
         r = random.Random(base + i)
         w = 3.8 + r.random() * 2.5
@@ -323,9 +323,11 @@ deep = P_deep.build()
 
 # ---- L3: the bridge, a riveted plate girder across the frame on brick abutments, with the overhead wire masts ----
 P_br = Painter('bridge')
-BY = 26.0; BZ0, BZ1 = round(z_at(BY - 1.6, 0.60), 2), round(z_at(BY - 1.6, 0.55), 2)   # the deck spans y 0.55-0.60 in the poster
+BY = 21.0; BZ0, BZ1 = round(z_at(BY - 1.6, 0.60), 2), round(z_at(BY - 1.6, 0.55), 2)   # the deck spans y 0.55-0.60 in the poster
 steel, steel_d, under = H('#8C8A88'), H('#76736F'), H('#5D5650')
-for gy in (BY - 1.6, BY + 1.6):        # two main girders
+TRAIN_SCALE = 1.3       # the rake is drawn big, the hero of the picture (design R5: about a tenth of the picture's height)
+GH = 3.66 / 2 * TRAIN_SCALE + 0.35     # the girders stand just outside the (scaled) coaches
+for gy in (BY - GH, BY + GH):        # two main girders
     P_br.box(frame(0, gy, BZ0), 60, 0.5, BZ1 - BZ0, {'front': steel, 'side': steel_d, 'top': mul(steel, 1.05), 'under': under})
     for k in range(-30, 31):           # stiffener ribs, with rivet rows read as small bumps
         x = k * 1.0
@@ -337,19 +339,19 @@ for gy in (BY - 1.6, BY + 1.6):        # two main girders
 # a through girder: the track runs low between the two plate girders, so the girders hide the wheels and the train
 # sits down in the bridge the way his image shows it
 RAIL = BZ0 + 0.6
-P_br.box(frame(0, BY, BZ0 + 0.1), 60, 3.4, 0.25, {'front': under, 'top': H('#6E6A64'), 'under': under})   # deck
+P_br.box(frame(0, BY, BZ0 + 0.1), 60, 2 * GH, 0.25, {'front': under, 'top': H('#6E6A64'), 'under': under})   # deck
 for x in range(-30, 31):               # sleepers and rails
-    P_br.box(frame(x, BY, RAIL - 0.2), 0.25, 2.6, 0.12, {'front': H('#5A3A1E')})
-for rx in (-0.72, 0.72):
+    P_br.box(frame(x, BY, RAIL - 0.2), 0.25, 2 * GH - 0.8, 0.12, {'front': H('#5A3A1E')})
+for rx in (-0.72 * TRAIN_SCALE / 1.25, 0.72 * TRAIN_SCALE / 1.25):
     P_br.box(frame(0, BY + rx, RAIL - 0.12), 60, 0.07, 0.12, {'front': H('#4A4A4A'), 'top': H('#C9C6C0')})
 for sg in (-1, 1):                     # brick abutments where the bridge lands either side of the street
-    P_br.box(frame(sg * (STREET_HW + 1.6), BY, 0), 2.8, 4.8, BZ0, {'front': H('#B4553A'), 'side': H('#93402C'), 'top': H('#7A3A28')})
+    P_br.box(frame(sg * (STREET_HW + 1.6), BY, 0), 2.8, 2 * GH + 1.4, BZ0, {'front': H('#B4553A'), 'side': H('#93402C'), 'top': H('#7A3A28')})
     for k in range(int(BZ0 / 0.3)):    # brick courses as lines
-        if k % 2 == 0: P_br.box(frame(sg * (STREET_HW + 1.6), BY - 2.41, k * 0.3), 2.82, 0.02, 0.03, {'front': H('#93402C')})
-WIRE_Z = RAIL + 6.35            # the contact wire: where the (poster-sized, x1.25) train's pantograph touches
-for x in (-14, -2, 10, 22):            # overhead wire masts (portal frames) carrying the catenary
-    for yy in (BY - 2.3, BY + 2.3): P_br.box(frame(x, yy, BZ1), 0.25, 0.25, WIRE_Z - BZ1 + 1.2, {'front': H('#6F6A64'), 'side': H('#5A5550')})
-    P_br.box(frame(x, BY, WIRE_Z + 1.0), 0.25, 4.9, 0.3, {'front': H('#6F6A64'), 'side': H('#5A5550')})
+        if k % 2 == 0: P_br.box(frame(sg * (STREET_HW + 1.6), BY - GH - 0.71, k * 0.3), 2.82, 0.02, 0.03, {'front': H('#93402C')})
+WIRE_Z = RAIL + (6.35 / 1.25) * TRAIN_SCALE            # the contact wire: where the (poster-sized, x1.25) train's pantograph touches
+for x in (-17, 24):            # overhead wire masts, kept off the coaches' side (design R5) (portal frames) carrying the catenary
+    for yy in (BY - GH - 0.7, BY + GH + 0.7): P_br.box(frame(x, yy, BZ1), 0.25, 0.25, WIRE_Z - BZ1 + 1.2, {'front': H('#6F6A64'), 'side': H('#5A5550')})
+    P_br.box(frame(x, BY, WIRE_Z + 1.0), 0.25, 2 * GH + 1.7, 0.3, {'front': H('#6F6A64'), 'side': H('#5A5550')})
 for wz in (WIRE_Z, WIRE_Z + 0.45):      # contact wire and catenary
     P_br.tube([Vector((-30, BY, wz)), Vector((30, BY, wz))], 0.025, INK, 4)
 bridge = P_br.build()
@@ -443,7 +445,7 @@ for o in setobjs: o.select_set(True)
 os.makedirs(OUT, exist_ok=True)
 bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, 'city_set.glb'), export_format='GLB', use_selection=True, export_apply=True, export_yup=True,
                           export_vertex_color='ACTIVE', export_all_vertex_colors=False, export_normals=False, export_texcoords=True, export_materials='EXPORT')
-meta = dict(signs=SIGNS, camera=CAM, bridge=dict(y=BY, yaw_deg=BRIDGE_YAW, z_under=BZ0, z_top=BZ1, rail=RAIL, wire=WIRE_Z), train_scale=1.25, street_half_width=STREET_HW,
+meta = dict(signs=SIGNS, camera=CAM, bridge=dict(y=BY, yaw_deg=BRIDGE_YAW, z_under=BZ0, z_top=BZ1, rail=RAIL, wire=WIRE_Z), train_scale=TRAIN_SCALE, street_half_width=STREET_HW,
             note='Blender axes: x right, y forward, z up. In the game (glTF) a point (x, y, z) is at (x, z, -y).')
 json.dump(meta, open(os.path.join(OUT, 'city_set.json'), 'w'), ensure_ascii=False, indent=1)
 nverts = sum(len(o.data.vertices) for o in setobjs)

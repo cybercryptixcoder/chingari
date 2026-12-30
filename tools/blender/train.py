@@ -39,7 +39,7 @@ def coach(name, idx, cab=False):
             for sy in (-1, 1):
                 P.cyl(F(bx + wx, sy * (Wd / 2 - 0.55), 0.48) @ Matrix.Rotation(math.pi / 2, 4, 'X'), 0.46, 0.12, H('#1E1816'), 14, top=H('#5A524C'))
     # the body: maroon band below, cream-yellow above; the side facing us carries the openings
-    z0 = 0.9; zb = 1.95; zt = Hc - 0.35
+    z0 = 0.9; zb = 1.6; zt = Hc - 0.35          # maroon about a quarter of the side, cream-yellow the rest (design R5)
     P.box(F(0, 0, z0), L, Wd, zb - z0, {'front': MAR, 'side': MAR_S, 'top': MAR})
     P.box(F(0, 0, zb), L, Wd, zt - zb, {'front': YEL, 'side': YEL_S})
     P.box(F(0, 0, zb - 0.06), L + 0.02, Wd + 0.04, 0.08, {'front': mul(MAR, 0.8)})        # the line between the colours
@@ -63,14 +63,12 @@ def coach(name, idx, cab=False):
         for k in range(r.randrange(3, 6)):                                                      # people crowding the door
             px = dx + (r.random() - 0.5) * (dw - 0.3); depth = 0.15 + r.random() * 0.6
             person(P, F(px, fy + depth, z0 + 0.05), r, 1.55 + r.random() * 0.2)
-        if r.random() < 0.7:                                                                    # one hanging out
-            person(P, F(dx + 0.3, fy - 0.15, z0 + 0.05), r, 1.65, lean=-0.18)
         P.box(F(dx - dw / 2 - 0.05, fy - 0.08, z0 + 0.2), 0.05, 0.05, 2.0, {'front': H('#D8D4CC')})   # grab pole
     gaps = sorted(doors)
     spans = [(-L / 2 + 0.5, gaps[0] - dw / 2 - 0.3), (gaps[0] + dw / 2 + 0.3, gaps[1] - dw / 2 - 0.3), (gaps[1] + dw / 2 + 0.3, gaps[2] - dw / 2 - 0.3), (gaps[2] + dw / 2 + 0.3, L / 2 - 0.5)]
     if cab: spans[0] = (-L / 2 + 2.2, gaps[0] - dw / 2 - 0.3)
     for a, b in spans:
-        nwin = max(1, round((b - a) / 1.15))
+        nwin = max(1, round((b - a) / 1.7))      # fewer, bigger single-pane windows
         for i in range(nwin):
             wx = a + (i + 0.5) * (b - a) / nwin; ww = (b - a) / nwin - 0.25
             wz0, wh = zb + 0.18, 1.2
@@ -83,8 +81,6 @@ def coach(name, idx, cab=False):
                     P.box(F(px, fy - 0.05, wz0), 0.46, 0.02, 0.5, {'front': sh}, glow=True)
                     P.box(F(px, fy - 0.055, wz0 + 0.5), 0.22, 0.02, 0.27, {'front': sk}, glow=True)
                     P.box(F(px, fy - 0.06, wz0 + 0.74), 0.24, 0.02, 0.07, {'front': H('#1A1412')}, glow=True)
-            for k in range(2): P.box(F(wx - ww / 2 + (k + 1) * ww / 3, fy - 0.08, wz0), 0.03, 0.03, wh, {'front': H('#4A403C')})   # two bars
-            P.box(F(wx, fy - 0.08, wz0 + 0.55), ww, 0.03, 0.03, {'front': H('#4A403C')})
             P.box(F(wx, fy - 0.06, wz0 + wh + 0.07), ww + 0.3, 0.12, 0.07, {'front': mul(YEL, 0.75)})          # the rain hood over it
     # the far side shows through nothing: a plain painted side is enough (the camera never sees it)
     if cab:
