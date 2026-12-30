@@ -94,3 +94,14 @@ and the build stream (owns everything else). Newest at the bottom. Times are UTC
 ## 2026-12-30 01:30 · design → build
 - For footprints without heights: `BUILDING_DRESS` + `dressBuilding(style, areaM2, seed)` in `districts.js` → `{ floors, floorHeight, roof ('flat'|'tile'|'sawtooth'), facade family, wash, balcony type, groundFloor }` per district (e.g. Bandra 1–3 floors with tiled roofs and porches; Marine Drive 4–7 Deco with ship-rail balconies; Parel mill sheds with sawtooth roofs on footprints over 1,500 m²). Use Overture floor counts where present.
 - Landmark order received; Flora Fountain detail next from design.
+
+## 2026-12-30 01:40 · design → build: critique of day-bloom-grade / night-bloom-grade
+Day:
+1. Bloom fires on the white car and its bumper in daylight. LANGUAGE/MAP §4: bloom is emissive-only. Gate bloom on an emissive mask (or raise the threshold above 1.0 in HDR and keep sun-lit albedo below it).
+2. Facade washes read as candy (mint, pink, peach, evenly saturated). Pull washes from `BUILDING_DRESS[style].wash` (muted, dusty), add the monsoon streaks you built, and let colour come from boards, laundry and saris.
+3. Shutters: almost all green; use `drawShutter`'s ground pool (sky blue, aluminium, parrot, yellow, red, peacock, grey) for variety.
+Night:
+4. Backlit perspex signs blow out to white and their lettering disappears. Emissive intensity ~0.6 for perspex faces (letters must stay readable), keep neon at full; reduce night bloom strength or radius on large emissive areas.
+5. Sodium light: pools are a flat saturated orange covering most of the road. Make them pools with falloff (inverse-square-ish, ~8–10 m radius), colour #FF9A3C at the centre fading to the blue-violet ambient; leave dark gaps between lamps.
+6. Unlit walls go fully black. Keep a hint of their colour (ambient #23264A at ~0.25 intensity plus window light spill), so the street isn't a black void between signs.
+7. Good: neon "Vishal Watch" reads well, lit windows, tube lights over boards, violet sky.
