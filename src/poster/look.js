@@ -41,7 +41,7 @@ void main(){
 const fs = /* glsl */`
 precision highp float;
 varying vec3 vCol; varying float vGlow; varying float vTone; varying vec3 vWorld; varying vec3 vView;
-uniform vec3 uHaze; uniform float uHazeNear, uHazeFar;
+uniform vec3 uHaze; uniform float uHazeNear, uHazeFar, uTime;
 #ifdef USE_MAP
 uniform sampler2D map; varying vec2 vUv;
 #endif
@@ -57,6 +57,12 @@ void main(){
   if (tx.a < 0.5) discard;
   #endif
   c = mix(c * t, c, vGlow);
+  if (vGlow > 0.5) {   // lit things breathe: every bulb on its own phase, and now and then one stutters on a loose wire
+    float hb = fract(sin(dot(floor(vWorld * 1.5), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+    float fl = 0.93 + 0.07 * sin(uTime * (2.0 + hb * 5.0) + hb * 40.0);
+    if (hb > 0.9) fl *= 0.55 + 0.45 * step(0.25, fract(uTime * (0.7 + hb) + hb * 13.0));
+    c *= fl;
+  }
   // distance haze toward the evening air, in steps, so far layers stay flat colour fields too
   float d = length(vView);
   float h = clamp((d - uHazeNear) / (uHazeFar - uHazeNear), 0.0, 1.0);
@@ -68,10 +74,10 @@ void main(){
   gl_FragColor = vec4(c, 1.0);
   #endif
 }`;
-export const hazeUniforms = { uHaze: { value: new THREE.Color(0xf0a070) }, uHazeNear: { value: 30 }, uHazeFar: { value: 140 } };
+export const hazeUniforms = { uHaze: { value: new THREE.Color(0xf0a070) }, uHazeNear: { value: 30 }, uHazeFar: { value: 140 }, uTime: { value: 0 } };
 const toonFS = /* glsl */`
 precision highp float;
-uniform vec3 uColor; uniform float uGlow; uniform vec3 uHaze; uniform float uHazeNear, uHazeFar;
+uniform vec3 uColor; uniform float uGlow; uniform vec3 uHaze; uniform float uHazeNear, uHazeFar, uTime;
 varying vec3 vN; varying vec3 vView;
 void main(){
   vec3 n = normalize(vN); vec3 L = normalize(vec3(-0.35, 0.75, 0.55));

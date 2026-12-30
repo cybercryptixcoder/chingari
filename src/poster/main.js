@@ -3,7 +3,7 @@
 // washed with evening light and printed on worn enamelled tin.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { Picture, paintMaterial, toonMaterial, tint, PAL } from './look.js';
+import { Picture, paintMaterial, toonMaterial, tint, PAL, hazeUniforms } from './look.js';
 import { drawFrame } from './frame.js';
 import { loadFonts, signTexture } from './signs.js';
 import { buildLife, animateLife, charm } from './life.js';
@@ -120,6 +120,7 @@ const STILL = q.has('still');
 const t0 = +(q.get('train') ?? 5.7);   // the hero still: the cab's face about a third in from the left     // seconds into the cycle at load (the screenshot shows it on the bridge)
 function frame() {
   const dt = Math.min(0.05, clock.getDelta()); t += dt;
+  hazeUniforms.uTime.value = t;
   // the train: enters from the right, crosses, leaves on the left; the cab leads
   const ph = STILL ? t0 : ((t + t0) % PERIOD);      // ?still holds the train at the hero moment, for review shots
   const x = 70 - ph * SPEED;            // the cab's x

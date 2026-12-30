@@ -426,3 +426,4 @@ Next, in order:
 - The cafe's jars are glass now: a fill of biscuits (#D9A05A) or pink and yellow sweets, clear glass (#CFE0E0) above, a round shoulder and a red or brass lid, four to a row in two rows.
 - Every coach has 4-5 windows along each span.
 - Near people are 15% bigger and posed: the mother turned three-quarters with her hand out to her child, the man in the white kurta mid-step, the cook leaning over his kadhai.
+- Motion (round 19b): every lit thing breathes on its own phase (bulbs, shop interiors, train windows), and now and then a bulb on a loose wire stutters. Already moving: the train every 40 s with its sound, rumble and shake; crows that lift as it passes and kites that dip; steam off the kadhai; walkers swinging their arms and legs; the auto-rickshaw; the car's idle shiver and swinging charms.
