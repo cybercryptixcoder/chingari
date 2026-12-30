@@ -47,6 +47,27 @@ export class Post {
     this.scenePass = new ScenePass(scene, cam, size.x, size.y, q4); this.composer.addPass(this.scenePass);
     const depthOf = () => this.scenePass.depth;
     this.flags = { ao: !off('ao'), air: !off('air'), lens: !off('lens') };
+    // the illustrated look: ink lines where depth breaks (silhouettes, edges of buildings and people) and gentle tonal bands,
+    // so the world reads as a lively drawing rather than a grubby photo. ?style=0 turns it off.
+    this.style = new ShaderPass({ uniforms: { tDiffuse: { value: null }, tDepth: { value: null }, near: { value: cam.near }, far: { value: cam.far }, res: { value: new THREE.Vector2(size.x, size.y) }, ink: { value: new THREE.Color(0.05, 0.035, 0.09) }, k: { value: 1 } },
+      vertexShader: GradeShader.vertexShader, fragmentShader: `
+      #include <packing>
+      uniform sampler2D tDiffuse, tDepth; uniform float near, far, k; uniform vec2 res; uniform vec3 ink; varying vec2 vUv;
+      float vz(vec2 uv) { return -perspectiveDepthToViewZ(texture2D(tDepth, uv).x, near, far); }
+      void main() {
+        vec3 c = texture2D(tDiffuse, vUv).rgb;
+        if (k < 0.01) { gl_FragColor = vec4(c, 1.0); return; }
+        float z = vz(vUv); vec2 px = 1.0 / res;
+        float zl = vz(vUv - vec2(px.x, 0.0)), zr = vz(vUv + vec2(px.x, 0.0)), zd = vz(vUv - vec2(0.0, px.y)), zu = vz(vUv + vec2(0.0, px.y));
+        float lap = abs(zl + zr + zd + zu - 4.0 * z) / max(z, 0.5);       // second difference: lines at silhouettes and creases, none on flat slopes
+        float e = smoothstep(0.045, 0.12, lap) * (1.0 - smoothstep(45.0, 140.0, z)) * step(z, far * 0.95);
+        // gentle tonal bands in log luminance, keeping the hue: shading reads painted, not photographic
+        float l = max(dot(c, vec3(0.2126, 0.7152, 0.0722)), 1e-4), ll = log2(l), q = floor(ll * 2.0 + 0.5) / 2.0;
+        float lb = exp2(mix(ll, q, 0.28)); c *= lb / l;
+        c = mix(c, c * 0.1 + ink, e * 0.85 * k);
+        gl_FragColor = vec4(c, 1.0);
+      }` });
+    this.composer.addPass(this.style);
     this.ao = aoPass(cam, depthOf); this.ao.enabled = !off('ao'); this.composer.addPass(this.ao);
     this.air = airPass(cam, depthOf); this.air.enabled = !off('air'); this.composer.addPass(this.air);
     this.lens = cameraPass(cam, depthOf); this.lens.enabled = !off('lens'); this.composer.addPass(this.lens);
@@ -115,10 +136,10 @@ export class Post {
     u.hazeCol.value.copy(haze); u.density.value = density; u.falloff.value = falloff; u.mist.value = mist; u.wind.value.set(wind.x, wind.z);
     for (let i = 0; i < N_AIR_LAMPS; i++) u.lampV.value[i].copy(lampsV[i]); u.lampK.value = lampK;
     u.steps.value = quality === 'high' ? 16 : 8;
-    this.lens.u.focus.value = focus; const hi = quality === 'high'; this.ao.enabled = this.flags.ao && hi; this.air.enabled = this.flags.air && hi; this.lens.enabled = this.flags.lens && hi;
+    this.lens.u.focus.value = focus; const hi = quality === 'high'; this.ao.enabled = this.flags.ao && hi && !this.illustrated; this.air.enabled = this.flags.air && hi && !this.illustrated; this.lens.enabled = this.flags.lens && hi && !this.illustrated;
   }
   render(scene, cam) {
-    if (this.enabled) { this.lens.u.res.value.copy(this.renderer.getDrawingBufferSize(this._rs || (this._rs = new THREE.Vector2()))); this.composer.render(); this.lens.endFrame(); }
+    if (this.enabled) { this.style.uniforms.tDepth.value = this.scenePass.depth; this.style.uniforms.res.value.copy(this.renderer.getDrawingBufferSize(this._rs2 || (this._rs2 = new THREE.Vector2()))); this.lens.u.res.value.copy(this.renderer.getDrawingBufferSize(this._rs || (this._rs = new THREE.Vector2()))); this.composer.render(); this.lens.endFrame(); }
     else this.renderer.render(scene, cam);
   }
 }

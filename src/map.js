@@ -232,7 +232,7 @@ function wallMaterial(U) {
         float side = smoothstep(2.0, 8.0, abs(dX) / (2.0 * e)) * step(0.15, dep); // the inside face of a reveal or shop opening
         diffuseColor.rgb *= 1.0 - 0.45 * side;
         vec3 tcm = mix(vec3(dot(tc.rgb, vec3(0.3, 0.59, 0.11))), tc.rgb, isShop > 0.5 ? 0.4 : 1.0) * (isShop > 0.5 ? vec3(1.0, 0.82, 0.62) : vec3(1.0)); // shop goods read as warm light, not a wall of coloured pixels
-        vec3 glow = (1.0 - side) * lit * on * night * mix(vec3(1.0), tcm * 1.6 + 0.08, isShop > 0.5 ? 0.85 : 0.6) * (isShop > 0.5 ? 0.34 : 0.9); // open shops glow warm or tube-white against the blue street
+        vec3 glow = (1.0 - side) * lit * on * max(night, isShop > 0.5 ? 0.55 : 0.0) * mix(vec3(1.0), tcm * 1.6 + 0.08, isShop > 0.5 ? 0.85 : 0.6) * (isShop > 0.5 ? 0.34 : 0.9); // open shops glow warm or tube-white against the blue street
       `)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = reliefN;')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += glow;')
@@ -534,7 +534,7 @@ export class City {
       const dress = dressBuilding(style, area, b.id);
       const gh = Math.min(4.2, H - 0.5), pal = r() < 0.25 && style !== 'parel' ? WASH.kalbadevi : (WASH[style] || WASH.kalbadevi);
       // the district's own muted washes most of the time, a brighter painted one now and then; no two neighbours alike
-      const wash0 = r() < 0.7 ? hex(dress.wash) : hex(r.pick(pal)), wc0 = new THREE.Color(...wash0), hs0 = {}; wc0.getHSL(hs0); wc0.setHSL(hs0.h, Math.min(hs0.s, 0.4), Math.min(0.92, hs0.l + 0.04));
+      const wash0 = r() < 0.7 ? hex(dress.wash) : hex(r.pick(pal)), wc0 = new THREE.Color(...wash0), hs0 = {}; wc0.getHSL(hs0); wc0.setHSL(hs0.h, Math.min(0.62, hs0.s * 1.5 + 0.12), Math.min(0.88, hs0.l + 0.06)); // clear, cheerful washes (the illustrated look), not chalky mud
       const wash = [wc0.r, wc0.g, wc0.b], wallC = shade(wash, 0.9 + r() * 0.14);
       const up = 3 * Math.min(si, 9) + (r() * 3 | 0); let upCell = [Math.min(31, up) % 8, Math.floor(Math.min(31, up) / 8)];
       const lm = b.cls === 'infill' ? null : landmarkStyle(lat, lon, area); let special = false;

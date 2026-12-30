@@ -24,8 +24,8 @@ const PANTS = ['#2a2a30', '#4a4038', '#c8bfa8', '#5a5a62', '#e8e2d0'];
 const SKIN = ['#6b4430', '#7d5038', '#5a3828', '#8a5c40', '#704a34'];
 
 export class People {
-  constructor(scene, n = 170, city = null) {
-    this.city = city; this.tmp2 = {};
+  constructor(scene, n = 170, city = null, course = null) {
+    this.city = city; this.course = course; this.tmp2 = {};
     this.n = n; this.r = rng(4242); this.list = []; this.rain = 0;
     const mat = new THREE.MeshStandardMaterial({ roughness: 0.9 });
     this.mesh = {};
@@ -57,8 +57,16 @@ export class People {
       p.kid = o.kind === 'school'; p.top = o.top; p.pants = o.bottom; p.drapeC = o.border || o.dupatta || o.top;
       if (p.sari) p.top = o.bottom; p.sleeve = r() < 0.5 || p.woman;
     } catch (e) { /* keep the plain palette */ }
+    if (this.course) { // the illustrated look: clothes in clear, cheerful colours, never mud
+      const bright = (h) => { const c = new THREE.Color(h), o = {}; c.getHSL(o); if (o.s < 0.15 && o.l > 0.7) return h; c.setHSL(o.h, Math.min(0.85, o.s * 1.5 + 0.25), Math.min(0.72, Math.max(0.42, o.l + 0.1))); return '#' + c.getHexString(); };
+      const SH = ['#f7f3ea', '#ffd166', '#7fd1c7', '#f28482', '#84a9ff', '#c3e88d', '#ffb4a2', '#a0c4ff', '#ffffff', '#e5989b'];
+      if (!p.woman && r() < 0.65) p.top = r.pick(SH); p.top = bright(p.top); p.drapeC = bright(p.drapeC); if (p.pants && r() < 0.4) p.pants = r.pick(['#33415c', '#5c4d7d', '#2b2d42', '#f1e3c8']);
+    }
     p.side = r() < 0.5 ? -1 : 1;
-    if (this.city) { // walk the edge of a real road: in the dust between the tarmac and the shops
+    if (this.course) { // walk the edges of the course, ahead and behind the car, never right under the camera
+      const C = this.course, ps = C.here ? C.here.s : 0; p.s = Math.max(2, Math.min(C.len - 2, ps + (C.here ? -40 + r() * 230 : r() * 230))); if (Math.abs(p.s - ps) < 10) p.s += 14; // spread along the street ahead, never spawning under the camera
+      p.off = 0.5 + r() * 2.6; p.rd = null; p.dir = r() < 0.5 ? -1 : 1;
+    } else if (this.city) { // walk the edge of a real road: in the dust between the tarmac and the shops
       const spot = this.city.nodes.size > 20 && this.city.randomRoadNear(this.px || 0, this.pz || 0, first ? 5 : 60, first ? 160 : 170, r, false);
       p.rd = spot ? spot.rd : null; p.s = spot ? spot.s : 0; p.off = 0.8 + r() * 2.6;
     }
@@ -75,7 +83,13 @@ export class People {
     for (const p of this.list) {
       if (!this.city && (p.z - pz > 60 || p.z - pz < -380)) this.reset(p, pz, false);
       let moving = 0;
-      if (this.city) {
+      if (this.course) {
+        const C = this.course, ps = C.here ? C.here.s : 0;
+        if (Math.abs(p.s - ps) > 230) this.reset(p, pz, false);
+        if (p.mode === 'walk') { p.s += p.dir * p.speed * dt; moving = p.speed; } else if (r() < dt * 0.02) p.mode = 'walk';
+        const P = C.at(p.s, this.tmp2), off = P.hw + p.off;
+        p.x = P.x + P.fz * off * p.side; p.z = P.z - P.fx * off * p.side; p.yaw = Math.atan2(-P.fx * p.dir, -P.fz * p.dir);
+      } else if (this.city) {
         if (!p.rd || Math.hypot(p.x - player.pos.x, p.z - pz) > 190) { this.reset(p, pz, !p.rd); if (!p.rd) { p.x = 1e5; } }
         if (p.rd) {
           if (p.mode === 'walk') { p.s += p.speed * dt; moving = p.speed; } else if (r() < dt * 0.02) p.mode = 'walk';
@@ -111,8 +125,9 @@ export class People {
       };
       const i = p.i;
       put('torso', i, 0, 1.18, 0, 0, p.woman ? 0.9 : 1, 1, 0.8);
-      put('head', i, 0, 1.6, -0.02);
-      put('hair', i, 0, 1.62, 0.01, -0.2, 1, p.woman ? 1.25 : 1, 1);
+      const hk = this.course ? 1.3 : 1; // a slightly bigger head reads friendlier and clearer at a distance
+      put('head', i, 0, 1.6 + (hk - 1) * 0.1, -0.02, 0, hk, hk, hk);
+      put('hair', i, 0, 1.62 + (hk - 1) * 0.12, 0.01, -0.2, hk, (p.woman ? 1.25 : 1) * hk, hk);
       put('leg', i * 2, -0.1, hip, 0, sw); put('leg', i * 2 + 1, 0.1, hip, 0, -sw);
       put('arm', i * 2, -0.23, 1.42, 0, -sw * 0.8); put('arm', i * 2 + 1, 0.23, 1.42, 0, sw * 0.8);
       put('skirt', i, 0, p.sari ? hip + 0.08 : p.salwar ? hip + 0.12 : -10, 0, 0, p.salwar ? 0.75 : 1, p.sari ? 1 : p.salwar ? 0.55 : 0.01, p.salwar ? 0.75 : 1); // sari, or a knee-length kameez

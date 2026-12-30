@@ -143,6 +143,23 @@ Built (Dec 30, 02:05 UTC):
 - Performance on real hardware is untested; the rain reflection renders the
   scene twice.
 
+## North star: a dreamy, illustrated Bombay, not a replica (decided Dec 30, 09:37-09:41 UTC)
+
+His words: "The point is that right now it genuinely looks ugly... Does it look pretty? Does it look like an environment you want to be part of?" Then: "look at the art for using it as an inspiration for a style and using that playfulness of the illustrations as the style rather than making a copy of it... What we're making is the whole world." And: "We're trying to create this dreamy, fantasy, beautiful version or rendition of Bombay, not a realistic replica... trying to run after realism is kind of a losing game... What we should be chasing is a style... leaning into this proceduralism and using that to create an artistic style of our own and that's what we use to make a lively environment."
+
+He also asked (09:35) to use Blender for Chingari's assets, and (09:36) to build the city from the playfulness of 1960s-90s Bombay artist illustrations, as a style and never as copies.
+
+**Core decision:** stop chasing realism. Every change is checked against one test: is this a place you'd want to be?
+
+First pass (this commit):
+- **Golden hour, 5:45 pm.** A painted sky with clear blue overhead and peach and gold at the horizon, a soft bright ambient, and a light pastel haze instead of brown smog.
+- **An illustrated look over the whole 3D world.** Ink lines where depth breaks (silhouettes of buildings, people and cars) and gentle painted tonal bands (?style=0 turns it off). The realism layers (contact shadows, marched haze, depth of field) are off in this look.
+- **Clear, cheerful building colours** instead of chalky washes.
+- **A clean blue-grey road** instead of a dark blotchy smear.
+- **Shops lit inside** even before dark.
+- **People.** Bright clothes, slightly bigger heads, and they now walk along the course itself, so the street is busy.
+- **Blender** runs here (bpy 5.3, no window). tools/blender/ holds the scripts. The first one, chawl.py, builds a chawl gallery bay and a Mangalore-tile eave into assets/models/chawl.glb.
+
 ## A decent evening street, not a dark one (asked Dec 30, 07:04 UTC)
 
 His words: "Right now, it looks like it's a street to get murdered on, and I don't want that to be the look. I still want it to be looking like a decent street... maybe instead of complete dark, we make it just late evening or something like that, where the sky is also in its golden blue hour."

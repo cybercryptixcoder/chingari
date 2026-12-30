@@ -60,7 +60,8 @@ export function wetRoad(U) {
         vec2 au = vWp.xz / 4.0;
         float ldx = length(dFdx(au)) + length(dFdy(au)), adet = 1.0 - smoothstep(0.08, 0.5, ldx); // fade the detail where it would shimmer
         vec3 ad = texture2D(tAsph, au).rgb;
-        diffuseColor.rgb *= mix(vec3(1.0), ad / asphAvg, 0.6 * adet + 0.2);
+        diffuseColor.rgb *= mix(vec3(1.0), ad / asphAvg, 0.3 * adet + 0.08); // a calmer road surface: texture as a hint, not blotches
+        { float rl = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(rl) * vec3(0.86, 0.9, 1.06) * 1.25, 0.65); } // a clean blue-grey road, not brown
         float hollow = texture2D(tAsphW, au * 0.5).r;`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         roughnessFactor = mix(roughnessFactor, texture2D(tAsphR, au).g, 0.5);

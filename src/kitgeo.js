@@ -134,7 +134,7 @@ export function makeKit(THREE) {
     const stone = fam === 'gothic' || fam === 'stone', deco = fam === 'deco' || fam === 'cinema', chawl = fam === 'chawl', timber = fam === 'timber', mill = fam === 'mill', cottage = fam === 'cottage', arched = fam === 'arched' || fam === 'arcade';
     // limewash is chalky: cap the wall's saturation and lift it a little; strong colour belongs on woodwork, signs and laundry
     const wc = new THREE.Color(spec.wash[0], spec.wash[1], spec.wash[2]), hsl = {}; wc.getHSL(hsl);
-    wc.setHSL(hsl.h, Math.min(hsl.s, stone ? 0.3 : 0.35), Math.min(0.92, hsl.l + 0.06));
+    wc.setHSL(hsl.h, Math.min(stone ? 0.4 : 0.62, hsl.s * 1.4 + 0.08), Math.min(0.9, hsl.l + 0.06));
     const wall = [wc.r, wc.g, wc.b], kindW = stone ? K.STONE : K.PLASTER;
     const top = spec.H, y0 = spec.y0, fh = spec.fh;
     const nF = Math.max(1, Math.floor((top - y0 - 0.7) / fh + 0.15));
