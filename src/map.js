@@ -218,7 +218,9 @@ function wallMaterial(U) {
         float glass = (1.0 - isShop) * smoothstep(0.55, 0.7, dep);
         vec3 lit = textureGrad(tLit, auv, gx, gy).rgb;
         float on = step(isShop > 0.5 ? 0.25 : 0.55, h21(mod(tileId, 61.0) + bid * 0.37));
-        vec3 glow = lit * on * night * mix(vec3(1.0), tc.rgb * 1.6 + 0.08, isShop > 0.5 ? 0.85 : 0.6) * (isShop > 0.5 ? 0.42 : 0.9);
+        float side = smoothstep(2.0, 8.0, abs(dX) / (2.0 * e)) * step(0.15, dep); // the inside face of a reveal or shop opening
+        diffuseColor.rgb *= 1.0 - 0.45 * side;
+        vec3 glow = (1.0 - side) * lit * on * night * mix(vec3(1.0), tc.rgb * 1.6 + 0.08, isShop > 0.5 ? 0.85 : 0.6) * (isShop > 0.5 ? 0.42 : 0.9);
       `)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = reliefN;')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += glow;')
@@ -346,7 +348,7 @@ export class City {
     const { b: blds, r: roads } = c.data, m = this.m;
     // roads: ribbons at their real width, bigger roads drawn over smaller ones
     const RANK = { motorway: 6, trunk: 5, primary: 4, secondary: 3, tertiary: 2, residential: 1 };
-    const rg = new GeoBuilder(), lamps = new GeoBuilder(), heads = new GeoBuilder();
+    const rg = new GeoBuilder(), lamps = new GeoBuilder(), heads = new GeoBuilder(), wires = new GeoBuilder();
     for (const rd of roads) {
       const y = 0.015 + (RANK[rd.cls] || 0) * 0.004, hw = rd.w / 2; let v = 0;
       c.roads.push(rd); this.indexRoad(rd);
@@ -365,12 +367,28 @@ export class City {
           heads.box(ax2 - 0.22, 7.5, az2 - 0.22, ax2 + 0.22, 7.62, az2 + 0.22, [1, 1, 1]); c.lamps.push([ax2, 7.3, az2]);
           c.walls.push({ pole: true, x: px, z: pz, r: 0.2 });
         }
+        // overhead wires slung across the street, sagging, in bundles of two or three
+        if (rd.cls !== 'service' && L > 6) for (let s = 6 + (hash(c.a, c.b, k, 7) % 20); s < L; s += 26 + (hash(k, s | 0) % 14)) {
+          const t = s / L, cx0 = x0 + dx * t, cz0 = z0 + dz * t; if (Math.floor(cx0 / CELL) !== c.a || Math.floor(cz0 / CELL) !== c.b) continue;
+          const ux = nx / hw, uz = nz / hw, span = hw + 1.6, nW = 1 + (hash(k, s | 0, 3) % 3), skew = ((hash(k, s | 0, 5) % 100) / 100 - 0.5) * 3;
+          for (let wI = 0; wI < nW; wI++) {
+            const h0 = 6.4 + wI * 0.35 + (hash(k, s | 0, wI) % 10) / 10, sag = 0.35 + wI * 0.1, off = wI * 0.5;
+            let prev = null;
+            for (let j = 0; j <= 6; j++) {
+              const f = j / 6, a2 = -span + 2 * span * f, along = off + skew * (f - 0.5);
+              const pt = [cx0 + ux * a2 + dx / L * along, h0 - sag * 4 * f * (1 - f), cz0 + uz * a2 + dz / L * along];
+              if (prev) wires.rod(prev, pt, 0.018, hex('#141312'), 3);
+              prev = pt;
+            }
+          }
+        }
         v = v1;
       }
     }
     if (!rg.empty) { const mr = new THREE.Mesh(rg.build(), m.road); mr.receiveShadow = true; c.group.add(mr); }
     if (!lamps.empty) { const ml = new THREE.Mesh(lamps.build(), m.metal); ml.castShadow = true; c.group.add(ml); }
     if (!heads.empty) c.group.add(new THREE.Mesh(heads.build(), m.lamp));
+    if (!wires.empty) { const mwz = new THREE.Mesh(wires.build(), m.metal); mwz.castShadow = true; c.group.add(mwz); }
     yield;
     // infill: where the map has no building beside a road, line it with procedural ones so streets
     // read as the continuous walls of shops and chawls they were (OSM coverage of Bombay is patchy)
@@ -477,6 +495,12 @@ export class City {
       const rc = shade(hex(r() < 0.5 ? '#8a8378' : '#6f685e'), 0.9 + r() * 0.15);
       for (const [a0, a1, a2] of tris) roof.tri([pts[a0][0], H, pts[a0][1]], [pts[a2][0], H, pts[a2][1]], [pts[a1][0], H, pts[a1][1]], rc);
       if (floors >= 3 && area > 60 && r() < 0.45) roof.cyl(b.cx + (r() - 0.5) * 3, H, b.cz + (r() - 0.5) * 3, H + 1.3, 0.6, 0.6, hex('#1c1c1c'), 10);
+      if (floors >= 2 && area > 40 && r() < 0.4) { // a fishbone TV antenna, the 80s kind
+        const ax = b.cx + (r() - 0.5) * 4, az = b.cz + (r() - 0.5) * 4, ah = 2.2 + r() * 1.8, ang = r() * Math.PI, cs = Math.cos(ang), sn = Math.sin(ang), mc = hex('#3a3936');
+        roof.cyl(ax, H, az, H + ah, 0.03, 0.025, mc, 4);
+        roof.rod([ax - cs * 0.9, H + ah - 0.05, az - sn * 0.9], [ax + cs * 0.9, H + ah - 0.05, az + sn * 0.9], 0.015, mc, 3);
+        for (let e = 0; e < 5; e++) { const o = -0.8 + e * 0.4, w = 0.55 - e * 0.07; roof.rod([ax + cs * o - sn * w, H + ah - 0.05, az + sn * o + cs * w], [ax + cs * o + sn * w, H + ah - 0.05, az + sn * o - cs * w], 0.01, mc, 3); }
+      }
       if (++n % 120 === 0) yield;
     }
     if (P.length) {

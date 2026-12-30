@@ -60,6 +60,17 @@ function drawMinimap(dt) {
   if (w !== lastWhere) { whereEl.innerHTML = w; lastWhere = w; }
 } window.__dbgCity = q.get('dbg');
 const car = buildAmbassador({ color: 0xefe9da }); car.position.set(-1.6, 0, -6 - (+q.get('z') || 0)); scene.add(car); // ?z=metres starts further down the street
+// the street itself in the paint, chrome and glass: a small cube camera at the car, refreshed a few times a second
+const carEnvRT = new THREE.WebGLCubeRenderTarget(128, { type: THREE.HalfFloatType });
+const carEnvCam = new THREE.CubeCamera(0.5, 400, carEnvRT); scene.add(carEnvCam);
+const carMats = new Set(); car.traverse((o) => { if (o.material && (o.material.isMeshPhysicalMaterial || o.material.metalness > 0.4)) carMats.add(o.material); });
+let carEnvT = 0;
+function updateCarEnv(dt) {
+  carEnvT -= dt; if (carEnvT > 0) return; carEnvT = quality === 'high' ? 0.25 : 1.0;
+  carEnvCam.position.set(car.position.x, 1.2, car.position.z);
+  car.visible = false; carEnvCam.update(renderer, scene); car.visible = true;
+  for (const m of carMats) if (m.envMap !== carEnvRT.texture) { m.envMap = carEnvRT.texture; m.envMapIntensity = m.envMapIntensity || 1; m.needsUpdate = true; }
+}
 const drive = new Drive(car), chase = new ChaseCam(cam);
 // headlights: one spot light that the car carries, on after dusk
 const beam = new THREE.SpotLight(0xffe2b0, 0, 70, 0.55, 0.6, 1.4); beam.position.set(0, 0.8, -2.1); beam.target.position.set(0, 0, -20);
@@ -206,6 +217,7 @@ function frame(now) {
     rain.mesh.visible = true; wetU.tRefl.value = mirror.getRenderTarget().texture; wetU.wet.value = wet;
     wetU.reflMatrix.value.copy(mirror.material.uniforms.textureMatrix.value).multiply(mirrorInv.copy(mirror.matrixWorld).invert());
   }
+  updateCarEnv(dt);
   if (MAPMODE) { cam.updateMatrixWorld(); updateSodium(city.lampsNear(), cam, sky.nightLevel); }
   post.update(dt, sky.nightLevel, rain.amount, sky.hour, weather.season); post.render(scene, cam);
   if (MAPMODE) drawMinimap(dt);

@@ -26,17 +26,43 @@ let M; // shared materials
 // Wet road: blend a planar reflection (rendered by main.js when it rains) into the road's own shading,
 // strongest in the smooth patches (puddles in the roughness map) and at grazing angles.
 import { sodiumPatch } from './sodium.js';
+import { asphalt, heightToNormal, MATERIAL_SCALE } from './design/materials.js';
+// the design stream's asphalt (tar patches, cracks, oil, dust, puddle hollows) laid over every road in world metres
+let ASPH = null;
+function asphaltMaps() {
+  if (ASPH) return ASPH;
+  const a = asphalt(512, { lane: true, dust: 0.35, seed: 4 });
+  const d = a.albedo.getContext('2d').getImageData(0, 0, 512, 512).data; let avg = 0;
+  for (let i = 0; i < d.length; i += 16) avg += Math.pow((d[i] * 0.2126 + d[i + 1] * 0.7152 + d[i + 2] * 0.0722) / 255, 2.2);
+  avg /= d.length / 16;
+  ASPH = { tAsph: { value: tex(a.albedo, { repeat: true }) }, tAsphN: { value: tex(heightToNormal(a.height, MATERIAL_SCALE.asphalt.normal * 2), { srgb: false, repeat: true }) },
+    tAsphR: { value: tex(a.rough, { srgb: false, repeat: true }) }, tAsphW: { value: tex(a.wet, { srgb: false, repeat: true }) }, asphAvg: { value: avg } };
+  return ASPH;
+}
 export function wetRoad(U) {
   const road = materials().road;
   road.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, U); sodiumPatch(sh);
+    Object.assign(sh.uniforms, U, asphaltMaps()); sodiumPatch(sh);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform mat4 reflMatrix; varying vec4 vReflUv; varying vec3 vWp;')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvec4 wp4 = modelMatrix * vec4(transformed, 1.0); vWp = wp4.xyz; vReflUv = reflMatrix * wp4;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tRefl; uniform float wet, rtime; varying vec4 vReflUv; varying vec3 vWp;')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tRefl, tAsph, tAsphN, tAsphR, tAsphW; uniform float wet, rtime, asphAvg; varying vec4 vReflUv; varying vec3 vWp;')
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        vec2 au = vWp.xz / 4.0;
+        float ldx = length(dFdx(au)) + length(dFdy(au)), adet = 1.0 - smoothstep(0.08, 0.5, ldx); // fade the detail where it would shimmer
+        vec3 ad = texture2D(tAsph, au).rgb;
+        diffuseColor.rgb *= mix(vec3(1.0), ad / asphAvg, 0.6 * adet + 0.2);
+        float hollow = texture2D(tAsphW, au * 0.5).r;`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+        roughnessFactor = mix(roughnessFactor, texture2D(tAsphR, au).g, 0.5);
+        roughnessFactor = mix(roughnessFactor, 0.06, wet * hollow); roughnessFactor = mix(roughnessFactor, 0.35, wet * 0.5 * (1.0 - hollow));
+        diffuseColor.rgb *= 1.0 - wet * (0.3 + 0.25 * hollow);`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        { vec3 an = texture2D(tAsphN, au).xyz * 2.0 - 1.0; vec3 wn = normalize(vec3(an.x, an.z, -an.y));
+          vec3 vn = normalize((viewMatrix * vec4(wn, 0.0)).xyz); normal = normalize(mix(normal, vn, 0.6 * adet * (1.0 - wet * hollow))); }`)
       .replace('#include <opaque_fragment>', `
         if (wet > 0.01) {
           float rough = texture2D(roughnessMap, vRoughnessMapUv).g;
-          float puddle = 1.0 - smoothstep(0.62, 0.9, rough);
+          float puddle = max(1.0 - smoothstep(0.62, 0.9, rough), hollow);
           float fr = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 3.0);
           vec2 rip = vec2(sin(vWp.x * 9.0 + rtime * 3.0) + sin(vWp.z * 7.0 - rtime * 2.3), cos(vWp.z * 8.0 + rtime * 2.7)) * 0.0022;
           vec4 ru = vReflUv; ru.xy += rip * ru.w;

@@ -209,7 +209,7 @@ export function buildAmbassador(opts = {}) {
   const m = sharedMaterials();
   const paint = new THREE.MeshPhysicalMaterial({
     color: opts.color ?? 0xece4d0, roughness: 0.38, metalness: 0.0,
-    clearcoat: 0.55, clearcoatRoughness: 0.25, map: bodyDetailTexture(opts.seed ?? 7),
+    clearcoat: 1.0, clearcoatRoughness: 0.07, envMapIntensity: 0.75, map: bodyDetailTexture(opts.seed ?? 7),
   });
   const car = new THREE.Group();
   const body = new THREE.Group(); car.add(body);      // body rolls/pitches on its springs
