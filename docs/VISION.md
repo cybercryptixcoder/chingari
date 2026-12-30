@@ -143,6 +143,18 @@ Built (Dec 30, 02:05 UTC):
 - Performance on real hardware is untested; the rain reflection renders the
   scene twice.
 
+## Hand-built buildings (asked Dec 30, 03:13 UTC)
+
+His words: "Okay, can you manually construct assets like buildings because they're way too flat, way too repetitive, monotonous, identical, and ugly? We want to make it more real."
+
+Built (Dec 30, 03:35 UTC), `src/kit.js`:
+- Street fronts within 200 m of the car are built in code, bay by bay and floor by floor, on the real footprints; beyond that the painted fronts stand in. The shop row at street level stays as it was.
+- Every opening is cut through the wall with a reveal and holds glass (glazing bars, reflects the street, glows warm or tube-light white at night, some with curtains), closed louvred shutters, or a door; open shutters fold back against the wall; some have iron grilles.
+- Around them: sills, chajjas (concrete or tin), pilasters, string courses, cornices, parapets with coping, tiled eaves on tile-roofed buildings.
+- Balconies by family: chawl galleries on every floor with cast-iron or wooden railings, posts and laundry lines; carved wooden balconies closed in with jali; cast-iron balconies with pots and saris over the rail; Deco eyebrows running the width, fins and ship-rail balconies; Gothic pointed arches with hood mouldings on stone fronts.
+- Drainpipes, the odd window AC box. Railings, jali and grilles are cut-out patterns, so they cast lace-like shadows.
+- Family, floors, floor height, roof and wash come from the design stream's `dressBuilding` (district dress), seeded per building; age, shutter colour, bay width, window shape and size, chajja, balcony and laundry vary per building, so no two neighbours match.
+
 ## Every rendering layer, as far as the browser goes (asked Dec 30, 02:37 UTC)
 
 His list: "Meshes: at first, just triangles. Materials: real bumps and shine on the asphalt. Shadows from the sun, then in every gap. Bounced light: 45,000 probes. Reflections: rays fly from the paint to the trees. It still feels dead. Smoke and air, computed in tiny cubes. The camera: focus, shutter, film." Then: "Okay, go ahead and implement everything to the extent that it can be done." Staying in the browser (his decision, for accessibility).

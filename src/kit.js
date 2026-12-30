@@ -156,7 +156,7 @@ export function buildFront(B, spec, rnd) {
       boxL(B, F, -0.1, L + 0.1, v0 - 0.02, v0 + 0.14, 0, galleryD, CONCRETE, K.PLASTER, age, 'ftdlr');
       panelL(B, F, -0.05, L + 0.05, v0 + 0.14, v0 + 1.1, galleryD - 0.03, railC, railKind, age);
       sidePanelL(B, F, -0.05, v0 + 0.14, v0 + 1.1, 0, galleryD, railC, railKind, age); sidePanelL(B, F, L + 0.05, v0 + 0.14, v0 + 1.1, 0, galleryD, railC, railKind, age);
-      for (let b = 0; b <= nB; b++) boxL(B, F, b * bw - 0.07, b * bw + 0.07, v0 + 0.14, v0 + fh, galleryD - 0.16, galleryD - 0.02, railKind === K.JALI ? WOODC : IRONC, railKind === K.JALI ? K.WOOD : K.IRON, age, 'fblr');
+      for (let b = 0; b <= nB; b++) boxL(B, F, b * bw - 0.07, b * bw + 0.07, v0 + 0.14, v1, galleryD - 0.16, galleryD - 0.02, railKind === K.JALI ? WOODC : IRONC, railKind === K.JALI ? K.WOOD : K.IRON, age, 'fblr');
       if (rnd() < 0.6) { // a washing line along the gallery, clothes pegged out
         const lv = v0 + 2.1 + rnd() * 0.3; boxL(B, F, 0.2, L - 0.2, lv, lv + 0.012, galleryD - 0.35, galleryD - 0.33, IRONC, K.IRON, age, 'fd');
         for (let u = 0.4 + rnd(); u < L - 0.8; u += 0.5 + rnd() * 1.1) { const cw = 0.35 + rnd() * 0.5, ch = 0.4 + rnd() * 0.7; panelL(B, F, u, u + cw, lv - ch, lv, galleryD - 0.34, CLOTH[(rnd() * CLOTH.length) | 0], K.CLOTH, 0); }
@@ -216,10 +216,11 @@ export function buildFront(B, spec, rnd) {
   // the top: parapet and coping, a heavier cornice on stone and Deco, a tiled eave on cottages and tile-roofed chawls
   const roofTile = spec.roof === 'tile';
   if (roofTile) { // an eave of clay tiles sloping out over the front
-    const e0 = top, d = 0.9 + rnd() * 0.4; const tc = hexC(rnd() < 0.5 ? '#9C4A2E' : '#7E3E2A');
+    const e0 = top, d = Math.max(0.9 + rnd() * 0.4, gallery ? galleryD + 0.35 : 0); const tc = hexC(rnd() < 0.5 ? '#9C4A2E' : '#7E3E2A');
     B.quad(F.at(-0.2, e0 + 0.55, -0.3), F.at(L + 0.2, e0 + 0.55, -0.3), F.at(L + 0.2, e0 - 0.1, d), F.at(-0.2, e0 - 0.1, d), [F.nx * 0.6, 0.8, F.nz * 0.6], tc, [[0, 0], [L + 0.4, 0], [L + 0.4, d + 0.3], [0, d + 0.3]], K.TILES, age);
     boxL(B, F, -0.2, L + 0.2, e0 - 0.22, e0 - 0.1, d - 0.08, d, WOODC, K.WOOD, age, 'fd'); // fascia board
   } else {
+    if (gallery) boxL(B, F, -0.15, L + 0.15, top - 0.12, top + 0.04, 0, galleryD + 0.12, CONCRETE, K.PLASTER, age, 'ftdlr'); // the top gallery's roof slab
     const cd = stone ? 0.45 : deco ? 0.3 : 0.25 + rnd() * 0.1;
     boxL(B, F, -0.15, L + 0.15, top - 0.35, top - 0.12, 0, cd, shadeC(wall, 0.92), kindW, age, 'ftdlr');
     boxL(B, F, 0, L, top - 0.12, top + 0.8, 0, 0.18, shadeC(wall, 1.0), kindW, age, 'ftlrb'); // parapet
