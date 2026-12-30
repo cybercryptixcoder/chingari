@@ -410,3 +410,9 @@ Next, in order:
 - The near-left orange house has open shutters on every window; the turquoise house gets a balcony with laundry.
 - Train: two or three commuters at every window.
 - Spark strands halved in length and much thinner; a brushed-metal grain now runs across the whole plate.
+
+### Build round 17 (Dec 30, ~16:10 UTC), from design review R11 (docs/design/reviews/R11.md)
+- A broken skyline: the top tiers sit lower, their houses may be a single storey, and the top tier breaks up with gaps holding a water tank on stilts, a tree or a leaning pole with sagging wires running pole to pole, so the sky fills the top quarter.
+- The hill's roofs step like a slope (heights vary ±0.04 of the picture) and two second-tier houses stand clearly taller.
+- Four bunting and bulb strings droop between the hill houses again, strung in front of the hill so no house hides them, all above the train.
+- Review shots are now rendered at 1080×1920.

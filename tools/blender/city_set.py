@@ -382,11 +382,12 @@ TIERS = [  # (painter, y of the house fronts, ground height, x range, (top in th
     (P_hill[0], 38.0, z_at(38, 0.52), (-20, 22), 0.38, 6000),
     (P_hill[0], 45.0, z_at(45, 0.43), (-22, 24), 0.335, 6500),
     (P_hill[1], 52.0, z_at(52, 0.37), (-25, 27), 0.30, 7000),
-    (P_hill[1], 60.0, z_at(60, 0.32), (-28, 30), 0.27, 7500),
-    (P_hill[2], 70.0, z_at(70, 0.29), (-32, 34), 0.245, 8000),   # his skyline is jagged and sits lower: a third of the picture is sky
+    (P_hill[1], 60.0, z_at(60, 0.32), (-28, 30), 0.29, 7500),
+    (P_hill[2], 70.0, z_at(70, 0.30), (-32, 34), 0.275, 8000),   # his skyline is jagged and sits lower: a third of the picture is sky
 ]
 print('tiers', [(t[1], round(t[2], 1), round(z_at(t[1], t[4]), 1)) for t in TIERS], 'bridge', BZ0, BZ1)
 terrace = H('#9C8C7A')
+POLES = []          # tops of the top tier's leaning poles; sagging wires run between them
 for ti, (P, ty, tz, (xa, xb), ytop, base) in enumerate(TIERS):
     # the terrace: a retaining wall and the ground behind it (the first tier leaves the deep street's corridor open)
     tcol = {'front': mul(terrace, 0.95 - ti * 0.03), 'side': mul(terrace, 0.8), 'top': H('#7E8A55')}
@@ -408,9 +409,9 @@ for ti, (P, ty, tz, (xa, xb), ytop, base) in enumerate(TIERS):
             P.box(frame(x + w / 2, ty + dy + 1, tz - 9 + dz), w, 7, 9.0, {'front': mul(terrace, 0.9 + r.random() * 0.1), 'side': mul(terrace, 0.75)})   # its plinth on the slope
         M = frame(x + w / 2, ty + dy, tz_house, (r.random() - 0.5) * 0.7)     # turned so two faces of each house show
         fh = 2.9 + r.random() * 0.4
-        jag = (r.random() - 0.35) * 0.06 - (0.06 if tower else 0)           # each house finds its own height, so the roofline is jagged, never a band
+        jag = (r.random() - 0.5) * 0.08 - (0.06 if tower else 0) - (0.05 if (ti == 1 and i in (1, 3)) else 0)   # roofs step like a slope; two clearly taller houses in the second tier           # each house finds its own height, so the roofline is jagged, never a band
         room = z_at(ty, ytop + jag) - tz_house
-        fl = max(2, min(6 if (ti == 0 or tower) else 4, int((room - 1.5) / fh) - (1 if (r.random() < 0.45 and not tower) else 0)))
+        fl = max(1 if ti >= 3 else 2, min(6 if (ti == 0 or tower) else 4, int((room - 1.5) / fh) - (1 if (r.random() < 0.45 and not tower) else 0)))
         info = house(P, base + i * 37, M, w=w, d=5.5 + r.random() * 2, floors=fl, fh=fh, lit=0.33, balconies=r.random() < 0.7,
                      roof='flat' if tower else r.choice(['tile', 'tile', 'tin']),
                      eave=0.7 + r.random() * 0.45)       # deep eaves, as in his image
@@ -420,6 +421,21 @@ for ti, (P, ty, tz, (xa, xb), ytop, base) in enumerate(TIERS):
             for k in range(3): P.cyl(frame(tx + (r.random() - 0.5), ty + dy + 1 + (r.random() - 0.5), tz + 2.6 + k * 0.7), 1.3 - k * 0.3, 1.0, H('#4E8A4A') if k % 2 else H('#3F7A3C'), 8)
             x += 1.6
         x += w + (0.15 if r.random() < 0.7 else 0.8)
+        if ti == len(TIERS) - 1:   # the top tier breaks up against the sky: gaps with a tank on stilts, a tree or a leaning pole
+            gap = 3.5 + r.random() * 4.0; gx = x + gap / 2; gz = tz + dz
+            kind = r.choice(['tank', 'tree', 'pole'])
+            if kind == 'tank':
+                for sx_, sy_ in ((-0.8, -0.8), (0.8, -0.8), (-0.8, 0.8), (0.8, 0.8)): P.box(frame(gx + sx_, ty + sy_, gz), 0.15, 0.15, 6.5, {'front': H('#4A4442')})
+                P.cyl(frame(gx, ty, gz + 6.5), 1.3, 2.2, H('#2A2A2E'), 12, top=H('#3A3A40'))
+            elif kind == 'tree':
+                P.cyl(frame(gx, ty, gz), 0.3, 4.5, H('#5A3A1E'), 6)
+                for k in range(3): P.cyl(frame(gx + (r.random() - 0.5) * 1.5, ty + (r.random() - 0.5), gz + 4 + k * 1.2), 2.4 - k * 0.6, 1.4, H('#4E8A4A') if k % 2 else H('#3F7A3C'), 9)
+            else:
+                lean = (r.random() - 0.5) * 0.25
+                P.box(frame(gx, ty, gz) @ Matrix.Rotation(lean, 4, 'Y'), 0.25, 0.25, 9.0, {'front': H('#5A4A3A')})
+                P.box(frame(gx + math.sin(lean) * 8.6, ty, gz + 8.6), 2.2, 0.12, 0.12, {'front': H('#5A4A3A')})
+                POLES.append(Vector((gx + math.sin(lean) * 8.6, ty, gz + 8.6)))
+            x += gap
         i += 1
 hills = [p.build() for p in P_hill]
 
@@ -443,17 +459,20 @@ for k in range(0):                       # bunting across the street (none: his 
 # next, at an angle (design R8: many level strings read as stripes)
 def tier_point(ti, x):
     _, ty, tz, _, ytop, _ = TIERS[ti]
-    return Vector((x, ty - 3.8, (9.6 if ti == 0 else tz) + 5.5 + rw.random() * 2))
+    yy = 33.0 + ti * 0.5     # strung in front of the whole hill so no house hides it; its height puts it at that tier's roofline in the picture
+    return Vector((x * 0.7, yy, z_at(yy, ytop + 0.03 + rw.random() * 0.02)))   # just under that tier's roofline, so nothing in front hides it
 for k, (ta, tb, xa_, xb_) in enumerate(((1, 2, -16, -2), (1, 3, 3, 16), (2, 3, 8, 20), (2, 4, -20, -6))):   # all above the train (design R9)
     a = tier_point(ta, xa_); b = tier_point(tb, xb_)
-    sc = 2.2 + tb * 0.3
-    pts = sag(a, b, 3.0 + rw.random() * 1.5, 22)
+    sc = 1.1 + tb * 0.15
+    pts = sag(a, b, 1.6 + rw.random() * 0.8, 22)
     P_w.tube(pts, 0.035 * sc, INK, 3)
     for j, p in enumerate(pts[1:-1]):
         if k % 2: P_w.cyl(frame(p.x, p.y, p.z - 0.12 * sc), 0.12 * sc, 0.2 * sc, rw.choice([H('#FFE070'), H('#FF6A5A'), H('#7AE0FF'), H('#9AFF7A'), H('#FF9AE0')]), 6, glow=True)
         else:
             m = p - Vector((0, 0, 0.5 * sc)); c = rw.choice(CLOTH)
             P_w.poly([p - Vector((0.28 * sc, 0, 0)), p + Vector((0.28 * sc, 0, 0)), m], c); P_w.poly([p + Vector((0.28 * sc, 0, 0)), p - Vector((0.28 * sc, 0, 0)), m], c)
+for pa, pb in zip(POLES[:-1], POLES[1:]):     # sagging wires from pole to pole along the skyline
+    if (pb - pa).length < 25: P_w.tube(sag(pa, pb, 1.5, 14), 0.06, INK, 3)
 wires = P_w.build()
 
 # =====================================================================================================================
