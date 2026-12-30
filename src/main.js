@@ -237,7 +237,7 @@ function frame(now) {
   if (HEROON) { // one mood: blue hour, about 6:50 pm. The sky still glows gold low down under a deep blue, the lamps and shops have just come on,
     // and there's enough light left that faces, buildings and the car read; a little mist ends the view
     sky.nightLevel = Math.max(sky.nightLevel, 0.72);
-    const u = sky.uniforms; u.zenith.value.copy(HC.zen); u.horizon.value.copy(HC.west); u.haze.value.copy(HC.mid).lerp(HC.fog, 0.5); // deep blue above, gold low in the west
+    const u = sky.uniforms; u.zenith.value.copy(HC.zen); u.horizon.value.copy(HC.mid); u.haze.value.copy(HC.fog).lerp(HC.west, 0.55); // blue overhead, fading to blue-grey, gold only in the lowest band
     sky.hemi.color.copy(HC.hs); sky.hemi.groundColor.copy(HC.hg); sky.hemi.intensity = HERO.ambient.intensity; // soft blue-violet ambient is the main light
     scene.fog.color.copy(HC.fog); scene.fog.density = HERO.fog.density * 0.72; renderer.toneMappingExposure = HERO.exposure; // distance goes into light haze, never black
   }  street.setNight(sky.nightLevel); street.setWet(wet); people.rain = rain.amount; audio.setRain(rain.amount);
