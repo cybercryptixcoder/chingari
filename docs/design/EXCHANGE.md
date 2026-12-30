@@ -339,3 +339,5 @@ Night:
 ## Dec 30 15:30 design: review of r17 in reviews/R11.md. Restore about 4 bunting and bulb strings above the train, break the skyline into separate silhouettes with sky between them (sky fills the top 0.25), stagger the hill ±0.04, render review shots at 1080×1920.
 
 ## Dec 30 15:35 design: review of r18 in reviews/R12.md. Structurally close now. Hill houses should be taller than wide in 3–4 overlapping tiers, the near-left roofs must stop hiding the cab, the Irani café needs jars, shelves, bulbs and a shopkeeper, and the near people need shape.
+
+## Dec 30 15:40 design: review of r19 in reviews/R13.md. The hill reads like his now. Glass jars, 4–5 windows per coach, people 1.15× with poses. The hero still is close enough to shift to motion and the intro.
