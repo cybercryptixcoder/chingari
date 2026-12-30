@@ -45,6 +45,7 @@ const base = camera.position.clone();
 const basePitch = camera.rotation.x;
 const fontsReady = loadFonts();
 const setMat = paintMaterial();
+const swayMat = paintMaterial({ sway: true });   // the laundry and the bunting move in the breeze
 const gltf = await loader.loadAsync(new URL(`../../assets/models/city_set.glb?v=${V}`, import.meta.url).href);
 await fontsReady;
 const signMeta = Object.fromEntries(meta.signs.map((s) => [s.name, s]));
@@ -59,7 +60,7 @@ gltf.scene.traverse((o) => {
   if (sm) {
     const white = new Float32Array(n * 4).fill(1); g.setAttribute('color', new THREE.BufferAttribute(white, 4));
     o.material = paintMaterial({ map: signTexture(sm, o.name.length * 31 + n), side: THREE.DoubleSide });
-  } else o.material = setMat;
+  } else o.material = (o.name === 'wires' || o.name === 'laundry') ? swayMat : setMat;
   o.frustumCulled = false;
 });
 scene.add(gltf.scene);

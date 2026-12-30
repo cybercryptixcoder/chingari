@@ -22,6 +22,7 @@ from paint_kit import *
 # =====================================================================================================================
 # A house: built in a local frame whose front faces -y. Everything about it comes from its own seed.
 # =====================================================================================================================
+P_laundry = Painter('laundry')
 def house(P, seed, M, w=None, d=None, floors=None, fh=None, wall=None, roof=None, lit=0.35, shop=False, balconies=True,
           front_only=False, gable_front=None, eave=None, style=None):
     r = random.Random(seed * 7919 + 13)
@@ -76,7 +77,8 @@ def house(P, seed, M, w=None, d=None, floors=None, fh=None, wall=None, roof=None
             lx = -w / 2 + 0.2
             while lx < w / 2 - 0.4:
                 cw = 0.35 + r.random() * 0.5; ch = 0.4 + r.random() * 0.5
-                if r.random() < 0.8: bx(cw, 0.03, ch, r.choice(CLOTH), lx + cw / 2, fy - bd - 0.06, bz + 0.95 - ch + 0.05)
+                if r.random() < 0.8:      # laundry goes in its own mesh, so the game can let it sway in the breeze
+                    c_ = r.choice(CLOTH); P_laundry.box(L(lx + cw / 2, fy - bd - 0.06, bz + 0.95 - ch + 0.05), cw, 0.03, ch, {'front': c_, 'side': mul(c_, 0.84), 'top': mul(c_, 1.05)})
                 lx += cw + 0.08 + r.random() * 0.3
     roof = roof or r.choice(['tile', 'tile', 'tin', 'tin', 'flat'])
     top = Ht
@@ -498,7 +500,8 @@ wires = P_w.build()
 # =====================================================================================================================
 # Export, and the notes the game needs (signs, the camera, where the bridge and the street are)
 # =====================================================================================================================
-setobjs = [ground, near, shops, spill, deep, bridge, wires] + hills + [bpy.data.objects[s['name']] for s in SIGNS]
+laundry = P_laundry.build()
+setobjs = [ground, near, shops, spill, deep, bridge, wires, laundry] + hills + [bpy.data.objects[s['name']] for s in SIGNS]
 bpy.ops.object.select_all(action='DESELECT')
 for o in setobjs: o.select_set(True)
 os.makedirs(OUT, exist_ok=True)

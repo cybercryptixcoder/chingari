@@ -25,6 +25,9 @@ export const PAL = {
 // a 'glow' attribute marks lit things (bulbs, shop interiors, train windows) that ignore the facing tone.
 const vs = /* glsl */`
 attribute vec3 color; attribute float glow; attribute float tone;
+#ifdef USE_SWAY
+uniform float uTime;
+#endif
 varying vec3 vCol; varying float vGlow; varying float vTone; varying vec3 vWorld; varying vec3 vView;
 #ifdef USE_MAP
 varying vec2 vUv;
@@ -34,7 +37,14 @@ void main(){
   #ifdef USE_MAP
   vUv = uv;
   #endif
-  vec4 w = modelMatrix * vec4(position, 1.0); vWorld = w.xyz;
+  vec4 w = modelMatrix * vec4(position, 1.0);
+  #ifdef USE_SWAY
+  // laundry and bunting stir in the evening breeze: a slow drift with a quicker flutter, each piece on its own phase
+  float ph = w.x * 0.37 + w.z * 0.23;
+  w.x += sin(uTime * 1.1 + ph) * 0.07 + sin(uTime * 3.7 + ph * 2.0) * 0.02;
+  w.z += sin(uTime * 1.6 + ph * 1.3) * 0.10;
+  #endif
+  vWorld = w.xyz;
   vec4 mv = viewMatrix * w; vView = mv.xyz;
   gl_Position = projectionMatrix * mv;
 }`;
@@ -97,7 +107,7 @@ export function toonMaterial(color, glow = 0) {
 }
 export function paintMaterial(opts = {}) {
   const m = new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: fs, uniforms: { ...hazeUniforms, map: { value: opts.map || null } }, side: opts.side ?? THREE.FrontSide });
-  if (opts.map) m.defines = { USE_MAP: '' };
+  m.defines = {}; if (opts.map) m.defines.USE_MAP = ''; if (opts.sway) m.defines.USE_SWAY = '';
   m.extensions = { derivatives: true };
   return m;
 }
