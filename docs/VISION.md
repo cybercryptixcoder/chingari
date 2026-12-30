@@ -384,3 +384,4 @@ Next, in order:
 - The lower corners are lit shopfronts now, as in his image: the Irani cafe's interior with shelves of jars, a counter and bare bulbs on the left, a provision store on the right, each under a big striped scalloped awning beneath the hero signs (the grey canvas canopies are gone; the jar counter, the cook's table, sacks and crates stay out on the road).
 - Train: doorways are open and warm-lit with commuters standing in them, and the coaches sit close together (thin gaps), so the rake reads as one long body.
 - The hero still opens with the cab's face about a third in from the left (the train still runs every 40 s).
+- Round 12b: the deep street gets small painted blade signs hanging off the walls and two cast-iron lamp posts with sodium lanterns (design R6).

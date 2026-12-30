@@ -318,10 +318,20 @@ for sg, base in ((-1, 3000), (1, 4000)):
         house(P_deep, base + i * 17, M, w=w, d=6.0, floors=fl, fh=2.9, shop=True, lit=0.55)
         Ms = frame(sg * STREET_HW, y + w / 2, 0, -sg * math.pi / 2)
         shopfront(P_deep, Ms, w - 0.3, 2.8, base + i * 3, 'shop')
+        if r.random() < 0.6:   # a small blade sign hanging off the wall over the street, painted solid (design R6)
+            bc = r.choice([H('#F4D03F'), H('#C0251A'), H('#2D57A8'), H('#F2E2A8'), H('#3FA58C')])
+            bz = 4.2 + r.random() * 1.8; byy = y + w * (0.3 + r.random() * 0.4)
+            P_deep.box(frame(sg * (STREET_HW - 0.7), byy, bz, 0), 1.3, 0.1, 0.9, {'front': bc, 'side': mul(bc, 0.8)})
+            P_deep.box(frame(sg * (STREET_HW - 0.7), byy, bz + 0.25, 0), 1.1, 0.12, 0.12, {'front': r.choice([H('#FFFFFF'), H('#1A1412')])})
+            P_deep.box(frame(sg * (STREET_HW - 0.05), byy, bz + 0.95, 0), 1.4, 0.05, 0.05, {'front': H('#3A3A3A')})
         y += w + 0.05; i += 1
 # the end building that splits the street: three storeys straddling the far end, facing straight down the street
 house(P_deep, 5150, frame(0, 63.5, 0, 0), w=12.0, d=7, floors=5, fh=3.0, wall=H('#E8C98A'), roof='tile', shop=True, lit=0.6)
 shopfront(P_deep, frame(0, 60.0, 0, 0), 11.2, 2.9, 5151, 'shop')
+for sg, ly in ((-1, 30.0), (1, 41.0)):     # cast-iron lamp posts with sodium lanterns down the deep street
+    P_deep.cyl(frame(sg * (STREET_HW - 0.5), ly, 0), 0.09, 5.4, H('#2A3A34'), 8)
+    P_deep.box(frame(sg * (STREET_HW - 0.9), ly, 5.3), 0.9, 0.08, 0.08, {'front': H('#2A3A34')})
+    P_deep.cyl(frame(sg * (STREET_HW - 1.3), ly, 4.85), 0.2, 0.45, H('#FFC85A'), 8, top=H('#2A3A34'), glow=True)
 deep = P_deep.build()
 
 # ---- L3: the bridge, a riveted plate girder across the frame on brick abutments, with the overhead wire masts ----
