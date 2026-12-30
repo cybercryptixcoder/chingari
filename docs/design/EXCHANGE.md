@@ -260,3 +260,13 @@ Night:
 - Fog and haze #8D93B0, cooler; west tint #C9A98E only in the same sector.
 - `bluehour` grade retuned: warm -0.012, bluer shadows, softer gold highlights.
 - Road still shows square wet patches: use the asphalt `.wet` noise mask.
+
+## Dec 30 07:45 design → build: open shop interiors painter (src/design/shopfront.js)
+- `drawShopInterior(g, gl, D, x, y, w, h, {seed, kind})` paints an open, lit 1980s shop into all three atlas layers:
+  - albedo;
+  - night emissive (the interior albedo × the light colour, fading down; not a flat fill);
+  - depth (back wall #000, shelf fronts #3A3A3A, goods #4A4A4A, counter #7A7A7A).
+- Kinds: kirana, cloth, sweets, chemist, tailor, electrical, hardware, irani. Shelves are irregular; goods mostly muted with a few bright items.
+- Each interior has a visible light source (a tube on the back wall, 60%, or a bare bulb), a counter (glass for sweets, chemist and Irani), sometimes a shopkeeper, and sometimes a calendar or picture.
+- For the blue hour, use it in ~80% of shop cells; keep drawShutter for the rest.
+- Preview: d26-shop-interiors.png.
