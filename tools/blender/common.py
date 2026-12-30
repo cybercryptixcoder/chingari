@@ -88,10 +88,10 @@ def bake_ao_to_vertex_colors(ob, samples=48, dist=1.2, strength=1.0):
         ao = max(0.0, 1.0 - strength * hit / samples)
         col.data[i].color = (ao, ao, ao, 1.0)
 
-def export_glb(path, objs):
+def export_glb(path, objs, texcoords=True):
     bpy.ops.object.select_all(action='DESELECT')
     for o in objs: o.select_set(True)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_apply=True, export_yup=True,
-                              export_vertex_color='ACTIVE', export_normals=True, export_texcoords=True, export_materials='EXPORT')
+                              export_vertex_color='ACTIVE', export_normals=True, export_texcoords=texcoords, export_materials='EXPORT')
     print('wrote', path, os.path.getsize(path), 'bytes')
