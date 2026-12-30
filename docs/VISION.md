@@ -403,3 +403,10 @@ Next, in order:
 - All bunting strings now hang above the train (tiers 2-5 only), so only the wires cross it.
 - Crows: solid #2A1A14 with a round head, a yellow beak, a fanned tail and wings held in a soft V.
 - The mother's child stands a step further back, so the near figure at the lower left is smaller.
+
+### Build round 16 (Dec 30, ~16:00 UTC), from design review R10 (docs/design/reviews/R10.md)
+- Hill: every house has a pitched tile or tin roof (towers keep flat roofs with tanks); 70% have wooden balconies with laundry.
+- Rust and damp streaks run down from the eaves of every house, painted solid.
+- The near-left orange house has open shutters on every window; the turquoise house gets a balcony with laundry.
+- Train: two or three commuters at every window.
+- Spark strands halved in length and much thinner; a brushed-metal grain now runs across the whole plate.

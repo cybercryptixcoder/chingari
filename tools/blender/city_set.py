@@ -23,7 +23,7 @@ from paint_kit import *
 # A house: built in a local frame whose front faces -y. Everything about it comes from its own seed.
 # =====================================================================================================================
 def house(P, seed, M, w=None, d=None, floors=None, fh=None, wall=None, roof=None, lit=0.35, shop=False, balconies=True,
-          front_only=False, gable_front=None, eave=None):
+          front_only=False, gable_front=None, eave=None, style=None):
     r = random.Random(seed * 7919 + 13)
     floors = floors or 2 + r.randrange(3); fh = fh or 2.9 + r.random() * 0.5
     w = w or 4.5 + r.random() * 4.5; d = d or 5 + r.random() * 3
@@ -38,7 +38,7 @@ def house(P, seed, M, w=None, d=None, floors=None, fh=None, wall=None, roof=None
     bx(w + 0.06, d + 0.06, 0.35, {'front': mul(wall, 0.62), 'side': mul(side, 0.62)}, 0, 0, 0)          # plinth
     for f in range(1, floors):
         if r.random() < 0.7: bx(w + 0.08, d + 0.08, 0.16, {'front': trim, 'side': mul(trim, 0.85)}, 0, 0, f * fh - 0.08)
-    nwin = max(1, round(w / (1.5 + r.random() * 0.9))); style = r.randrange(4)
+    nwin = max(1, round(w / (1.5 + r.random() * 0.9))); style = r.randrange(4) if style is None else style
     bal = set()
     if balconies and floors >= 2 and r.random() < 0.75: bal.add(1 + r.randrange(floors - 1))
     if balconies and floors >= 3 and r.random() < 0.45: bal.add(floors - 1)
@@ -118,6 +118,9 @@ def house(P, seed, M, w=None, d=None, floors=None, fh=None, wall=None, roof=None
         bx(0.06, 0.06, ah, H('#3A3A3A'), ax, 0, roof_top)
         for k in range(3): bx(1.2 - k * 0.3, 0.04, 0.04, H('#3A3A3A'), ax, 0, roof_top + ah - 0.2 - k * 0.35)
     if r.random() < 0.6: bx(0.1, 0.1, Ht, mul(wall, 0.5), (1 if r.random() < 0.5 else -1) * (w / 2 - 0.1), fy - 0.06, 0)
+    for k in range(r.randrange(1, 4)):     # rust and damp streaks running down from the eaves (painted solid, like the poster)
+        sw_ = 0.08 + r.random() * 0.12; sh_ = 0.8 + r.random() * 1.6
+        bx(sw_, 0.02, sh_, mix(wall, RUST, 0.45 + r.random() * 0.2), (r.random() - 0.5) * (w - 0.6), fy - 0.035, Ht - sh_)
     return dict(w=w, d=d, H=Ht, top=roof_top, wall=wall, side=side)
 
 # =====================================================================================================================
@@ -228,7 +231,7 @@ def street_side(sg, seeds, start_y, end_y, P, names, heights, looks=()):
         M = Ms @ Matrix.Translation((0, d / 2, 0))     # local front (-y) faces the street, turned toward us
         lk = looks[i] if i < len(looks) else {}
         info = house(P, seeds + i * 101, M, w=w + 0.6, d=d, floors=floors, fh=3.0 + r.random() * 0.3, shop=True, lit=0.4,
-                     balconies=lk.get('balconies', False), wall=lk.get('wall'), roof=lk.get('roof'), eave=lk.get('eave'), gable_front=lk.get('gable'))
+                     balconies=lk.get('balconies', False), wall=lk.get('wall'), roof=lk.get('roof'), eave=lk.get('eave'), gable_front=lk.get('gable'), style=lk.get('style'))
         shopfront(P_shop, Ms @ Matrix.Translation((0, 0, 0)), w - 0.3, 2.9, seeds + i * 7, 'cafe' if (i == 0 and sg < 0) else 'shop')
         if i < len(names):
             hi, en, bg, fg = names[i]
@@ -239,7 +242,7 @@ def street_side(sg, seeds, start_y, end_y, P, names, heights, looks=()):
 # his image: on the left a big orange house with wooden shutters and laundry, then a turquoise one under a tiled roof;
 # on the right a cream-ochre house under tiles. The rest stay each their own.
 street_side(-1, 1000, 3.0, 19.0, P_near, [SHOP_NAMES[i] for i in (2, 4, 6, 8)], [2, 2, 2, 2, 2],
-            [dict(wall=H('#E07A3A'), roof='flat', eave=0.3, balconies=True, gable=False), dict(wall=H('#4FB3A0'), roof='tile', eave=0.9, gable=True)])
+            [dict(wall=H('#E07A3A'), roof='flat', eave=0.3, balconies=True, gable=False, style=0), dict(wall=H('#4FB3A0'), roof='tile', eave=0.9, gable=True, balconies=True)])
 street_side(1, 2000, 3.0, 19.0, P_near, [SHOP_NAMES[i] for i in (1, 5, 7, 9)], [2, 2, 2, 3, 2], [dict(wall=H('#E9C27A'), roof='tile', eave=1.0, balconies=True, gable=False)])
 near = P_near.build(); shops = P_shop.build()
 
@@ -408,7 +411,8 @@ for ti, (P, ty, tz, (xa, xb), ytop, base) in enumerate(TIERS):
         jag = (r.random() - 0.35) * 0.06 - (0.06 if tower else 0)           # each house finds its own height, so the roofline is jagged, never a band
         room = z_at(ty, ytop + jag) - tz_house
         fl = max(2, min(6 if (ti == 0 or tower) else 4, int((room - 1.5) / fh) - (1 if (r.random() < 0.45 and not tower) else 0)))
-        info = house(P, base + i * 37, M, w=w, d=5.5 + r.random() * 2, floors=fl, fh=fh, lit=0.33, balconies=r.random() < 0.45,
+        info = house(P, base + i * 37, M, w=w, d=5.5 + r.random() * 2, floors=fl, fh=fh, lit=0.33, balconies=r.random() < 0.7,
+                     roof='flat' if tower else r.choice(['tile', 'tile', 'tin']),
                      eave=0.7 + r.random() * 0.45)       # deep eaves, as in his image
         if r.random() < 0.3:     # a tree beside it
             tx = x + w + 0.8

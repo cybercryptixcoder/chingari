@@ -76,7 +76,7 @@ def coach(name, idx, cab=False):
             P.box(F(wx, fy - 0.03, wz0), ww, 0.04, wh, {'front': H('#F2A548')}, glow=True)                     # the warm lit carriage inside
             P.box(F(wx, fy - 0.035, wz0 + wh - 0.28), ww, 0.04, 0.28, {'front': H('#FFD98A')}, glow=True)      # the tube light along the ceiling
             if r.random() < 0.9:                                                                # people at the window, in front of the light
-                for k in range(r.randrange(1, 3)):
+                for k in range(r.randrange(2, 4)):
                     px = wx + (r.random() - 0.5) * (ww - 0.4); sk = r.choice(SKIN); sh = r.choice(SHIRT)
                     P.box(F(px, fy - 0.05, wz0), 0.46, 0.02, 0.5, {'front': sh}, glow=True)
                     P.box(F(px, fy - 0.055, wz0 + 0.5), 0.22, 0.02, 0.27, {'front': sk}, glow=True)
