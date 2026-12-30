@@ -238,9 +238,9 @@ def street_side(sg, seeds, start_y, end_y, P, names, heights, looks=()):
         i += 1
 # his image: on the left a big orange house with wooden shutters and laundry, then a turquoise one under a tiled roof;
 # on the right a cream-ochre house under tiles. The rest stay each their own.
-street_side(-1, 1000, 3.0, 24.0, P_near, [SHOP_NAMES[i] for i in (2, 4, 6, 8)], [3, 3, 3, 2, 2],
-            [dict(wall=H('#E8892F'), roof='tile', eave=1.1, balconies=True, gable=False), dict(wall=H('#2FB5AE'), roof='tile', eave=0.9, gable=True)])
-street_side(1, 2000, 3.0, 24.0, P_near, [SHOP_NAMES[i] for i in (1, 5, 7, 9)], [3, 2, 2, 3, 2], [dict(wall=H('#E9C27A'), roof='tile', eave=1.0, balconies=True, gable=False)])
+street_side(-1, 1000, 3.0, 24.0, P_near, [SHOP_NAMES[i] for i in (2, 4, 6, 8)], [3, 2, 2, 2, 2],
+            [dict(wall=H('#E07A3A'), roof='tile', eave=1.1, balconies=True, gable=False), dict(wall=H('#4FB3A0'), roof='tile', eave=0.9, gable=True)])
+street_side(1, 2000, 3.0, 24.0, P_near, [SHOP_NAMES[i] for i in (1, 5, 7, 9)], [2, 2, 2, 3, 2], [dict(wall=H('#E9C27A'), roof='tile', eave=1.0, balconies=True, gable=False)])
 near = P_near.build(); shops = P_shop.build()
 
 # ---- what spills onto the road right beside the car (his image: no pavement; counters, stalls and crates at both
@@ -297,7 +297,7 @@ crates(P_sp, 3.2, 7.6, 2, rs)
 for k in range(2): P_sp.cyl(frame(2.8 + k * 0.6, 6.2, 2.15), 0.07, 0.14, H('#FFE7A0'), 8, glow=True)
 # the two hero signs of his image stand on the canopies' front edges, facing us: the Irani cafe on the left, the soda
 # and tea stall on the right (big, cream and yellow, the first things the eye reads)
-for nm, (hi, en, bg, fg), x, y, rz, w_ in (('sign_LC', SHOP_NAMES[0], -2.6, 7.6, 0.26, 2.6), ('sign_RC', SHOP_NAMES[3], 3.15, 8.3, -0.26, 2.7)):
+for nm, (hi, en, bg, fg), x, y, rz, w_ in (('sign_LC', SHOP_NAMES[0], -2.6, 7.6, 0.26, 2.6), ('sign_RC', SHOP_NAMES[3], 2.75, 6.6, -0.26, 2.5)):
     sign_quad(nm, frame(x, y, 3.05, rz), w_, 1.35, hi, en, bg, fg)
     for sx in (-1, 1): P_sp.box(frame(x + sx * w_ * 0.42, y + 0.08, 2.4, rz), 0.07, 0.07, 0.75, {'front': H('#3A3A3A')})   # its iron legs
 spill = P_sp.build()
@@ -377,7 +377,9 @@ for ti, (P, ty, tz, (xa, xb), ytop, base) in enumerate(TIERS):
     x = xa; i = 0
     while x < xb:
         r = random.Random(base + i * 13)
-        w = 5.5 + r.random() * 4.5
+        w = (8.5 + r.random() * 4.5) if ti < 2 else (7.0 + r.random() * 4.0) if ti == 2 else (6.0 + r.random() * 4.0)   # 2-3x bigger houses (design R3)
+        tower = ti in (2, 3) and r.random() < 0.16    # now and then a tall narrow tower among them
+        if tower: w = 3.6 + r.random() * 1.2
         if r.random() < 0.12: x += 0.6 + r.random() * 1.5     # a gap now and then: a tree or a lane
         dy = (r.random() - 0.5) * 4.0; dz = (r.random() - 0.5) * 2.4
         if ti == 0:   # the first tier starts low, right behind the bridge, so nothing bare shows when the train has gone;
@@ -386,14 +388,14 @@ for ti, (P, ty, tz, (xa, xb), ytop, base) in enumerate(TIERS):
         else:
             tz_house = tz + dz
             P.box(frame(x + w / 2, ty + dy + 1, tz - 9 + dz), w, 7, 9.0, {'front': mul(terrace, 0.9 + r.random() * 0.1), 'side': mul(terrace, 0.75)})   # its plinth on the slope
-        M = frame(x + w / 2, ty + dy, tz_house, (r.random() - 0.5) * 0.25)
+        M = frame(x + w / 2, ty + dy, tz_house, (r.random() - 0.5) * 0.7)     # turned so two faces of each house show
         fh = 2.9 + r.random() * 0.4
-        jag = (r.random() - 0.35) * 0.06            # each house finds its own height, so the roofline is jagged, never a band
+        jag = (r.random() - 0.35) * 0.06 - (0.06 if tower else 0)           # each house finds its own height, so the roofline is jagged, never a band
         room = z_at(ty, ytop + jag) - tz_house
-        fl = max(2, min(6 if ti == 0 else 4, int((room - 1.5) / fh) - (1 if r.random() < 0.45 else 0)))
+        fl = max(2, min(6 if (ti == 0 or tower) else 4, int((room - 1.5) / fh) - (1 if (r.random() < 0.45 and not tower) else 0)))
         info = house(P, base + i * 37, M, w=w, d=5.5 + r.random() * 2, floors=fl, fh=fh, lit=0.33, balconies=r.random() < 0.45,
                      eave=0.7 + r.random() * 0.45)       # deep eaves, as in his image
-        if r.random() < 0.18:     # a tree beside it
+        if r.random() < 0.3:     # a tree beside it
             tx = x + w + 0.8
             P.cyl(frame(tx, ty + dy + 1, tz), 0.18, 3.0, H('#5A3A1E'), 6)
             for k in range(3): P.cyl(frame(tx + (r.random() - 0.5), ty + dy + 1 + (r.random() - 0.5), tz + 2.6 + k * 0.7), 1.3 - k * 0.3, 1.0, H('#4E8A4A') if k % 2 else H('#3F7A3C'), 8)

@@ -158,19 +158,26 @@ float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); 
 float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
   return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y); }
 float fbm(vec2 p){ float a = 0.5, s = 0.0; for (int i = 0; i < 5; i++){ s += a * noise(p); p *= 2.03; a *= 0.5; } return s; }
-vec3 sky(float y){            // the painted sky: glowing orange at the rooftops, through coral and violet to blue
+vec3 sky(vec2 p){            // the painted sky: orange dominant over the rooftops, through coral and violet to blue
+  float y = p.y;
   float t = clamp((y - uSkyLine) / (0.985 - uSkyLine), 0.0, 1.0);
-  vec3 c = mix(uSkyF, uSkyE, smoothstep(0.0, 0.16, t));
-  c = mix(c, uSkyD, smoothstep(0.14, 0.36, t));
-  c = mix(c, uSkyC, smoothstep(0.34, 0.56, t));
-  c = mix(c, uSkyB, smoothstep(0.54, 0.76, t));
-  c = mix(c, uSkyA, smoothstep(0.74, 1.0, t));
+  vec3 c = mix(uSkyF, uSkyE, smoothstep(0.08, 0.3, t));
+  c = mix(c, uSkyD, smoothstep(0.3, 0.5, t));
+  c = mix(c, uSkyC, smoothstep(0.48, 0.66, t));
+  c = mix(c, uSkyB, smoothstep(0.64, 0.82, t));
+  c = mix(c, uSkyA, smoothstep(0.8, 1.0, t));
+  // one flat coral dusk cloud streak on the left, and a thinner one under it (solid, hard-edged, like a painted sign)
+  float w1 = 0.86 + 0.006 * sin(p.x * 23.0) + 0.004 * sin(p.x * 61.0);
+  float k1 = step(abs(y - w1), 0.0075 * smoothstep(0.03, 0.12, p.x) * smoothstep(0.5, 0.36, p.x));
+  float w2 = 0.835 + 0.004 * sin(p.x * 31.0 + 1.0);
+  float k2 = step(abs(y - w2), 0.0045 * smoothstep(0.12, 0.2, p.x) * smoothstep(0.42, 0.3, p.x));
+  c = mix(c, vec3(0.910, 0.502, 0.416), max(k1, k2));
   return c;
 }
 void main(){
   vec2 px = 1.0 / uRes; vec2 uv = vUv;
   float zr = texture2D(tDepth, uv).r; bool isSky = zr > 0.99999;
-  vec3 col = isSky ? sky(uv.y) : texture2D(tColor, uv).rgb;
+  vec3 col = isSky ? sky(uv) : texture2D(tColor, uv).rgb;
   // ink: where the flat colour changes, or depth jumps, draw a dark line about 1.5 px wide
   float e = 0.0; float d0 = lin(zr);
   vec4 c0a = texture2D(tColor, uv); vec3 c0 = c0a.rgb; bool lettered = c0a.a < 0.75;
@@ -226,7 +233,7 @@ export class Picture {
     this.mat = new THREE.ShaderMaterial({ vertexShader: postVS, fragmentShader: postFS, depthTest: false, depthWrite: false, uniforms: {
       tColor: { value: this.rt.texture }, tDepth: { value: this.rt.depthTexture }, uRes: { value: new THREE.Vector2() },
       uNear: { value: 0.3 }, uFar: { value: 400 }, uTime: { value: 0 }, uShake: { value: 0 }, uInk: { value: 1.4 },
-      uSkyA: { value: sky[0] }, uSkyB: { value: sky[1] }, uSkyC: { value: sky[2] }, uSkyD: { value: sky[3] }, uSkyE: { value: sky[4] }, uSkyF: { value: sky[5] }, uSkyLine: { value: 0.66 },
+      uSkyA: { value: sky[0] }, uSkyB: { value: sky[1] }, uSkyC: { value: sky[2] }, uSkyD: { value: sky[3] }, uSkyE: { value: sky[4] }, uSkyF: { value: sky[5] }, uSkyLine: { value: 0.70 },
     } });
     this.mat.uniforms.uGlowP = { value: Array.from({ length: 6 }, () => new THREE.Vector4()) };
     this.mat.uniforms.uGlowC = { value: Array.from({ length: 6 }, () => new THREE.Color()) };

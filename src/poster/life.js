@@ -120,15 +120,15 @@ export function buildLife(scene, meta) {
   const st = stall.mesh(mat); st.position.set(4.1, 0, -8.6); st.rotation.y = -0.9; scene.add(st);
   live.steam = []; // little puffs off the kettle
   for (let i = 0; i < 5; i++) { const b = new Bucket(); b.add(new THREE.IcosahedronGeometry(0.07, 0), 0xf7f0dc); const m = b.mesh(mat); scene.add(m); live.steam.push({ m, ph: i / 5 }); }
-  live.steamAt = new THREE.Vector3(4.1, 1.3, -8.6).add(new THREE.Vector3(0.3, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), -0.9));
+  live.steamAt = new THREE.Vector3(2.54, 1.2, -5.03);     // the cook's kadhai (city_set.py: table at (2.9, 5.2), turned 0.45)
   // crows: flat dark shapes that flap; kites: diamonds with tails on long strings
   for (let i = 0; i < 6; i++) {
     const g = new THREE.Group(); const B = new Bucket(); B.box(0.5, 0.18, 0.18, 0x1a1412, 0, 0, 0); B.box(0.16, 0.12, 0.16, 0x1a1412, 0.3, 0.05, 0);
     const body = B.mesh(mat); g.add(body);
     const wings = [];
     for (const s of [-1, 1]) { const W = new Bucket(); W.add(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, -0.25, 0, s * 0.9, 0.25, 0, s * 0.35], 3)), 0x1a1412); const w = W.mesh(mat); g.add(w); wings.push({ w, s }); }
-    g.scale.setScalar(2.2); scene.add(g);
-    live.crows.push({ g, wings, cx: -14 + r() * 10, cy: 52 + r() * 14, cz: -70 - r() * 10, rad: 4 + r() * 6, sp: 0.25 + r() * 0.2, ph: r() * 6 });
+    g.scale.setScalar(i < 4 ? 3.4 : 1.6); scene.add(g);      // four big crows on the left, two small ones further off
+    live.crows.push({ g, wings, cx: i < 4 ? -16 + r() * 9 : -4 + r() * 8, cy: i < 4 ? 56 + r() * 10 : 64 + r() * 6, cz: i < 4 ? -72 - r() * 8 : -95, rad: 4 + r() * 6, sp: 0.25 + r() * 0.2, ph: r() * 6 });
   }
   for (let i = 0; i < 3; i++) {
     const B = new Bucket(); const c = pick(r, [0x3d2a3a, 0x2a1a30, 0xc0392b, 0x2b4a8a]);
@@ -137,7 +137,7 @@ export function buildLife(scene, meta) {
     const k = B.mesh(mat); scene.add(k);
     const string = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({ color: 0x2a1a14 }));
     scene.add(string);
-    live.kites.push({ k, string, x: 10 + i * 9 + r() * 4, y: 66 + r() * 10, z: -95 - r() * 15, ph: r() * 6, anchor: new THREE.Vector3(14 + i * 6, 40, -78) });
+    live.kites.push({ k, string, x: 7 + i * 5.5 + r() * 2, y: 35 + i * 2.5 + r() * 2, z: -50 - r() * 4, ph: r() * 6, anchor: new THREE.Vector3(5 + i * 4, 22, -40) });   // near enough that the evening haze doesn't swallow them
   }
   return live;
 }
@@ -176,7 +176,7 @@ export function animateLife(live, t, dt, trainNear) {
   for (const k of live.kites) {
     const dip = trainNear * 1.5;
     k.k.position.set(k.x + Math.sin(t * 0.7 + k.ph) * 1.2, k.y + Math.sin(t * 0.9 + k.ph * 2) * 0.8 - dip, k.z); k.k.rotation.z = Math.sin(t * 1.3 + k.ph) * 0.25;
-    k.k.scale.setScalar(1.6);
+    k.k.scale.setScalar(1.1);
     k.string.geometry.setFromPoints([k.k.position.clone(), new THREE.Vector3((k.k.position.x + k.anchor.x) / 2, (k.k.position.y + k.anchor.y) / 2 - 4, (k.k.position.z + k.anchor.z) / 2), k.anchor]);
   }
 }

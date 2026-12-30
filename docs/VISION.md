@@ -362,3 +362,10 @@ Next, in order:
 ### Build round 8 (Dec 30, ~15:20 UTC): the hero signs
 - His two biggest signs stand on the canopies' front edges, facing the viewer on iron legs: "ईराणी कॅफे / IRANI CAFE & BAKERY" (cream, red letters) on the left and "ताजा सोडा वॉटर / चहा आणि नाश्ता" (yellow) on the right. The near shop signs behind them are bigger (3.6-4.8 m wide). Two more invented names: Mahalaxmi Saree Centre, Jai Hind Cycle Mart.
 - Car (round 8b): marigold strings with a lemon and green chillies hang from both rear corners and swing as the engine idles; the rear plate carries an invented registration in black on yellow.
+
+### Build round 9 (Dec 30, ~15:00 UTC), from design review R3 (docs/design/reviews/R3.md)
+- Hill: houses 2-3x bigger (8.5-13 m in the front tiers), turned up to ±20° so two faces of each show, now and then a tall narrow tower, more trees.
+- Near blocks: orange #E07A3A and turquoise #4FB3A0 on the left (the turquoise one lower so the roofline falls toward the street), the ochre house on the right lowered so more of the train shows. Magenta, mauve and purple walls removed from the palette (not in his image).
+- Sky: orange dominates over the rooftops, through coral, mauve and violet to blue; a flat coral cloud streak on the left.
+- Four big crows on the left and two small far ones; the three kites moved nearer so the evening haze doesn't swallow them.
+- Steam now rises from the cook's kadhai beside the car; the soda sign moved so the house's balcony no longer covers it.
