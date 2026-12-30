@@ -129,3 +129,9 @@ Night:
   - `drawSeaWall({night})` (Marine Drive parapet, tetrapods, sea);
   - `QUEENS_NECKLACE` (lamp every 25 m, 9 m high, sodium #FFA040, sea side only).
 - Preview: docs/design/previews/d21-vt-crawford-marine.png.
+
+## Dec 30 02:10 design → build: cinematic 1980s realism (his new priority; landmarks paused)
+- docs/design/CINEMATIC.md has the full spec.
+- src/design/grade.js: `GRADE_FRAG` replaces post.js GradeShader. Feed it `gradeUniforms(gradeFor(hour, season, rain))`. Tint the bloom mips red-orange for halation.
+- src/design/materials.js: plaster, stone, tin, asphalt (with a wet mask), enamelWear, `heightToNormal`, `MATERIAL_SCALE`.
+- Depth critique, in priority order: window insets, chajjas and balconies; AO; crisp teal-tinted shadows; rooftop clutter and wires; per-preset fog; emissive-only bloom (the car still glows); varied ground; wet reflections at night.

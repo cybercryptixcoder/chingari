@@ -1,3 +1,11 @@
+## NOW (Dec 30, his ask): cinematic 1980s realism
+- ✓ Grade spec + shader (grade.js, CINEMATIC.md)
+- ✓ Weathered materials (materials.js)
+- ✱ Critique each new build screenshot against CINEMATIC.md
+- ○ Facade depth kit: chajja, balcony railing, cornice, inset window profiles (spec + textures)
+- ○ Rooftop clutter set: water tanks, antennas, wires, laundry
+
+## Paused: landmark sets
 # Design backlog
 
 Running list, worked top to bottom. ✓ done · ✱ in progress · ○ next. Newest decisions in EXCHANGE.md.
