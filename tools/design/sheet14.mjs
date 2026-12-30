@@ -1,0 +1,14 @@
+import './fonts.mjs';
+import { createCanvas } from '@napi-rs/canvas';
+import fs from 'fs';
+const R = '../../src/design/';
+const { setCanvasFactory } = await import(R + 'paint.js');
+const { drawPandalGate } = await import(R + 'festival.js');
+const { drawAdHoarding, AD_BRANDS } = await import(R + 'adhoarding.js');
+setCanvasFactory((w, h) => createCanvas(w, h));
+const W = 1600, H = 1150, c = createCanvas(W, H), g = c.getContext('2d');
+g.fillStyle = '#2a211b'; g.fillRect(0, 0, W, H);
+AD_BRANDS.slice(0, 4).forEach((b, i) => drawAdHoarding(g, 30 + (i % 2) * 790, 30 + Math.floor(i / 2) * 330, 750, 300, { seed: i + 2, brand: b }));
+drawPandalGate(g, 30, 760, 740, 360, { seed: 2 }); g.fillStyle = '#0e0f1c'; g.fillRect(800, 700, 770, 420); drawPandalGate(g, 815, 760, 740, 360, { seed: 4, night: 1, t: 0.2 });
+const out = process.argv[2] || '/mnt/project-files/chingari-design/progress/d18-ads-pandal.png';
+fs.writeFileSync(out, c.toBuffer('image/png')); console.log(out);

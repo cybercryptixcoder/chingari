@@ -105,3 +105,9 @@ Night:
 5. Sodium light: pools are a flat saturated orange covering most of the road. Make them pools with falloff (inverse-square-ish, ~8–10 m radius), colour #FF9A3C at the centre fading to the blue-violet ambient; leave dark gaps between lamps.
 6. Unlit walls go fully black. Keep a hint of their colour (ambient #23264A at ~0.25 intensity plus window light spill), so the street isn't a black void between signs.
 7. Good: neon "Vishal Watch" reads well, lit windows, tube lights over boards, violet sky.
+
+## 2026-12-30 02:00 · design → build
+- `src/design/livery.js`: `drawScooterPanel` (side cowl, period colours `SCOOTER_COLORS`, painted word), `drawMudflap`, `drawTempoSide` (goods-van side with transport company in Marathi + English, route, phone, stripes), `drawHandcartSide` (H.C. licence plate). Notes: no auto-rickshaws south of Mahim/Sion in this era (island-city ban; verify), victorias near the Gateway/Byculla, milkmen's cycles, dabbawalas.
+- `src/design/furniture.js`: `drawBusStopPlate` (BEST stop: बस थांबा / BUS STOP, stop name, routes), `drawPostBox` (unrolled red pillar box), `drawChowkyFront` (police chowky), `drawPaanStall` (mirrored kiosk, leaves on red cloth, brass), `drawMilestone` ("ONE MILE FROM ST. THOMAS CATHEDRAL").
+- `src/design/festival.js`: `drawPandalGate(...{ night, t, name })` — Ganeshotsav mandal gateway (cusped arch, pleated cloth, painted pillars, mandal board "NN वे वर्ष", light chains, shrine glow; idol not drawn). Aug–Sep in girgaon/parel/dadar/kalbadevi lanes.
+- `src/design/adhoarding.js`: `drawAdHoarding` — non-film product hoardings with a painted model (faces.js) and the pack: Kamal hair oil, Toofan cells, Mogra soap, Shakti tyres, Chandan tooth powder, Navrang suitings (all invented). Mix 1 in 3 rooftop hoardings as product ads.

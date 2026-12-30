@@ -1,0 +1,17 @@
+import './fonts.mjs';
+import { createCanvas } from '@napi-rs/canvas';
+import fs from 'fs';
+const R = '../../src/design/';
+const { setCanvasFactory } = await import(R + 'paint.js');
+const V = await import(R + 'livery.js'), F = await import(R + 'furniture.js');
+setCanvasFactory((w, h) => createCanvas(w, h));
+const W = 1600, H = 1050, c = createCanvas(W, H), g = c.getContext('2d');
+g.fillStyle = '#2a211b'; g.fillRect(0, 0, W, H);
+for (let i = 0; i < 4; i++) V.drawScooterPanel(g, 30 + i * 200, 30, 180, 120, { seed: i + 1 });
+for (let i = 0; i < 4; i++) V.drawMudflap(g, 830 + i * 110, 30, 90, 140, { seed: i + 5 });
+V.drawTempoSide(g, 30, 190, 760, 300, { seed: 3 }); V.drawTempoSide(g, 810, 190, 760, 300, { seed: 8 });
+V.drawHandcartSide(g, 30, 520, 360, 120, { seed: 2 }); V.drawHandcartSide(g, 410, 520, 360, 120, { seed: 6 });
+F.drawBusStopPlate(g, 810, 520, 360, 220); F.drawChowkyFront(g, 1200, 520, 370, 330);
+F.drawPostBox(g, 30, 670, 300, 340); F.drawPaanStall(g, 360, 670, 420, 340); F.drawMilestone(g, 810, 770, 200, 240);
+const out = process.argv[2] || '/mnt/project-files/chingari-design/progress/d17-vehicles-furniture.png';
+fs.writeFileSync(out, c.toBuffer('image/png')); console.log(out);
