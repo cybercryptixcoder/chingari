@@ -359,3 +359,5 @@ Night:
 ## Dec 30 16:15 design: second recheck of the four hours (5df68d9). Every R18 item is done, and the day/night step is closed.
 
 ## Dec 30 16:45 design: review of the train v2 in reviews/R19.md. The model is good, but the game shows the cab face. Yaw it side-on so the cab is about 0.03 wide and 8–9 windows plus 3 door crowds show. Use flat #F2D36A over #9A2B2E, add a commuter on the door pole, and put head silhouettes in the panes.
+
+## Dec 30 16:50 design: rechecked the train (9b7a90c). It's side-on now. Lower the right roof under y 0.53 and clear the left balcony from x 0.30–0.37, so the full coach shows with smaller panes (about 0.035) for 8–9 windows.
