@@ -61,6 +61,9 @@ html,body{margin:0;height:100%;background:#140d09;overflow:hidden;font-family:"T
 <div id="mapbox"><canvas id="minimap" width="360" height="360"></canvas><div id="where"></div></div>
 <div id="hud"><canvas id="speedo" width="360" height="360"></canvas><div id="dial"><span id="speed">0</span><small>km/h</small><span id="gear">1</span></div><div id="clock"></div><div id="season"></div></div>
 <div id="touch"><div><button data-touch="left">◀</button><button data-touch="right">▶</button></div><div><button data-touch="brake">B</button><button data-touch="gas">▲</button></div></div>
-<script type="module" src="src/main.js"></script>
+<script type="module">
+// the poster scene is the game now; ?old=1 opens the earlier open street
+if (new URLSearchParams(location.search).get('old') === '1') import('./src/main.js'); else import('./src/poster/main.js');
+</script>
 </body>
 </html>

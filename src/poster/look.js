@@ -24,7 +24,7 @@ const vs = /* glsl */`
 attribute vec3 color; attribute float glow; attribute float tone;
 varying vec3 vCol; varying float vGlow; varying float vTone; varying vec3 vWorld; varying vec3 vView;
 #ifdef USE_MAP
-attribute vec2 uv; varying vec2 vUv;
+varying vec2 vUv;
 #endif
 void main(){
   vCol = color; vGlow = glow; vTone = tone;
@@ -62,6 +62,26 @@ void main(){
   gl_FragColor = vec4(c, 1.0);
 }`;
 export const hazeUniforms = { uHaze: { value: new THREE.Color(0xf0a070) }, uHazeNear: { value: 30 }, uHazeFar: { value: 140 } };
+const toonFS = /* glsl */`
+precision highp float;
+uniform vec3 uColor; uniform float uGlow; uniform vec3 uHaze; uniform float uHazeNear, uHazeFar;
+varying vec3 vN; varying vec3 vView;
+void main(){
+  vec3 n = normalize(vN); vec3 L = normalize(vec3(-0.35, 0.75, 0.55));
+  float d = dot(n, L);
+  float t = d > 0.35 ? 1.0 : d > -0.15 ? 0.86 : 0.7;          // three painted bands, hard edges
+  if (n.y < -0.6) t = 0.6;
+  vec3 c = mix(uColor * t, uColor, uGlow);
+  float dist = length(vView); float h = clamp((dist - uHazeNear) / (uHazeFar - uHazeNear), 0.0, 1.0);
+  c = mix(c, uHaze, floor(h * 5.0 + 0.5) / 5.0 * 0.55);
+  gl_FragColor = vec4(c, 1.0);
+}`;
+const toonVS = /* glsl */`
+varying vec3 vN; varying vec3 vView;
+void main(){ vN = normalize(mat3(modelMatrix) * normal); vec4 mv = modelViewMatrix * vec4(position, 1.0); vView = mv.xyz; gl_Position = projectionMatrix * mv; }`;
+export function toonMaterial(color, glow = 0) {
+  return new THREE.ShaderMaterial({ vertexShader: toonVS, fragmentShader: toonFS, uniforms: { ...hazeUniforms, uColor: { value: new THREE.Color(color) }, uGlow: { value: glow } } });
+}
 export function paintMaterial(opts = {}) {
   const m = new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: fs, uniforms: { ...hazeUniforms, map: { value: opts.map || null } }, side: opts.side ?? THREE.FrontSide });
   if (opts.map) m.defines = { USE_MAP: '' };
