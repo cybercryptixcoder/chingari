@@ -125,17 +125,18 @@ def window(P, wx, ww, r, sgn, people=True):
     fy = -W2 - 0.012; wz0, wh = ZB + 0.18, 1.02; cz = wz0 + wh / 2
     face(P, rounded_rect(wx, cz, ww + 0.16, wh + 0.16, 0.16, fy), FRAME, sgn)
     face(P, rounded_rect(wx, cz, ww, wh, 0.11, fy - 0.006), LITW, sgn, True)
-    nl = 4; top = wz0 + wh - 0.07; lh = 0.07                           # the louvres: slats of the shutter let halfway down, lit from behind
+    nl = 3; top = wz0 + wh - 0.07; lh = 0.07                           # the louvres: slats of the shutter let halfway down, lit from behind
     for k in range(nl):
         z = top - k * (lh + 0.03)
         strip(P, wx - ww / 2 + 0.05, wx + ww / 2 - 0.05, z - lh, z, fy - 0.012, H('#E2A24E'), sgn, True)
     strip(P, wx - ww / 2 + 0.04, wx + ww / 2 - 0.04, top - nl * (lh + 0.03) - 0.02, top - nl * (lh + 0.03) + 0.02, fy - 0.014, mul(FRAME, 1.2), sgn)
     if people:
-        for k in range(r.randrange(2, 4)):                              # people at the window, in front of the light
-            px = wx + (r.random() - 0.5) * (ww - 0.4); sk = r.choice(SKIN); sh = r.choice(SHIRT)
-            strip(P, px - 0.23, px + 0.23, wz0, wz0 + 0.36, fy - 0.016, sh, sgn, True)
-            strip(P, px - 0.11, px + 0.11, wz0 + 0.36, wz0 + 0.6, fy - 0.017, sk, sgn, True)
-            strip(P, px - 0.12, px + 0.12, wz0 + 0.56, wz0 + 0.63, fy - 0.018, H('#1A1412'), sgn, True)
+        n = 1 if ww < 0.9 else 2                                        # one or two big head-and-shoulder silhouettes a pane (design R19)
+        for k in range(n):
+            px = wx - ww / 2 + (k + 0.5) * ww / n + (r.random() - 0.5) * 0.08; sk = r.choice(SKIN); sh = r.choice(SHIRT)
+            strip(P, px - 0.3, px + 0.3, wz0, wz0 + 0.3, fy - 0.016, sh, sgn, True)
+            strip(P, px - 0.15, px + 0.15, wz0 + 0.3, wz0 + 0.64, fy - 0.017, sk, sgn, True)
+            strip(P, px - 0.17, px + 0.17, wz0 + 0.6, wz0 + 0.7, fy - 0.018, H('#1A1412'), sgn, True)
     for bz in (wz0 + 0.18, wz0 + 0.4):                                  # the bars across the lower, open part
         strip(P, wx - ww / 2, wx + ww / 2, bz - 0.022, bz + 0.022, fy - 0.022, STEEL, sgn)
     strip(P, wx - ww / 2 - 0.12, wx + ww / 2 + 0.12, wz0 + wh + 0.1, wz0 + wh + 0.16, fy - 0.03, mul(YEL, 0.72), sgn)   # the rain gutter over it
@@ -161,6 +162,14 @@ def doorway(P, dx, dw, r, sgn, crowd=True):
             strip(P, px - 0.09, px + 0.09, dz0 + h * 0.81, dz0 + h * 0.95, d, sk, sgn, True)
             strip(P, px - 0.1, px + 0.1, dz0 + h * 0.93, dz0 + h * 0.99, d, H('#1A1412'), sgn, True)
             if r.random() < 0.6: strip(P, px + 0.15, px + 0.22, dz0 + h * 0.7, dz0 + h * 1.12, d - 0.001, sk, sgn, True)
+        if sgn < 0:   # one commuter leans out of the doorway, a hand on the pole, half outside the body (design R19)
+            px = dx + 0.12; h = 1.7; d = fy - 0.22; sk = r.choice(SKIN); sh = r.choice(SHIRT)
+            M = F(px, d, dz0) @ Matrix.Rotation(0.22, 4, 'Y')
+            def lean(x0, x1, z0, z1, c):
+                P.poly([M @ Vector((x0, 0, z0)), M @ Vector((x1, 0, z0)), M @ Vector((x1, 0, z1)), M @ Vector((x0, 0, z1))], c, True)
+            lean(-0.14, 0.14, 0, h * 0.47, r.choice(PANTS)); lean(-0.2, 0.2, h * 0.47, h * 0.81, sh)
+            lean(-0.09, 0.09, h * 0.81, h * 0.95, sk); lean(-0.1, 0.1, h * 0.93, h * 0.99, H('#1A1412'))
+            lean(-0.24, -0.17, h * 0.62, h * 1.0, sk)
     py = fy - 0.1 if sgn < 0 else -fy + 0.1
     P.cyl(F(dx, py, dz0), 0.03, dh - 0.05, H('#D8D4CC'), 8)
     for sx in (-1, 1): P.cyl(F(dx + sx * (dw / 2 + 0.03), py, dz0 + 0.5), 0.022, 1.2, H('#D8D4CC'), 6)
@@ -333,7 +342,7 @@ if RENDER:
     from common import mat
     scn = bpy.context.scene; scn.render.engine = 'CYCLES'; scn.cycles.samples = 24; scn.cycles.device = 'CPU'
     scn.render.resolution_x, scn.render.resolution_y = 1100, 620
-    try: scn.view_settings.view_transform = 'AgX'
+    try: scn.view_settings.view_transform = 'Standard'
     except Exception: pass
     w = bpy.data.worlds.new('w'); scn.world = w; w.use_nodes = True
     bg = w.node_tree.nodes['Background']; bg.inputs[0].default_value = (0.70, 0.74, 0.82, 1); bg.inputs[1].default_value = 0.8

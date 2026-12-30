@@ -31,4 +31,4 @@ Coach 20 m long, 3.66 m wide, 3.75 m roof; coach_0 is the cab coach with its cab
 (-1.5, 6.35/1.25) in coach_0's frame (the spark); the game scales the rake x1.3. The headlamp moved to (-9.95, 3.54, 0).
 
 ## Renders
-docs/design/train/v2-sheet.png (front three-quarter, side, cab face, roof and pantograph).
+docs/design/train/v3-sheet.png (front three-quarter, side, cab face, roof and pantograph; v2-sheet.png is the first pass).

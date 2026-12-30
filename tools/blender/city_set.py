@@ -395,7 +395,7 @@ for wz in (WIRE_Z, WIRE_Z + 0.45):      # contact wire and catenary
 bridge = P_br.build()
 # his image sees the bridge and the train at a slight angle: the left end comes toward us, so the cab's front face shows
 # as it arrives, and the side of the rake runs away to the right. Turn the whole bridge about the street's centre line.
-BRIDGE_YAW = 16.0
+BRIDGE_YAW = 7.0          # nearly side-on, like his image: the cab shows as a narrow strip, the side runs across (design R19; was 16)
 bridge.matrix_world = Matrix.Translation((0, BY, 0)) @ Matrix.Rotation(math.radians(BRIDGE_YAW), 4, 'Z') @ Matrix.Translation((0, -BY, 0))
 
 # ---- L4-L6: the hill climbing in tiers above the bridge, every house its own ----
