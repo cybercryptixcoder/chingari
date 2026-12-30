@@ -247,7 +247,7 @@ def street_side(sg, seeds, start_y, end_y, P, names, heights, looks=()):
 # on the right a cream-ochre house under tiles. The rest stay each their own.
 street_side(-1, 1000, 3.0, 19.0, P_near, [SHOP_NAMES[i] for i in (2, 4, 6, 8)], [3, 2, 2, 2, 2],
             [dict(wall=H('#E07A3A'), roof='tile', eave=0.45, balconies=True, gable=False, style=0), dict(wall=H('#4FB3A0'), roof='flat', eave=0.3, gable=False, balconies=True)])
-street_side(1, 2000, 3.0, 19.0, P_near, [SHOP_NAMES[i] for i in (1, 5, 7, 9)], [2, 2, 2, 3, 2], [dict(wall=H('#E9C27A'), roof='tile', eave=1.0, balconies=True, gable=False)])
+street_side(1, 2000, 3.0, 19.0, P_near, [SHOP_NAMES[i] for i in (1, 5, 7, 9)], [1, 2, 2, 2, 2], [dict(wall=H('#E9C27A'), roof='tile', eave=0.7, balconies=True, gable=False)])   # the fourth house down was 3 storeys; dropped so the train runs to the frame edge (design R19)
 near = P_near.build(); shops = P_shop.build()
 
 # ---- what spills onto the road right beside the car (his image: no pavement; counters, stalls and crates at both

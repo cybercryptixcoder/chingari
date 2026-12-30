@@ -253,9 +253,9 @@ def coach(name, idx, cab=False):
         seams = []
         for a, b in spans:
             if b - a < 0.8: continue
-            nwin = max(1, round((b - a) / 1.3))
+            nwin = max(1, round((b - a) / 1.0))                      # narrower panes, wider piers: 8-9 windows across the view (design R19)
             for i in range(nwin):
-                wx = a + (i + 0.5) * (b - a) / nwin; ww = (b - a) / nwin - 0.34
+                wx = a + (i + 0.5) * (b - a) / nwin; ww = (b - a) / nwin - 0.42
                 window(P, wx, ww, rr, sgn, people=rr.random() < 0.92)
                 if i: seams.append(a + i * (b - a) / nwin)
         fy = -W2 - 0.004
