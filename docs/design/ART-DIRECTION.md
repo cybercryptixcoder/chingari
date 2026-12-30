@@ -16,6 +16,27 @@ We take lessons, never images.
 
 Code: `src/design/artdirection.js` (PAINT, SKY, LIGHT, DENSITY, PEOPLE, SHAPE, CHECKLIST). Style frame: `previews/d27-style-frame.png`. It's a rough paint in code of where the look should land: the colour, density and framing, not the final finish.
 
+
+## North star: DREAMLIGHT (Dec 30 09:40)
+
+His words: "this dreamy, fantasy, beautiful version or rendition of Bombay, not a realistic replica... trying to run after realism is kind of a losing game... What we should be chasing is a style... leaning into this proceduralism and using that to create an artistic style of our own and that's what we use to make a lively environment."
+
+The signature style is **Dreamlight**. Each of its seven pillars is something procedural code does beautifully. Data: `DREAMLIGHT` in artdirection.js. Style frame: `previews/d28-dreamlight.png`, a 2D sketch in code of the feel, not the final 3D.
+
+1. **Gradient-lit shapes:** colour comes from smooth ramps by height, facing and distance (vertex colours or a ramp shader), not from textures. Walls darken a little at the street and warm toward the top, where the last light sits.
+2. **Stage-flat depth:** the street reads as layered cut-outs. Near is saturated; mid (30–90 m) shifts 35% toward the sky; far is sky-coloured silhouettes: domes, towers, tanks.
+3. **Pattern as ornament:** crisp shader motifs on shutters, rails, buses, saris and kerbs: truck-art lotus borders, block-print bootis, jali grids, rangoli dots, black-and-yellow kerbs, sunburst grilles. Patterns stay sharp at every distance and cost little.
+4. **Light as jewels:** strings of coloured bulbs across the street, kandil lanterns, tube lights and neon, each a glowing point with a soft halo, some twinkling.
+5. **Sparks (the name of the game):** warm embers and motes drift up from tea stalls, corn roasters and incense on curl noise, additive, catching the light. The signature particle.
+6. **A big painted sky:** an oversized soft sun on the western horizon, gradient bands, long flat clouds with lit undersides, crow flocks (boids) and 3–8 kites with tails.
+7. **Soft, chunky, slightly wonky geometry with gentle life:**
+   - laundry flutters, bunting sways, signs swing a little;
+   - lamps flicker;
+   - people bob as they walk;
+   - crows sit on the wires.
+
+Everything else in this doc (palette, violet shadows, shape exaggeration, people, density, checklist) serves Dreamlight.
+
 ## What the artists teach (reference, not copying)
 
 | Artist | What to take |

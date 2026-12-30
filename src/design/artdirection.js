@@ -74,3 +74,27 @@ export const SHAPE = {
   stacking: 'upper floors overhang the lower by 0.1-0.4 m in old types; additions sit slightly off-axis',
   silhouette: 'every roofline broken by something: a tank, an antenna, a shed, a plant, a kite',
 };
+
+// ---- NORTH STAR (his words, Dec 30 09:40): "this dreamy, fantasy, beautiful version or rendition of Bombay,
+// not a realistic replica... leaning into this proceduralism and using that to create an artistic style of our own."
+// The signature style is called DREAMLIGHT. Seven pillars, each one something procedural code does beautifully.
+export const DREAMLIGHT = {
+  pillars: [
+    'Gradient-lit shapes: colour comes from smooth ramps (by height, facing and distance), not from textures',
+    'Stage-flat depth: the street reads as layers of cut-outs, saturated near, pastel mid, sky-coloured far',
+    'Pattern as ornament: crisp procedural motifs (truck art, block print, jali, rangoli) on shutters, rails, buses, saris, road edges',
+    'Light as jewels: strings of bulbs, lanterns, tube lights and neon as glowing points with soft halos',
+    'Sparks: the game is Chingari; warm embers and motes drift up from stalls, tea fires and incense, and catch the light',
+    'A big painted sky: oversized soft sun or moon, gradient bands, long clouds, flocks of birds and kites',
+    'Soft, chunky, slightly wonky geometry with gentle life everywhere: flutter, sway, bob, walk',
+  ],
+  ramps: { // vertex-colour gradients per building: base colour at the street, lighter and warmer toward the top (last light on the upper floors)
+    wallBottom: 0.82, wallTop: 1.12, topWarm: '#FFD7A0', topWarmAmount: 0.25, facingSkyCool: '#9FB2D8', facingSkyAmount: 0.18 },
+  depthBands: [ // distance bands: near, mid, far
+    { toM: 30, sat: 1.0, mixToSky: 0.0 }, { toM: 90, sat: 0.8, mixToSky: 0.35 }, { toM: 400, sat: 0.4, mixToSky: 0.8, silhouette: true } ],
+  patterns: ['truck-art lotus and paisley borders', 'block-print bootis (small repeated flowers)', 'jali grids (stars, hexagons)', 'rangoli dots at doorsteps', 'shutter stripes and painted letters', 'checker bands on kerbs (black and yellow)', 'sunburst grilles'],
+  jewels: { bulbStrings: { spacingM: 0.6, colors: ['#FFD27A', '#FF8A5C', '#FFF2C4', '#7FE0FF'], twinkle: 0.15 }, kandils: { colors: ['#FF5A3C', '#FFB13B', '#E5197A'], glow: 1.2 }, tube: '#E8F8EE', haloPx: 18 },
+  sparks: { colors: ['#FFB347', '#FF7A3C', '#FFE0A0'], perStall: [6, 20], riseMs: [0.3, 0.8], lifeS: [1.5, 4], sizePx: [1.5, 3.5], drift: 'curl noise, slow', additive: true }, // the signature particle
+  sky: { sunDisc: { radiusDeg: 3.2, color: '#FFE2A8', halo: 0.35, sitsOnHorizonWest: true }, birds: { flocks: [1, 3], boids: true, size: 'crow' }, kites: { count: [3, 8], colors: ['#E5197A', '#FFD21F', '#3DAA3A', '#1F6E9C', '#FF5A3C'], tails: true } },
+  life: { laundryFlutter: true, buntingSway: true, signSwing: 0.03, lampFlicker: 0.04, peopleBob: true, crowsOnWires: true },
+};

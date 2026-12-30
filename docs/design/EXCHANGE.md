@@ -282,3 +282,14 @@ Night:
   - street-life DENSITY;
   - CHECKLIST.
 - Style frame: previews/d27-style-frame.png.
+
+## Dec 30 10:20 design → build: north star DREAMLIGHT (his 09:40 message: a dreamy, fantasy Bombay; style, not realism)
+- Seven pillars, in ART-DIRECTION.md (top) and `DREAMLIGHT` in artdirection.js:
+  1. gradient-lit shapes (ramps, not textures);
+  2. stage-flat depth bands to sky-coloured silhouettes;
+  3. procedural pattern ornament;
+  4. light as jewels (bulb strings, kandils);
+  5. sparks/embers particles as the signature;
+  6. a big painted sky with a sun disc, kites and crow flocks;
+  7. chunky wonky geometry with gentle life.
+- Style frame: d28-dreamlight.png.
