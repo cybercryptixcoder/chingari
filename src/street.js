@@ -78,7 +78,7 @@ export function wetRoad(U) {
           vec4 ru = vReflUv; ru.xy += rip * ru.w;
           vec3 refl = texture2DProj(tRefl, ru).rgb;
           float k = wet * clamp((0.12 + 0.7 * puddle) * (0.3 + 0.7 * fr), 0.0, 0.9);
-          outgoingLight = mix(outgoingLight, refl, k);
+          outgoingLight = outgoingLight * (1.0 - k * 0.55) + refl * k; // the reflection adds to the lit road, so the headlight pool still shows
         }
         #include <opaque_fragment>`);
   };

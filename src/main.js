@@ -96,7 +96,10 @@ function updateCarEnv(dt) {
 const drive = new Drive(car), chase = new ChaseCam(cam);
 // headlights: one spot light that the car carries, on after dusk
 const beam = new THREE.SpotLight(0xffe2b0, 0, 70, 0.55, 0.6, 1.4); beam.position.set(0, 0.8, -2.1); beam.target.position.set(0, 0, -20);
+if (HEROON) { beam.angle = 0.59; beam.distance = 48; beam.penumbra = 0.45; beam.decay = 1.2; HERO.bloom.tint = [1.0, 0.62, 0.42]; } // 34°, 42 m: the road ahead is the brightest thing you see
 car.add(beam, beam.target);
+// a cool fill light that rides with the camera, the way racing games keep the car readable at night: short range, so only the car takes it
+const carFill = new THREE.PointLight(0x9fb4d8, 0, 7, 1.6); scene.add(carFill);
 street.update(car.position.z, 0, true);
 let dressing = null; if (course) { await city.ready; dressing = new CourseDressing(scene, course, (x, z) => city.toLatLon(x, z), 6); }
 const traffic = course ? new CourseTraffic(scene, course) : MAPMODE ? new CityTraffic(scene, city) : new Traffic(scene);
@@ -229,12 +232,13 @@ function frame(now) {
   const wet = HEROON && !q.get('rain') ? 1 : weather.updateWet(dt, rain.amount);
   sky.rain = rain.amount; sky.update(dt, car.position);
   if (HEROON) { // one mood: deep blue-violet sky with sodium glow low down, a dim violet ambient, mist that ends the view at about 90 m
-    const u = sky.uniforms; u.zenith.value.copy(HC.zen); u.horizon.value.copy(HC.hor).lerp(HC.glow, 0.2); u.haze.value.copy(HC.hor).lerp(HC.glow, 0.25);
-    sky.hemi.color.copy(HC.hs); sky.hemi.groundColor.copy(HC.hg); sky.hemi.intensity = HERO.ambient.intensity * 3.6; sky.sun.intensity = 0;
+    const u = sky.uniforms; u.zenith.value.copy(HC.zen); u.horizon.value.copy(HC.hor).lerp(HC.glow, 0.08); u.haze.value.copy(HC.fog);
+    sky.hemi.color.copy(HC.hs); sky.hemi.groundColor.copy(HC.hg); sky.hemi.intensity = HERO.ambient.intensity * 2.1; sky.sun.intensity = 0;
     scene.fog.color.copy(HC.fog); scene.fog.density = HERO.fog.density; renderer.toneMappingExposure = HERO.exposure * 1.15;
   }
   street.setNight(sky.nightLevel); street.setWet(wet); people.rain = rain.amount; audio.setRain(rain.amount);
-  beam.intensity = sky.nightLevel * (HEROON ? 150 : 60); // in the hero mood the headlights are the key light
+  beam.intensity = sky.nightLevel * (HEROON ? 420 : 60); // in the hero mood the headlights are the key light
+  carFill.intensity = HEROON ? sky.nightLevel * 5 : 0; carFill.position.copy(cam.position).lerp(car.position, 0.35); carFill.position.y += 1.2;
   for (const l of car.userData.lights.head) l.material.emissiveIntensity = sky.nightLevel * 5;
   for (const l of car.userData.lights.tail) l.material.emissiveIntensity = sky.nightLevel * 2 + (inp.brake ? 3 : 0);
   street.update(car.position.z);
@@ -264,7 +268,7 @@ function frame(now) {
   { // smoke and air, focus on the car
     const sc = sky.sun.color.clone().multiplyScalar(sky.sun.intensity * 0.12);
     post.setAir({ sunDir: sky.uniforms.sunDir.value, sunCol: sc, haze: scene.fog.color, density: scene.fog.density * 0.6 + 0.0004, falloff: weather.season === 'winter' ? 24 : 34,
-      mist: weather.mistNow || 0, wind: weather.wind, lampsV: SODIUM.lampV.value, lampK: sky.nightLevel * (HEROON ? 1.3 : 2.2), time: performance.now() / 1000,
+      mist: weather.mistNow || 0, wind: weather.wind, lampsV: SODIUM.lampV.value, lampK: sky.nightLevel * (HEROON ? 0.9 : 2.2), time: performance.now() / 1000,
       focus: Math.max(15, chase.mode === 0 ? cam.position.distanceTo(car.position) + 0.3 : 30), quality });
   }
   post.preset = HEROON ? 'hero' : null; post.update(dt, sky.nightLevel, rain.amount, sky.hour, weather.season); post.render(scene, cam);

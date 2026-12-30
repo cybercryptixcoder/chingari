@@ -100,7 +100,7 @@ export class CourseDressing {
   build() {
     const C = this.course, g = new GeoBuilder(), glow = new GeoBuilder(), r = rng(1984), P = this.P;
     const place = (proto, x, z, h, y = 0) => { const o = proto.obj.clone(); o.position.set(x, y, z); o.rotation.y = h; this.group.add(o); return o; };
-    const halos = []; const addLamp = (x, y, z, halo = 6) => { this.lamps.push([x, y, z]); halos.push([x, y, z, halo]); };
+    const halos = []; this.small = []; const addLamp = (x, y, z, halo = 6) => { (halo >= 6 ? this.lamps : this.small).push([x, y, z]); halos.push([x, y, z, halo >= 6 ? halo : 2.6]); };
     const signs = [];
     // the street lamps: only along the course, every 25 to 35 m on alternating sides, some dead
     let side = 1;
@@ -139,7 +139,7 @@ export class CourseDressing {
         const tube = r() < 0.6, L = Q(0, -0.1, 2.12);
         if (tube) glow.box(L[0] - 0.4 * Math.abs(ux) - 0.03, L[1] - 0.03, L[2] - 0.4 * Math.abs(uz) - 0.03, L[0] + 0.4 * Math.abs(ux) + 0.03, L[1], L[2] + 0.4 * Math.abs(uz) + 0.03, [3.2, 4.2, 3.6]);
         else glow.box(L[0] - 0.06, L[1] - 0.12, L[2] - 0.06, L[0] + 0.06, L[1], L[2] + 0.06, [6, 3.4, 1.2]);
-        if (r() < 0.5) addLamp(L[0], 2.0, L[2], 3);
+        halos.push([L[0], 2.0, L[2], 2.2]); // a stall's own light gets a small halo, but doesn't light the facade behind it
         this.walls.push({ pole: true, x: sx, z: sz, r: 0.9 });
       }
     }
@@ -234,7 +234,7 @@ export class CourseDressing {
     g.rod([a[0], 0, a[1]], [a[0], y0, a[1]], 0.03, hex('#333'), 4); g.rod([b[0], 0, b[1]], [b[0], y0, b[1]], 0.03, hex('#333'), 4);
     if (!this.boardMesh) { this.boardMesh = true; queueMicrotask(() => { const m = new THREE.MeshStandardMaterial({ map: this.boardTex, roughness: 0.6, side: THREE.DoubleSide }); m.onBeforeCompile = sodiumPatch; m.customProgramCacheKey = () => 'courseboard'; this.group.add(new THREE.Mesh(B.build(), m)); }); }
   }
-  lampsNear(x, z, R = 140) { return this.lamps.filter((l) => Math.abs(l[0] - x) < R && Math.abs(l[2] - z) < R); }
+  lampsNear(x, z, R = 140) { return this.lamps.filter((l) => Math.abs(l[0] - x) < R && Math.abs(l[2] - z) < R).concat(this.small.filter((l) => Math.abs(l[0] - x) < 30 && Math.abs(l[2] - z) < 30)); }
   wallsNear(x, z, R = 16) { return this.walls.filter((w) => w.pole ? Math.abs(w.x - x) < R && Math.abs(w.z - z) < R : Math.min(Math.abs(w[0] - x), Math.abs(w[2] - x)) < R + 6 && Math.min(Math.abs(w[1] - z), Math.abs(w[3] - z)) < R + 6); }
 }
 

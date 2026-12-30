@@ -234,7 +234,8 @@ function wallMaterial(U) {
         float on = step(isShop > 0.5 ? 0.25 : 0.55, h21(mod(tileId, 61.0) + bid * 0.37));
         float side = smoothstep(2.0, 8.0, abs(dX) / (2.0 * e)) * step(0.15, dep); // the inside face of a reveal or shop opening
         diffuseColor.rgb *= 1.0 - 0.45 * side;
-        vec3 glow = (1.0 - side) * lit * on * night * mix(vec3(1.0), tc.rgb * 1.6 + 0.08, isShop > 0.5 ? 0.85 : 0.6) * (isShop > 0.5 ? 0.42 : 0.9);
+        vec3 tcm = mix(vec3(dot(tc.rgb, vec3(0.3, 0.59, 0.11))), tc.rgb, isShop > 0.5 ? 0.4 : 1.0) * (isShop > 0.5 ? vec3(1.0, 0.82, 0.62) : vec3(1.0)); // shop goods read as warm light, not a wall of coloured pixels
+        vec3 glow = (1.0 - side) * lit * on * night * mix(vec3(1.0), tcm * 1.6 + 0.08, isShop > 0.5 ? 0.85 : 0.6) * (isShop > 0.5 ? 0.21 : 0.9);
       `)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = reliefN;')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += glow;')
