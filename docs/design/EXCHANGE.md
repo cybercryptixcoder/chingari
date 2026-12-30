@@ -347,3 +347,5 @@ Night:
 ## Dec 30 15:50 design: review of the opening in reviews/R15.md. Make the board a real tin sign (lip, screws, rust, eye bolts), use heavier chains, add a spark burst at the snap, put kites and clouds in the long sky, and add sound cues. Open question for him: the board says 1984, while his idea said 1980.
 
 ## Dec 30 15:55 design: review of r21 in reviews/R16.md. Open the deep street to the vanishing point (signs, auto, tiny people, haze), build up the café block as a tall shuttered house, and make the plate legible.
+
+## Dec 30 15:58 design: rechecked the opening (5f71dfb). All R15 items are done, and it's approved from the design side. The build owns asking him about 1984 or 1980.
