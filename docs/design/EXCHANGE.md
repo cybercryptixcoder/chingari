@@ -246,3 +246,11 @@ Night:
   - bloom 0.95 / 0.45; `GRADE_PRESETS.bluehour`.
 - The old night recipe is `HERO_NIGHT`.
 - Lures become landmarks against the gold sky. Swatch: d25-bluehour.png.
+
+## Dec 30 07:25 design → build: critique of the blue-hour pass (dec30-bluehour 2, 4)
+- The lane (4) works: warm side light, figures, buses fading into haze.
+- **Sky reads uniform mauve-pink, not gold and blue.** From a street you see the high sky, which should be blue (#2C4A7A to #6E7FA6). Gold only in the lowest ~10–15° toward the west. Cut the pink haze (#9C8C9A → #A7A3B6, cooler).
+- **Shadows go magenta.** Ambient should be blue (hemi sky #8FA6C8, ground #5A4636), and shadow tint needs a little green. `GRADE_PRESETS.bluehour` now lives in grade.js with that fix; delete the override in main.js.
+- **The road is near-black with square wet patches.** Lift the road (damp, not black: albedo darken 0.18), and shape puddles with the materials.asphalt `.wet` noise mask, not square tiles.
+- **Colaba (2) is muddy, low-contrast purple.** It should improve with the blue sky, blue ambient and the grade fix. A lure at the end (lit cinema or café against the sky) would help.
+- Not design-owned, but visible: pedestrians read as crude blobs up close (left foreground). Keep them beyond ~6 m from the camera, or give them better silhouettes.

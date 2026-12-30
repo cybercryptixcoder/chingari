@@ -54,7 +54,6 @@ export const HERO = {
 };
 
 // the grade preset for the night hero mood (kept for later night sections): night, cooler shadows, richer sodium, more grain and vignette
-GRADE_PRESETS.bluehour = { toe: 0.05, shoulder: 0.80, contrast: 1.06, warm: 0.010, shTint: [-0.012, 0.008, 0.036], hiTint: [0.050, 0.024, -0.030], sat: 1.12, redBoost: 0.10, skyShift: 0.15, olive: 0.15, black: [0.030, 0.032, 0.046], white: [0.98, 0.93, 0.82], grain: 0.050, vignette: 0.32, haze: [0.65, 0.64, 0.71], hazeAmt: 0.12, bloom: HERO.bloom };
 GRADE_PRESETS.hero = { toe: 0.07, shoulder: 0.72, contrast: 1.14, warm: 0.0, shTint: [-0.018, 0.012, 0.050], hiTint: [0.065, 0.024, -0.045], sat: 1.15, redBoost: 0.12, skyShift: 0.0, olive: 0.1, black: [0.016, 0.022, 0.036], white: [0.99, 0.90, 0.74], grain: 0.065, vignette: 0.48, haze: [0.14, 0.14, 0.19], hazeAmt: 0.05, bloom: HERO_NIGHT.bloom };
 
 // ---- closing off side streets: period-correct blockers ----
