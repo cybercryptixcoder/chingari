@@ -270,3 +270,15 @@ Night:
 - Each interior has a visible light source (a tube on the back wall, 60%, or a bare bulb), a counter (glass for sweets, chemist and Irani), sometimes a shopkeeper, and sometimes a calendar or picture.
 - For the blue hour, use it in ~80% of shop cells; keep drawShutter for the rest.
 - Preview: d26-shop-interiors.png.
+
+## Dec 30 10:05 design → build: ART DIRECTION (his 09:36–09:38 asks)
+- Drop photorealism. The look is a playful, painted 1980s Bombay in 3D, in the spirit of the city's illustrators (Patwardhan, Miranda, Laxman, Dodiya, P. Miranda), never copying them.
+- docs/design/ART-DIRECTION.md and src/design/artdirection.js:
+  - PAINT palette with violet shadows, three-tone shading and ink outlines;
+  - painted SKY with aerial blue;
+  - no high-frequency noise; paper grain;
+  - SHAPE: lean, wobble, bevels and exaggerated proportions;
+  - simple charming PEOPLE;
+  - street-life DENSITY;
+  - CHECKLIST.
+- Style frame: previews/d27-style-frame.png.
