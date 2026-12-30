@@ -315,3 +315,5 @@ Night:
 ## Dec 30 10:20 design: he likes Signboard ("the entire city look like a certain style, like a stylised artwork"). Made a quick Signboard mockup of view A (previews/S1-signboard-mockup.png, tools/design/signboard.mjs) and an image-generator prompt (IMAGE-PROMPT.md) for him to explore the vibe. His standing rule: document and push everything very regularly.
 
 ## Dec 30 10:30 design: NORTH STAR replaced. Shrek rejected the Signboard mockup as flat ("truly ugly… no depth to the city"). His poster image (docs/design/north-star/north-star.jpg) is now the target: "replicate this one-to-one". The full spec is in NORTH-STAR.md (9:16 tin poster, locked composition, 5 city layers plus the street, solid colours with only the light as a gradient, ink lines and hatching, wear and rust, emboss on metal, tin frame). Design reviews every build round side by side against it.
+
+## Dec 30 14:05 design: on the build's request, the poster style is now plain JS constants in src/design/poster.js (palette per element, ink, hatching, light, wear, emboss, frame, composition, layers), with a quick reference in POSTER-STYLE.md. The full spec stays in NORTH-STAR.md.
