@@ -14,6 +14,7 @@ import { ROAD } from './textures.js';
 import { sharedMaterials } from './street.js';
 import { drawBoard } from './design/board.js';
 import { drawShutter } from './design/shutter.js';
+import { drawShopInterior } from './design/shopfront.js';
 import { districtAt, dressBuilding } from './design/districts.js';
 import { rooftopKit } from './design/rooftop.js';
 import { KitWorker, geometryFrom, kitMaterial, kitDepthMaterial } from './kit.js';
@@ -94,16 +95,12 @@ function paintShop(g, gl, X, Y, S, r, k, district) {
   try { drawBoard(g, X + 2, Y + 2, S - 4, bh, { seed: k * 7919 + 13, district, wear: 0.3 + r() * 0.5 }); } catch (e) { g.fillStyle = '#c8231c'; g.fillRect(X + 2, Y + 2, S - 4, bh); }
   gl.fillStyle = 'rgba(255,255,255,0.35)'; gl.fillRect(X + 2, Y + 2, S - 4, bh);
   // opening with goods on shelves, a counter; or a shutter
-  const gr = g.createLinearGradient(0, oy, 0, Y + S); gr.addColorStop(0, '#3a2e24'); gr.addColorStop(1, '#2a2119');
-  g.fillStyle = gr; g.fillRect(X + 10, oy, S - 20, oh);
-  D.fillStyle = '#000000'; D.fillRect(X + 10, oy, S - 20, oh); D.fillStyle = '#ffffff'; D.fillRect(X + 2, Y + 2, S - 4, bh); // the opening goes deep; the board stands proud
-  for (let sy = oy + 10; sy < Y + S - 40; sy += 20) {
-    g.fillStyle = 'rgba(90,70,50,0.8)'; g.fillRect(X + 14, sy + 14, S - 28, 3);
-    for (let gx = X + 16; gx < X + S - 24; gx += 10 + r() * 10) { g.fillStyle = `hsl(${r() * 360},${30 + r() * 30}%,${45 + r() * 20}%)`; g.fillRect(gx, sy + 2 + r() * 3, 7 + r() * 8, 12 - r() * 3); } // goods in bigger, softer blocks so they don't shimmer
-  }
-  g.fillStyle = 'rgba(70,50,35,0.95)'; g.fillRect(X + S * 0.12, Y + S - 46, S * 0.76, 46); D.fillStyle = '#7a7a7a'; D.fillRect(X + S * 0.12, Y + S - 46, S * 0.76, 46);
-  gl.fillStyle = r() < 0.6 ? '#dff2ff' : '#ffd39a'; gl.fillRect(X + 10, oy, S - 20, oh);
-  if (r() < 0.3) { // shutter part way down, the shop's name painted across it
+  D.fillStyle = '#ffffff'; D.fillRect(X + 2, Y + 2, S - 4, bh); // the board stands proud
+  // the open shop: back wall, irregular shelves of mostly muted goods, a counter, its own tube or bulb (design stream's shopfront painter)
+  const KINDS = { kalbadevi: ['kirana', 'cloth', 'sweets'], bhendi: ['kirana', 'cloth', 'sweets', 'hardware'], fort: ['chemist', 'irani', 'electrical'], colaba: ['chemist', 'irani', 'tailor'] };
+  const kinds = KINDS[district] || ['kirana', 'cloth', 'sweets', 'chemist', 'tailor', 'electrical', 'hardware', 'irani'];
+  drawShopInterior(g, gl, D, X + 10, oy, S - 20, oh, { seed: k * 131 + 7, kind: kinds[(k * 7 + 3) % kinds.length] });
+  if (r() < 0.2) { // a shutter part way down on about one shop in five; at blue hour most are open, the shop's name painted across it
     const open = r() * 0.6;
     try { drawShutter(g, X + 10, oy, S - 20, oh, { seed: k * 31 + 7, open }); } catch (e) { /* plain */ }
     gl.fillStyle = '#000'; gl.fillRect(X + 10, oy, S - 20, oh * (1 - open)); D.fillStyle = '#b0b0b0'; D.fillRect(X + 10, oy, S - 20, oh * (1 - open));
