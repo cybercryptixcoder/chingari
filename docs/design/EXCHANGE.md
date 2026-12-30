@@ -337,3 +337,5 @@ Night:
 ## Dec 30 15:25 design: review of r16 in reviews/R10.md, a punch list to finish the hero still: a smaller spark; hill laundry, tanks, antenna, poles, roofs and balconies; the near-left orange and turquoise houses; train interiors; deep-street signs, lamp and awnings; the wear and emboss pass.
 
 ## Dec 30 15:30 design: review of r17 in reviews/R11.md. Restore about 4 bunting and bulb strings above the train, break the skyline into separate silhouettes with sky between them (sky fills the top 0.25), stagger the hill ±0.04, render review shots at 1080×1920.
+
+## Dec 30 15:35 design: review of r18 in reviews/R12.md. Structurally close now. Hill houses should be taller than wide in 3–4 overlapping tiers, the near-left roofs must stop hiding the cab, the Irani café needs jars, shelves, bulbs and a shopkeeper, and the near people need shape.
