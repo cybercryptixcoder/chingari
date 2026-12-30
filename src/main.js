@@ -23,6 +23,7 @@ import { paintAtlas } from './map.js';
 import { bakeOut } from './street.js';
 import { updateSodium, SODIUM } from './sodium.js';
 import { loadCourse, CourseDressing, CourseTraffic } from './course.js';
+import { loadModels } from './models.js';
 import { HERO } from './design/heromood.js';
 import { GRADE_PRESETS } from './design/grade.js';
 // the illustrated look (Shrek, Dec 30 09:37: "does it look like an environment you want to be part of?"): the playfulness of 60s-90s
@@ -51,7 +52,9 @@ if (q.get('bake') === '1') window.__bake = () => bakeOut(paintAtlas);
 const MAPMODE = q.get('mode') !== 'street';
 const city = MAPMODE ? new City(scene) : null; mark('cityMade');
 // the course: one long drive down real streets, side streets closed off (?free=1 for the old open city)
+const modelsP = MAPMODE && q.get('models') === '1' ? loadModels() : Promise.resolve({}); // the Blender-built assets (?models=1 while they're being checked; they stall the slow test renderer for now)
 const course = MAPMODE && q.get('free') !== '1' ? await loadCourse() : null; if (course) city.course = course;
+if (MAPMODE) { city.setModels(await modelsP); mark('models'); }
 // the hero mood: a monsoon night just after the shower (?mood=weather for the changing weather and time of day)
 const HEROON = q.get('mood') !== 'weather';
 const HERO_HOUR = ILLU ? 17.7 : (HERO.hour || 18.9); // illustrated: the golden hour before dusk, warm sun on the facades, long shadows // blue hour (Shrek, Dec 30 07:04: a decent street, not a dark one)

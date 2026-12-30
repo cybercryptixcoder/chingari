@@ -361,16 +361,57 @@ export class City {
       if (!c.ready) continue;
       const d = Math.hypot((c.a + 0.5) * CELL - pos.x, (c.b + 0.5) * CELL - pos.z);
       if (d < DETAIL_R && !c.kit && !c.kitPending && c.fronts.length) { c.kitPending = true; this.requestKit(c); }
-      else if (d > DETAIL_R + 90 && c.kit) { c.group.remove(c.kit); c.kit.geometry.dispose(); c.kit = null; if (c.frontMesh) c.frontMesh.visible = true; if (c.frontTrim) c.frontTrim.visible = true; }
+      else if (d > DETAIL_R + 90 && c.kit) { c.group.remove(c.kit); if (c.kit.geometry) c.kit.geometry.dispose(); c.kit = null; if (c.models) { c.group.remove(c.models); c.models = null; } if (c.frontMesh) c.frontMesh.visible = true; if (c.frontTrim) c.frontTrim.visible = true; }
     }
   }
   requestKit(c) {
-    this.kitWorker.build(c.fronts).then((a) => {
+    // chawl fronts are built from the Blender-modelled chawl (assets/models/chawl.glb), repeated along the wall and up the floors;
+    // every other front comes from the hand-built kit in the worker
+    const isModel = (f) => this.models && this.models.chawl && f.family === 'chawl' && !f.side;
+    const mf = c.fronts.filter(isModel), kf = c.fronts.filter((f) => !isModel(f));
+    const hide = () => { if (c.frontMesh) c.frontMesh.visible = false; if (c.frontTrim) c.frontTrim.visible = false; };
+    if (mf.length && !c.models) { c.models = this.buildModels(mf); c.group.add(c.models); hide(); }
+    if (!kf.length) { c.kitPending = false; c.kit = c.kit || new THREE.Group(); return; }
+    this.kitWorker.build(kf).then((a) => {
       c.kitPending = false;
-      if (!this.cells.has(c.key) || c.kit || !a || !a.P.length) return;
+      if (!this.cells.has(c.key) || c.kit || !a || !a.P.length) { if (!c.kit && c.models) c.kit = new THREE.Group(); return; }
       const mesh = new THREE.Mesh(geometryFrom(a), this.m.kit); mesh.castShadow = true; mesh.receiveShadow = true; mesh.customDepthMaterial = this.m.kitDepth;
-      c.kit = mesh; c.group.add(mesh); if (c.frontMesh) c.frontMesh.visible = false; if (c.frontTrim) c.frontTrim.visible = false;
+      c.kit = mesh; c.group.add(mesh); hide();
     });
+  }
+  // the Blender chawl: one gallery bay per bay and floor, the tiled eave along the top; walls tinted per building, doors and shutters painted per building
+  setModels(models) { this.models = models; }
+  buildModels(fronts) {
+    const { bay, eave, W: MW, H: MH } = this.models.chawl, mats = [], m4 = new THREE.Matrix4(), S = new THREE.Matrix4(), col = new THREE.Color();
+    const place = [], tint = [];
+    for (const f of fronts) {
+      const ex = f.q[0] - f.p[0], ez = f.q[1] - f.p[1], L = Math.hypot(ex, ez), tx = ex / L, tz = ez / L;
+      const nB = Math.max(1, Math.round(L / MW)), sx = L / (nB * MW), fh = f.fh || 3.2, sy = fh / MH, nF = Math.max(1, Math.floor((f.H - f.y0 - 0.6) / fh));
+      // local x along the wall, y up, local -z out to the street (Blender's +y, after glTF's y-up turn)
+      const basis = new THREE.Matrix4().makeBasis(new THREE.Vector3(tx, 0, tz), new THREE.Vector3(0, 1, 0), new THREE.Vector3(-f.nx, 0, -f.nz));
+      let flip = basis.determinant() < 0, ox = f.p[0], oz = f.p[1];
+      if (flip) { basis.makeBasis(new THREE.Vector3(-tx, 0, -tz), new THREE.Vector3(0, 1, 0), new THREE.Vector3(-f.nx, 0, -f.nz)); ox = f.q[0]; oz = f.q[1]; }
+      const dir = flip ? -1 : 1, wc = new THREE.Color(f.wash[0], f.wash[1], f.wash[2]), hsl = {}; wc.getHSL(hsl); wc.setHSL(hsl.h, Math.min(0.62, hsl.s * 1.4 + 0.08), Math.min(0.9, hsl.l + 0.06));
+      const doorC = new THREE.Color(SHUTTERS_HEX[(f.id >>> 3) % SHUTTERS_HEX.length]);
+      for (let b = 0; b < nB; b++) {
+        const along = b * MW * sx;
+        for (let k = 0; k <= nF; k++) {
+          const y = f.y0 + k * fh, x = ox + tx * along * dir, z = oz + tz * along * dir;
+          m4.copy(basis).setPosition(x, y, z); S.makeScale(sx, k < nF ? sy : 1, 1); m4.multiply(S);
+          place.push([k < nF ? 'bay' : 'eave', m4.clone()]); tint.push([wc.clone(), doorC]);
+        }
+      }
+    }
+    const g = new THREE.Group();
+    for (const [name, src] of [['bay', bay], ['eave', eave]]) {
+      const idx = place.map((p, i) => p[0] === name ? i : -1).filter((i) => i >= 0); if (!idx.length) continue;
+      for (const part of src) {
+        const im = new THREE.InstancedMesh(part.geometry, part.material, idx.length); im.castShadow = true; im.receiveShadow = true;
+        idx.forEach((i, j) => { im.setMatrixAt(j, place[i][1]); im.setColorAt(j, part.tint === 'wall' ? tint[i][0] : part.tint === 'door' ? tint[i][1] : col.set(1, 1, 1)); });
+        im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; im.computeBoundingSphere(); g.add(im);
+      }
+    }
+    return g;
   }
   // for the load timings: are the streets round the car built, and their hand-built fronts?
   loadState(pos) {
