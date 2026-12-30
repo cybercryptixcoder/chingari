@@ -421,3 +421,8 @@ Next, in order:
 - Hill houses are taller than wide now, like his (4.6-8.8 m wide, more storeys), so each tier holds more, narrower, overlapping houses.
 - The near-left turquoise house has a flat roof too, so nothing on the left covers the train's cab any more.
 - The cafe counter carries big lidded glass jars, two bare bulbs hang over it, and the cafe man behind it wears white.
+
+### Build round 19 (Dec 30, ~16:30 UTC), from design review R13 (docs/design/reviews/R13.md)
+- The cafe's jars are glass now: a fill of biscuits (#D9A05A) or pink and yellow sweets, clear glass (#CFE0E0) above, a round shoulder and a red or brass lid, four to a row in two rows.
+- Every coach has 4-5 windows along each span.
+- Near people are 15% bigger and posed: the mother turned three-quarters with her hand out to her child, the man in the white kurta mid-step, the cook leaning over his kadhai.

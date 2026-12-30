@@ -267,11 +267,14 @@ def jar_counter(P, M, w, r):
     P.box(L(0, -0.42, 0.12), w - 0.1, 0.04, 0.6, {'front': H('#F2D59A')}, glow=True)          # the lit glass front
     for tier, (yy, zz) in enumerate(((-0.15, 0.85), (0.15, 1.17))):
         if tier: P.box(L(0, yy, zz - 0.06), w - 0.2, 0.36, 0.06, {'front': H('#7A4A22')})
-        n = int((w - 0.3) / 0.45)
+        n = 4
         for k in range(n):
-            jx = -w / 2 + 0.3 + k * (w - 0.5) / max(1, n - 1)
-            fill = r.choice([H('#E8B060'), H('#D48A3A'), H('#F2D59A'), H('#C0703A'), H('#E8D9B0')])
-            P.cyl(L(jx, yy, zz), 0.19, 0.42, fill, 10, top=H('#C0251A'), glow=True)    # big lidded glass jars
+            jx = -w / 2 + 0.35 + k * (w - 0.7) / (n - 1)
+            fill = r.choice([H('#D9A05A'), H('#D9A05A'), H('#E5197A'), H('#F2B632')])   # biscuits, pink and yellow sweets
+            P.cyl(L(jx, yy, zz), 0.15, 0.2, fill, 12, glow=True)                       # the glass jar: its fill...
+            P.cyl(L(jx, yy, zz + 0.2), 0.15, 0.1, H('#CFE0E0'), 12, glow=True)          # ...the clear glass above it...
+            P.cyl(L(jx, yy, zz + 0.3), 0.11, 0.05, H('#CFE0E0'), 12, glow=True)         # ...a round shoulder...
+            P.cyl(L(jx, yy, zz + 0.35), 0.12, 0.06, r.choice([H('#C0251A'), H('#B8862E')]), 12, glow=True)   # ...and a red or brass lid
 def crates(P, x, y, n, r):
     z = 0.0
     for k in range(n):

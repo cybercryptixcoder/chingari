@@ -68,7 +68,7 @@ def coach(name, idx, cab=False):
     spans = [(-L / 2 + 0.5, gaps[0] - dw / 2 - 0.3), (gaps[0] + dw / 2 + 0.3, gaps[1] - dw / 2 - 0.3), (gaps[1] + dw / 2 + 0.3, gaps[2] - dw / 2 - 0.3), (gaps[2] + dw / 2 + 0.3, L / 2 - 0.5)]
     if cab: spans[0] = (-L / 2 + 2.2, gaps[0] - dw / 2 - 0.3)
     for a, b in spans:
-        nwin = max(1, round((b - a) / 1.7))      # fewer, bigger single-pane windows
+        nwin = max(1, round((b - a) / 1.25))     # 4-5 windows a coach in view (design R13)      # fewer, bigger single-pane windows
         for i in range(nwin):
             wx = a + (i + 0.5) * (b - a) / nwin; ww = (b - a) / nwin - 0.25
             wz0, wh = zb + 0.15, 1.0

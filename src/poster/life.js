@@ -103,8 +103,11 @@ export function buildLife(scene, meta) {
   // right beside the car, at the stalls spilling onto the road: the cafe's man behind his jars, a mother and child buying,
   // the cook at his kadhai and a customer waiting
   place('cap', -3.2, -3.9, Math.PI - 0.55, 0, 1, { shirt: 0xf7f0dc });   // the cafe man in white behind his jars
-  place('woman', -1.35, -2.4, 0.9, 0, 0, { sari: 0xd4384e }); place('child', -1.15, -3.0, 1.3);   // his poster's red-sari mother and child, lower left
-  place('man', 3.55, -5.7, Math.PI / 2 + 0.3, 0, 1); place('man', 1.75, -6.3, -Math.PI / 2 + 0.5);
+  { // the mother turned three-quarters, a hand on her child's shoulder
+    const m = place('woman', -1.35, -2.4, 0.5, 0, 0, { sari: 0xd4384e }); m.scale.setScalar(1.15); m.userData.arms[0].rotation.set(-0.5, 0, 0.5); live.people.at(-1).idle = false;
+    const c = place('child', -0.95, -2.85, 0.6); c.scale.setScalar(1.15);
+  }   // his poster's red-sari mother and child, lower left
+  { const cook = place('man', 3.55, -5.7, Math.PI / 2 + 0.3, 0, 1); cook.scale.setScalar(1.15); cook.rotation.x = 0; cook.children[0].rotation.x = 0.0; cook.rotation.z = -0.18; }   // the cook leaning over his kadhai place('man', 1.75, -6.3, -Math.PI / 2 + 0.5);
   for (let i = 0; i < 34; i++) {     // the crowd thickens down the street, the way it does near a station
     const side = r() < 0.5 ? -1 : 1, kind = pick(r, ['man', 'man', 'woman', 'cap', 'man', 'woman', 'child']);
     const z = -14 - Math.pow(r(), 0.8) * 44;
@@ -112,7 +115,7 @@ export function buildLife(scene, meta) {
   }
   // the street round the car is busy (design R8): a man in a white kurta and topi on the left, the orange-sari vegetable
   // seller at her handcart on the right, and a few more crossing just ahead
-  place('cap', -1.7, -7.2, 0.4, 0, 0, { shirt: 0xf7f0dc }); place('woman', 2.0, -10.4, -0.9, 0, 1, { sari: 0xff8a2a });
+  { const k = place('cap', -1.7, -7.2, 0.4, 0, 0, { shirt: 0xf7f0dc }); k.scale.setScalar(1.15); k.userData.legs[0].rotation.x = 0.4; k.userData.legs[1].rotation.x = -0.35; k.userData.arms[0].rotation.x = -0.3; k.userData.arms[1].rotation.x = 0.3; live.people.at(-1).idle = false; }   // mid-step place('woman', 2.0, -10.4, -0.9, 0, 1, { sari: 0xff8a2a });
   place('man', 1.5, -8.0, Math.PI - 0.3); place('child', -0.8, -9.2, 0.2); place('man', -2.2, -10.5, Math.PI + 0.4, 1); place('woman', 0.9, -12.5, 0.1, -1);
   live.auto = auto(5); live.auto.position.set(-1.2, 0, -48); scene.add(live.auto);
   // the vegetable handcart on the right and the cook's stall
@@ -162,7 +165,7 @@ export function animateLife(live, t, dt, trainNear) {
       p.m.position.y = Math.abs(Math.sin(st)) * 0.035;
       u.legs.forEach((l, i) => { l.rotation.x = Math.sin(st + i * Math.PI) * 0.45; });
       u.arms.forEach((a, i) => { a.rotation.x = Math.sin(st + (1 - i) * Math.PI) * 0.35; });
-    } else {      // standing people shift their weight and talk with their hands now and then
+    } else if (p.idle) {      // standing people shift their weight and talk with their hands now and then
       p.m.rotation.y += Math.sin(t * 0.3 + p.ph) * 0.0015;
       if (Math.sin(t * 0.7 + p.ph * 3) > 0.85) u.arms[1].rotation.x = -0.5 - Math.sin(t * 5 + p.ph) * 0.3;
     }
