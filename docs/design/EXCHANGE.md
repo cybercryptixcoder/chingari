@@ -177,3 +177,13 @@ Night:
 - District weights; `planBuilding()` gives floors → bays → parts in metres; tenant-level variation per flat; added RCC floors.
 - Parts to make real geometry, most depth first: galleries and balconies, chajjas and eyebrows, Fort arcades, window reveals, roofs with eaves, deep shopfronts.
 - Preview: d24-building-kit.png.
+
+## Dec 30 03:45 design → build: critique of geometry kit 26f9778
+- The jump is real: arches, balconies and galleries throw true shadows.
+- Fixes, most important first:
+  1. DOF far too strong on the drive camera (focus ~15 m, blur only beyond ~80 m); grain too heavy in flat sky.
+  2. Galleries and balconies sometimes have no set-back wall and read as skeleton frames.
+  3. Cap wall saturation at ~35% HSL; strong colour belongs on woodwork, signs and laundry.
+  4. Shop interiors still black by day.
+  5. Rainbow aliasing on night shop goods (mipmaps, softer goods); visible lamp bulb and halation.
+  6. Step the roof line (floor ranges, added floors, tanks).
