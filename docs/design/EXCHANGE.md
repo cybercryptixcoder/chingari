@@ -331,3 +331,5 @@ Night:
 ## Dec 30 15:10 design: review of r12 in reviews/R7.md. The train reads. Shop interiors aren't visible yet (crates and a grey box at the lower corners), the cab is hidden by the near-left eave, the maroon band is too thin, and the hill's colours are too hot.
 
 ## Dec 30 15:15 design: review of r14 in reviews/R8.md. People around the car (4–6 at y 0.72–0.86), keep the red-sari mother, cut the bunting to about 4 drooping strings plus laundry, the cab face, solid dark crows, 3 kites.
+
+## Dec 30 15:20 design: review of r15 in reviews/R9.md. The spark is a blown-out flare (it should be a small crackle at the pantograph, about x 0.80, y 0.42), bunting crosses the train (keep it above y 0.38), the cab still doesn't read, crows should be solid ink silhouettes, near people tapered.
