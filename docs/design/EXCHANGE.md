@@ -345,3 +345,5 @@ Night:
 ## Dec 30 15:45 design: review of r20 in reviews/R14.md. The still is good enough to move to the intro. Small items: crows at half size with bent wings, dress the right counter (stove, karahi, kettle, tins), cab coach with 4–5 panes.
 
 ## Dec 30 15:50 design: review of the opening in reviews/R15.md. Make the board a real tin sign (lip, screws, rust, eye bolts), use heavier chains, add a spark burst at the snap, put kites and clouds in the long sky, and add sound cues. Open question for him: the board says 1984, while his idea said 1980.
+
+## Dec 30 15:55 design: review of r21 in reviews/R16.md. Open the deep street to the vanishing point (signs, auto, tiny people, haze), build up the café block as a tall shuttered house, and make the plate legible.
