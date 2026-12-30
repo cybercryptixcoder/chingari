@@ -136,6 +136,9 @@ export class ChaseCam {
       const rx = Math.cos(h), rz = -Math.sin(h);
       want = new THREE.Vector3(p.x + rx * 0.36 + fx * 0.3, p.y + 1.32, p.z + rz * 0.36 + fz * 0.3);
       look = new THREE.Vector3(want.x + fx * 10, want.y - 0.15, want.z + fz * 10);
+    } else if (this.mode === 3) { // high view for screenshots (?cam=3)
+      want = new THREE.Vector3(p.x - fx * 45, p.y + 38, p.z - fz * 45);
+      look = new THREE.Vector3(p.x + fx * 25, p.y, p.z + fz * 25);
     } else { // low bonnet view
       want = new THREE.Vector3(p.x + fx * 0.6, p.y + 1.18, p.z + fz * 0.6);
       look = new THREE.Vector3(p.x + fx * 12, p.y + 1.0, p.z + fz * 12);

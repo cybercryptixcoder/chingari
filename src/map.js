@@ -13,7 +13,8 @@ import { sharedMaterials } from './street.js';
 import { drawBoard } from './design/board.js';
 import { drawShutter } from './design/shutter.js';
 import { districtAt } from './design/districts.js';
-import { periodName } from './design/landmarks.js';
+import { periodName, drawGothicStone, drawDecoFacade } from './design/landmarks.js';
+import { drawVTBay } from './design/landmarks2.js';
 
 const BASE = './data/map/';
 export const CELL = 200;
@@ -101,8 +102,19 @@ function paintShop(g, gl, X, Y, S, r, k, district) {
 let ATLAS = null;
 function atlas() {
   if (ATLAS) return ATLAS;
-  const N = 8, S = 256, [c, g] = canvas(N * S, N * S), [cl, gl] = canvas(N * S, N * S);
-  gl.fillStyle = '#000'; gl.fillRect(0, 0, N * S, N * S);
+  const N = 8, S = 256, [c, g] = canvas(N * S, 10 * S), [cl, gl] = canvas(N * S, 10 * S);
+  gl.fillStyle = '#000'; gl.fillRect(0, 0, N * S, 10 * S);
+  // row 8: Victorian Gothic stone (0-2) and the VT bay (3); Art Deco (4-7). Each covers two floors, full colour.
+  for (let i = 0; i < 8; i++) {
+    const X = i * S, Y = 8 * S;
+    try {
+      if (i < 3) drawGothicStone(g, X, Y, S, S, { seed: 40 + i }); else if (i === 3) drawVTBay(g, X, Y, S, S, { seed: 3 });
+      else drawDecoFacade(g, X, Y, S, S, { seed: 60 + i, floors: 2 });
+    } catch (e) { g.fillStyle = '#c9a36b'; g.fillRect(X, Y, S, S); }
+    gl.fillStyle = 'rgba(255,214,150,0.25)'; gl.fillRect(X + S * 0.2, Y + S * 0.2, S * 0.6, S * 0.25);
+  }
+  // row 9: plain coloured stone/plaster without openings, for blank side walls of landmarks
+  for (let i = 0; i < 8; i++) { g.fillStyle = ['#c9a36b', '#bfa174', '#d2b07e', '#cda86f', '#ead9c0', '#e3d3d6', '#d6e2da', '#f0e2b8'][i]; g.fillRect(i * S, 9 * S, S, S); }
   for (let i = 0; i < 32; i++) { const si = Math.min(9, Math.floor(i / 3)); paintBay(g, gl, (i % 8) * S, Math.floor(i / 8) * S, S, rng(900 + i), STYLE_KEYS[si], i); }
   for (let i = 0; i < 32; i++) paintShop(g, gl, (i % 8) * S, (4 + Math.floor(i / 8)) * S, S, rng(500 + i), i, STYLE_KEYS[i % 10]);
   const t = tex(c, { aniso: 8 }), tl = tex(cl, { aniso: 4 });
@@ -124,12 +136,12 @@ function wallMaterial(U) {
       .replace('#include <map_fragment>', `
         bool shop = vW.y < vGh.x;
         vec2 cell = shop ? vCells.zw : vCells.xy;
-        vec2 period = shop ? vec2(4.2, vGh.x) : vec2(3.2, 3.2);
+        vec2 period = shop ? vec2(4.2, vGh.x) : (vCells.y > 7.5 ? vec2(6.4, 6.4) : vec2(3.2, 3.2));
         vec2 q = shop ? vec2(vW.x / period.x, vW.y / period.y) : vec2(vW.x / period.x, (vW.y - vGh.x) / period.y);
         vec2 tileId = floor(q);
         vec2 f = fract(q);
-        vec2 auv = (cell + 0.012 + vec2(f.x, 1.0 - f.y) * 0.976) / 8.0; auv.y = 1.0 - auv.y;
-        vec2 dq = vec2(1.0 / 8.0) * 0.976;
+        vec2 auv = (cell + 0.012 + vec2(f.x, 1.0 - f.y) * 0.976) / vec2(8.0, 10.0); auv.y = 1.0 - auv.y;
+        vec2 dq = vec2(1.0 / 8.0, 1.0 / 10.0) * 0.976;
         vec4 tc = textureGrad(tAtlas, auv, dFdx(q) * dq, dFdy(q) * dq);
         diffuseColor.rgb *= tc.rgb;
         vec3 lit = textureGrad(tLit, auv, dFdx(q) * dq, dFdy(q) * dq).rgb;
@@ -151,6 +163,25 @@ function groundTexture() {
   const t = tex(c, { repeat: true }); return t;
 }
 
+// landmarks: the real buildings there get their architecture instead of a district wash
+const LANDMARKS = [
+  { name: 'Victoria Terminus', lat: 18.9400, lon: 72.8354, r: 170, kind: 'vt' },
+  { name: 'Municipal Corporation', lat: 18.9405, lon: 72.8336, r: 70, kind: 'gothic' },
+  { name: 'Crawford Market', lat: 18.9473, lon: 72.8343, r: 90, kind: 'gothic' },
+  { name: 'Bombay University', lat: 18.9298, lon: 72.8296, r: 110, kind: 'gothic' },
+  { name: 'High Court', lat: 18.9312, lon: 72.8298, r: 90, kind: 'gothic' },
+  { name: 'Prince of Wales Museum', lat: 18.9269, lon: 72.8326, r: 80, kind: 'gothic' },
+  { name: 'Taj Mahal Hotel', lat: 18.9217, lon: 72.8331, r: 70, kind: 'gothic' },
+  { name: 'Elphinstone College', lat: 18.9275, lon: 72.8318, r: 60, kind: 'gothic' },
+  { name: 'Oval Maidan Deco row', lat: 18.9305, lon: 72.8270, r: 200, kind: 'deco' },
+];
+function landmarkStyle(lat, lon, area) {
+  if (lat > 18.934 && lat < 18.952 && lon < 72.8245) return 'deco';   // Marine Drive's sea face
+  for (const L of LANDMARKS) if (Math.hypot((lat - L.lat) * 110574, (lon - L.lon) * 105280) < L.r && area > (L.kind === 'deco' ? 150 : 300)) return L.kind;
+  return null;
+}
+export const PLACES = [{ name: 'Flora Fountain', lat: 18.9322, lon: 72.8317, r: 70 }, ...LANDMARKS.filter((l) => l.kind !== 'deco')];
+
 // --- data -------------------------------------------------------------------
 export class City {
   constructor(scene) {
@@ -168,6 +199,22 @@ export class City {
     this.index = await (await fetch(BASE + 'index.json')).json();
     this.have = new Set(this.index.regions.map((r) => r[0] + ',' + r[1]));
     const [lat0, lon0] = this.index.origin; this.lat0 = lat0; this.lon0 = lon0; this.MX = 111320 * Math.cos(lat0 * Math.PI / 180); this.MZ = 110574;
+    this.flora();
+  }
+  toXZ(lat, lon) { return [(lon - this.lon0) * this.MX, -(lat - this.lat0) * this.MZ]; }
+  // Flora Fountain: the 1864 fountain in the middle of the junction, stone basin, carved pedestal, Flora on top
+  flora() {
+    const [x, z] = this.toXZ(18.9322, 72.8317), g = new GeoBuilder(), stone = hex('#d4c6a4'), dark = hex('#a89a7a'), green = hex('#5e7d6a');
+    g.cyl(x, 0, z, 0.35, 6.2, 6.2, shade(stone, 0.85), 16);             // kerb of the island
+    g.cyl(x, 0.35, z, 0.9, 4.6, 4.6, stone, 16); g.cyl(x, 0.85, z, 0.95, 4.2, 4.2, hex('#3f5a5e'), 16); // basin and its water
+    g.cyl(x, 0.9, z, 2.4, 1.8, 1.5, stone, 8); g.cyl(x, 2.4, z, 2.7, 2.2, 2.2, dark, 8);         // pedestal and cornice
+    for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; g.cyl(x + Math.cos(a) * 1.6, 2.7, z + Math.sin(a) * 1.6, 4.0, 0.35, 0.3, stone, 8); } // corner figures
+    g.cyl(x, 2.7, z, 6.2, 0.9, 0.7, stone, 10); g.cyl(x, 6.2, z, 6.6, 1.1, 1.1, dark, 10);       // column
+    g.cyl(x, 6.6, z, 8.6, 0.45, 0.3, shade(stone, 1.05), 10); g.cyl(x, 8.6, z, 8.95, 0.22, 0.15, shade(stone, 1.05), 8); // Flora
+    const disc = (y, r, col, n = 24) => { for (let i = 0; i < n; i++) { const a0 = i / n * Math.PI * 2, a1 = (i + 1) / n * Math.PI * 2; g.tri([x, y, z], [x + Math.cos(a1) * r, y, z + Math.sin(a1) * r], [x + Math.cos(a0) * r, y, z + Math.sin(a0) * r], col); } };
+    disc(0.35, 6.2, green); disc(0.9, 4.6, stone); disc(0.93, 4.2, hex('#3f5a5e')); disc(2.4, 1.5, stone); disc(2.7, 2.2, dark); disc(6.6, 1.1, dark); // grass, basin rim, water, caps
+    const m = new THREE.Mesh(g.build(), this.m.metal.clone()); m.material.metalness = 0; m.material.roughness = 0.85; m.castShadow = true; m.receiveShadow = true;
+    this.scene.add(m); this.floraXZ = [x, z]; if (typeof window !== "undefined" && window.__dbgCity) console.log("flora", x, z, g.p.length);
   }
   toLatLon(x, z) { return [this.lat0 - z / this.MZ, this.lon0 + x / this.MX]; }
   region(i, j) {
@@ -273,6 +320,7 @@ export class City {
           if (Math.floor(mx / CELL) !== c.a || Math.floor(mz / CELL) !== c.b) continue;
           const ins = (p, t) => [p[0] + nx * side * t, p[1] + nz * side * t];
           const probe = [[mx, mz], ins(a, 0.4), ins(b, 0.4), c2, d2, [(c2[0] + d2[0]) / 2, (c2[1] + d2[1]) / 2], ins([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], 0.4)];
+          if (this.floraXZ && Math.hypot(mx - this.floraXZ[0], mz - this.floraXZ[1]) < 22) continue;
           if (probe.some(([px, pz]) => occupied(px, pz) || onRoad(px, pz)) || infill.some((q) => inPoly(mx, mz, q.pts))) continue;
           const pts = [a, b, c2, d2]; if (polySigned(pts) < 0) pts.reverse();
           const nb = { pts, cx: mx, cz: mz, h: 0, f: 0, cls: 'infill', id: hash(Math.round(mx * 10), Math.round(mz * 10)) };
@@ -287,6 +335,7 @@ export class City {
     const near = (x, z) => { let best = 1e9; for (const rd of roads) for (let k = 0; k + 1 < rd.pts.length; k++) { const d = segDist(x, z, rd.pts[k], rd.pts[k + 1]) - rd.w / 2; if (d < best) best = d; } return best; };
     let n = 0;
     for (const b of blds) {
+      if (this.floraXZ && Math.hypot(b.cx - this.floraXZ[0], b.cz - this.floraXZ[1]) < 9) continue; // the fountain stands here
       const r = rng(b.id), [lat, lon] = this.toLatLon(b.cx, b.cz), dist = districtAt(lat, lon);
       const style = r() < dist.nextWeight ? dist.next : dist.style, si = Math.max(0, STYLE_KEYS.indexOf(style));
       const area = polyArea(b.pts);
@@ -297,8 +346,14 @@ export class City {
         if (style === 'parel' && area > 800) floors = Math.min(floors, 2);
         H = 4.2 + (floors - 1) * 3.2 + 0.8;
       }
-      const gh = Math.min(4.2, H - 0.5), wash = hex(r.pick(WASH[style] || WASH.kalbadevi)), wallC = shade(wash, 0.92 + r() * 0.1);
-      const up = 3 * Math.min(si, 9) + (r() * 3 | 0), upCell = [Math.min(31, up) % 8, Math.floor(Math.min(31, up) / 8)];
+      const gh = Math.min(4.2, H - 0.5), pal = r() < 0.25 && style !== 'parel' ? WASH.kalbadevi : (WASH[style] || WASH.kalbadevi), wash = hex(r.pick(pal)), wallC = shade(wash, 0.92 + r() * 0.1);
+      const up = 3 * Math.min(si, 9) + (r() * 3 | 0); let upCell = [Math.min(31, up) % 8, Math.floor(Math.min(31, up) / 8)];
+      const lm = b.cls === 'infill' ? null : landmarkStyle(lat, lon, area); let special = false;
+      if (lm === 'vt') { upCell = [r() < 0.5 ? 3 : (r() * 3 | 0), 8]; special = true; }
+      else if (lm === 'gothic') { upCell = [r() * 3 | 0, 8]; special = true; }
+      else if (lm === 'deco' || ((style === 'marine' || style === 'dadar') && r() < 0.35)) { upCell = [4 + (r() * 4 | 0), 8]; special = true; }
+      if (special && lm && lm !== 'deco') { H = Math.max(H, 16 + r() * 6); }
+      const wallUse = special ? [1, 1, 1] : wallC;
       let u = 0; const pts = b.pts, L = pts.length;
       for (let k = 0; k < L; k++) {
         let p = pts[k], q = pts[(k + 1) % L]; const ex = q[0] - p[0], ez = q[1] - p[1], el = Math.hypot(ex, ez); if (el < 0.05) continue;
@@ -307,11 +362,11 @@ export class City {
         if (nx * mx + nz * mz < 0) { nx = -nx; nz = -nz; [p, q] = [q, p]; }
         const front = el > 2.5 && near((p[0] + q[0]) / 2 + nx * 2, (p[1] + q[1]) / 2 + nz * 2) < 9;
         const shopI = hash(b.id, k) % 32, sc = [shopI % 8, 4 + Math.floor(shopI / 8)];
-        const g0 = front ? gh : 0;
+        const g0 = front && !special ? gh : 0;
         // two triangles: p0 p1 q1, p0 q1 q0 (normal out)
         const quad = [[p[0], 0, p[1], u, 0], [q[0], 0, q[1], u + el, 0], [q[0], H, q[1], u + el, H], [p[0], H, p[1], u, H]];
         for (const i of [0, 1, 2, 0, 2, 3]) {
-          const v = quad[i]; P.push(v[0], v[1], v[2]); N.push(nx, 0, nz); C.push(...wallC); W.push(v[3], v[4]);
+          const v = quad[i]; P.push(v[0], v[1], v[2]); N.push(nx, 0, nz); C.push(...wallUse); W.push(v[3], v[4]);
           CE.push(upCell[0], upCell[1], sc[0], sc[1]); GH.push(g0, b.id % 977);
         }
         c.walls.push([p[0], p[1], q[0], q[1]]);
@@ -367,6 +422,7 @@ export class City {
   // --- queries used by the game --------------------------------------------
   wallsNear(x, z, R = 14) {
     const out = [], poles = [];
+    if (this.floraXZ && Math.hypot(this.floraXZ[0] - x, this.floraXZ[1] - z) < 30) poles.push({ x: this.floraXZ[0], z: this.floraXZ[1], r: 6.0 });
     for (const c of this.cells.values()) {
       if (!c.ready || Math.abs((c.a + 0.5) * CELL - x) > CELL / 2 + R || Math.abs((c.b + 0.5) * CELL - z) > CELL / 2 + R) continue;
       for (const w of c.walls) {
@@ -388,7 +444,7 @@ export class City {
     }
     return best;
   }
-  areaName(lat, lon) { return districtAt(lat, lon).name; }
+  areaName(lat, lon) { for (const P of PLACES) if (Math.hypot((lat - P.lat) * 110574, (lon - P.lon) * 105280) < P.r) return P.name; return districtAt(lat, lon).name; }
   roadName(rd) { return rd && rd.name ? periodName(rd.name) : ''; }
   setNight(n) { this.U.night.value = n; this.m.lamp.emissiveIntensity = n * 6; }
   setWet(k) { this.U.wet.value = k; }

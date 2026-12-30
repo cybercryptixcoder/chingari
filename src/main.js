@@ -68,7 +68,7 @@ const people = new People(scene, 170, MAPMODE ? city : null);
 const audio = new Audio();
 const rain = new Rain(scene); // N toggles the monsoon; ?rain=1 starts in it
 if (q.get('rain')) { rain.target = 1; rain.amount = 1; }
-if (q.get('cam')) chase.mode = +q.get('cam') % 3; // ?cam=1 driver's seat, 2 bonnet
+if (q.get('cam')) chase.mode = +q.get('cam') % 4; // ?cam=1 driver's seat, 2 bonnet
 const carVel = new THREE.Vector3();
 const post = new Post(renderer, scene, cam, q.get('local') ? 0 : 4); if (q.get('post') === '0') post.enabled = false; // G toggles bloom + grade
 // wet-road reflection: a mirror camera under a plane just above the tarmac, rendered at half size only while wet
@@ -151,7 +151,10 @@ function frame(now) {
   if (auto) { inp.throttle = 0.6; if (!drive.v) drive.v = 11; }
   if (MAPMODE) {
     city.update(car.position);
-    if (!snapped) { // start on the nearest real road, pointing along it
+    if (!snapped && city.lat0 !== undefined && q.get('at') && !car.userData.atSet) { // ?at=lat,lon starts somewhere else
+      const [la, lo] = q.get('at').split(',').map(Number), [ax, az] = city.toXZ(la, lo); car.position.set(ax, 0, az); car.userData.atSet = true;
+    }
+    if (!snapped && (!q.get('at') || car.userData.atSet)) { // start on the nearest real road, pointing along it
       const nr = city.nearestRoad(car.position.x, car.position.z, 400);
       if (nr) { const [x0, z0] = nr.rd.pts[nr.k], [x1, z1] = nr.rd.pts[nr.k + 1]; car.position.set((x0 + x1) / 2, 0, (z0 + z1) / 2); drive.heading = nr.dir; snapped = true; }
     }
