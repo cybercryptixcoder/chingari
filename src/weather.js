@@ -74,6 +74,7 @@ export class Weather {
     // morning mist in winter, haze by season
     const mist = (m.mist || 0) * (1 - smooth(8, 10.5, hour)) * smooth(4.5, 6.5, hour);
     this.fogMul = 0.45 * (m.haze || 1) * (1 + mist * 1.2);
+    this.mistNow = mist + (s === 'monsoon' ? 0.25 : 0) + this.rain * 0.3;
   }
   // after the rain stops the streets stay wet for a few minutes and dry slowly
   updateWet(dt, rainAmount) { this.wet = Math.max(rainAmount, this.wet - dt / (this.season === 'monsoon' ? 420 : 180)); return this.wet; }

@@ -18,7 +18,7 @@ import { City } from './map.js';
 import { CityTraffic } from './citytraffic.js';
 import { Audio } from './audio.js';
 import { Weather } from './weather.js';
-import { updateSodium } from './sodium.js';
+import { updateSodium, SODIUM } from './sodium.js';
 
 const q = new URLSearchParams(location.search);
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -61,15 +61,18 @@ function drawMinimap(dt) {
 } window.__dbgCity = q.get('dbg');
 const car = buildAmbassador({ color: 0xefe9da }); car.position.set(-1.6, 0, -6 - (+q.get('z') || 0)); scene.add(car); // ?z=metres starts further down the street
 // the street itself in the paint, chrome and glass: a small cube camera at the car, refreshed a few times a second
-const carEnvRT = new THREE.WebGLCubeRenderTarget(128, { type: THREE.HalfFloatType });
-const carEnvCam = new THREE.CubeCamera(0.5, 400, carEnvRT); scene.add(carEnvCam);
+const carEnvRTs = [0, 1].map(() => new THREE.WebGLCubeRenderTarget(128, { type: THREE.HalfFloatType })); let envI = 0;
+const carEnvCam = new THREE.CubeCamera(0.5, 400, carEnvRTs[0]); scene.add(carEnvCam);
 const carMats = new Set(); car.traverse((o) => { if (o.material && (o.material.isMeshPhysicalMaterial || o.material.metalness > 0.4)) carMats.add(o.material); });
+if (MAPMODE) { carMats.add(city.m.wall); city.m.wall.envMapIntensity = 0.9; } // the windows reflect the street too
 let carEnvT = 0;
 function updateCarEnv(dt) {
   carEnvT -= dt; if (carEnvT > 0) return; carEnvT = quality === 'high' ? 0.25 : 1.0;
+  // two cubes taken in turn, so nothing samples the cube while it is being drawn
+  const carEnvRT = carEnvRTs[envI]; envI = 1 - envI; carEnvCam.renderTarget = carEnvRT;
   carEnvCam.position.set(car.position.x, 1.2, car.position.z);
   car.visible = false; carEnvCam.update(renderer, scene); car.visible = true;
-  for (const m of carMats) if (m.envMap !== carEnvRT.texture) { m.envMap = carEnvRT.texture; m.envMapIntensity = m.envMapIntensity || 1; m.needsUpdate = true; }
+  for (const m of carMats) { const first = !m.envMap; m.envMap = carEnvRT.texture; if (first) { m.envMapIntensity = m.envMapIntensity || 1; m.needsUpdate = true; } }
 }
 const drive = new Drive(car), chase = new ChaseCam(cam);
 // headlights: one spot light that the car carries, on after dusk
@@ -148,7 +151,7 @@ let quality = q.get('q') === 'low' ? 'low' : 'high';
 function setQuality(v) {
   quality = v; if (MAPMODE) city.U.relief.value = v === 'high' ? 1 : 0;
   renderer.setPixelRatio(v === 'high' ? Math.min(devicePixelRatio, 1.75) : Math.min(devicePixelRatio, 1) * 0.75);
-  renderer.setSize(innerWidth, innerHeight); post.composer.setSize(innerWidth, innerHeight);
+  renderer.setSize(innerWidth, innerHeight); post.resize();
 }
 if (quality === 'low') setQuality('low');
 const hud = { speed: document.getElementById('speed'), gear: document.getElementById('gear'), clock: document.getElementById('clock'), season: document.getElementById('season') };
@@ -193,7 +196,7 @@ function frame(now) {
   audio.update(dt, drive, inp);
   for (const h of traffic.honks.splice(0)) audio.honk(h.kind, h.x - car.position.x, h.z - car.position.z);
   drive.update(dt, inp, world);
-  weather.update(dt, sky.hour); weather.apply(sky); rain.target = weather.rain; if (weather.firstFrame) rain.amount = weather.rain;
+  weather.update(dt, sky.hour); weather.apply(sky); if (post.enabled && post.flags.air && quality === 'high') sky.fogMul *= 0.5; rain.target = weather.rain; if (weather.firstFrame) rain.amount = weather.rain;
   const wet = weather.updateWet(dt, rain.amount);
   sky.rain = rain.amount; sky.update(dt, car.position);
   street.setNight(sky.nightLevel); street.setWet(wet); people.rain = rain.amount; audio.setRain(rain.amount);
@@ -218,11 +221,17 @@ function frame(now) {
     wetU.reflMatrix.value.copy(mirror.material.uniforms.textureMatrix.value).multiply(mirrorInv.copy(mirror.matrixWorld).invert());
   }
   updateCarEnv(dt);
-  if (MAPMODE) { cam.updateMatrixWorld(); updateSodium(city.lampsNear(), cam, sky.nightLevel); }
+  if (MAPMODE) { cam.updateMatrixWorld(); updateSodium(city.lampsNear(), cam, sky.nightLevel, sky.sun); SODIUM.giOn.value = quality === 'high' ? 1 : 0; }
   { // light shafts: strongest with a low sun in hazy or misty air, gone under cloud and at night
     const sd = sky.uniforms.sunDir.value, low = 1 - Math.min(1, Math.max(0, (sd.y - 0.08) / 0.5));
     const k = (0.35 + 0.65 * low) * Math.max(0, Math.min(1, sd.y * 8)) * sky.sunMul * (1 - rain.amount) * Math.min(1.6, weather.fogMul + 0.3) * (quality === 'high' ? 1.2 : 0);
     post.setSun(cam, sd, k, sky.sun.color);
+  }
+  { // smoke and air, focus on the car
+    const sc = sky.sun.color.clone().multiplyScalar(sky.sun.intensity * 0.12);
+    post.setAir({ sunDir: sky.uniforms.sunDir.value, sunCol: sc, haze: scene.fog.color, density: scene.fog.density * 0.6 + 0.0004, falloff: weather.season === 'winter' ? 24 : 34,
+      mist: weather.mistNow || 0, wind: weather.wind, lampsV: SODIUM.lampV.value, lampK: sky.nightLevel * 2.2, time: performance.now() / 1000,
+      focus: chase.mode === 0 ? cam.position.distanceTo(car.position) + 0.3 : 30, quality });
   }
   post.update(dt, sky.nightLevel, rain.amount, sky.hour, weather.season); post.render(scene, cam);
   if (MAPMODE) drawMinimap(dt);
@@ -231,7 +240,7 @@ function frame(now) {
   const hh = Math.floor(sky.hour), mm = Math.floor((sky.hour - hh) * 60);
   hud.clock.textContent = `${((hh + 11) % 12) + 1}:${String(mm).padStart(2, '0')} ${hh < 12 ? 'am' : 'pm'}`;
   if (hud.season) hud.season.textContent = weather.label;
-  frames++; fpsT += dt; if (fpsT > 1) { window.__stats = { fps: Math.round(frames / fpsT), calls: renderer.info.render.calls, tris: renderer.info.render.triangles, z: Math.round(car.position.z), x: +car.position.x.toFixed(1) }; frames = 0; fpsT = 0; }
+  frames++; fpsT += dt; if (fpsT > 1) { window.__stats = { fps: Math.round(frames / fpsT), calls: renderer.info.render.calls, tris: renderer.info.render.triangles, z: Math.round(car.position.z), x: +car.position.x.toFixed(1), car: [car.position.x, car.position.z].map((v) => +v.toFixed(1)), cam: [cam.position.x, cam.position.y, cam.position.z].map((v) => +v.toFixed(1)), heading: +drive.heading.toFixed(2) }; frames = 0; fpsT = 0; }
 }
 renderer.setAnimationLoop(frame);
 document.body.classList.add('ready');

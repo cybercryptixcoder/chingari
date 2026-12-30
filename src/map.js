@@ -213,7 +213,7 @@ function wallMaterial(U) {
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.33))) * 1.08, clamp((vW.y - 6.0) / 30.0, 0.0, 0.25)); // sun bleaching higher up
         diffuseColor.rgb *= 0.92 + 0.16 * pn;
         // the inside of a reveal or a shop is darker: light only gets in from the front
-        float occ = mix(1.0, 0.35, smoothstep(0.08, 0.7, dep));
+        float occ = mix(1.0, 0.55, smoothstep(0.08, 0.7, dep));
         diffuseColor.rgb *= occ;
         float glass = (1.0 - isShop) * smoothstep(0.55, 0.7, dep);
         vec3 lit = textureGrad(tLit, auv, gx, gy).rgb;

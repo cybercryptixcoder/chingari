@@ -143,6 +143,22 @@ Built (Dec 30, 02:05 UTC):
 - Performance on real hardware is untested; the rain reflection renders the
   scene twice.
 
+## Every rendering layer, as far as the browser goes (asked Dec 30, 02:37 UTC)
+
+His list: "Meshes: at first, just triangles. Materials: real bumps and shine on the asphalt. Shadows from the sun, then in every gap. Bounced light: 45,000 probes. Reflections: rays fly from the paint to the trees. It still feels dead. Smoke and air, computed in tiny cubes. The camera: focus, shutter, film." Then: "Okay, go ahead and implement everything to the extent that it can be done." Staying in the browser (his decision, for accessibility).
+
+Built (Dec 30, 03:05 UTC), `src/lens.js`, `src/sodium.js`, `src/post.js`:
+- **One scene render with depth:** the scene is drawn once into its own target that keeps its depth buffer, and every later layer reads it.
+- **Bumps and shine:** facades march into a depth map (windows, reveals, shops), roads carry the asphalt height map as normals, puddles go mirror-smooth when wet, car paint has clearcoat.
+- **Shadows in every gap:** screen-space ambient occlusion from the depth buffer (12 samples, wider reach further away), on by default. `?ao=0` turns it off.
+- **Bounced light:** no probe grid. The sunlit street throws light back up onto walls and the undersides of ledges and awnings (strongest low down), and points deep in a narrow street see less sky. Worked out per pixel from height and facing, not from probes.
+- **Reflections:** a cube of the street around the car, taken a few times a second (two cubes in turn), reflects in the paint, chrome, glass and the windows of nearby buildings; the wet road keeps its planar mirror. No real ray tracing.
+- **Smoke and air:** a ray is marched through the scene for every pixel (16 steps): haze thinning with height and drifting with the weather's wind, a low layer of mist and smoke on misty mornings and in the rain, the sun scattering forward through it, the nearest street lamps glowing in it at night. Scene fog is halved while it runs. `?air=0` turns it off.
+- **Camera:** focus on the car (far streets and near things go soft), shutter blur from the camera's own motion reprojected from last frame's camera, with the car and anything close kept sharp, then the film grade. `?lens=0` turns it off.
+- **Quality:** Q turns all of these off together for slower machines.
+
+Not possible in a browser today, or not yet: real ray-traced reflections and shadows, a real irradiance probe grid (the 45,000 probes) baked from the city, and true froxel volumes with the sun's shadow map inside the haze.
+
 ## Paused (Dec 30, 02:20 UTC)
 
 His words: "Maybe now is a good point to pause because I think, at this point, we've got the skeleton, but for actual realism, we're going to need to do some real research. For now, I don't want you to do it. Just pause on everything, and let's just have a discussion for a little bit."
