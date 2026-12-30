@@ -150,6 +150,14 @@ function frame() {
     const w = DEEP_GLOW[i], p = tv.copy(w).project(camera), fl = 0.85 + 0.15 * Math.sin(t * (1.3 + i * 0.4) + i * 2);
     glowP[2 + i].set((p.x + 1) / 2, (p.y + 1) / 2, 0.035 - i * 0.004, 0.22 * fl * GAIN); glowC[2 + i].setRGB(1.0, 0.72, 0.38);
   }
+  // at night the Ambassador's tail lamps are on: two small red glows (design R18)
+  const night = Math.max(0, Math.min(1, (GAIN - 1) / 0.15));
+  for (let i = 0; i < 2; i++) {
+    const tl = car.getObjectByName(i ? 'tail_R' : 'tail_L');
+    if (!tl || night <= 0) { glowP[6 + i].w = 0; continue; }
+    tl.getWorldPosition(tv); tv.project(camera);
+    glowP[6 + i].set((tv.x + 1) / 2, (tv.y + 1) / 2, 0.018, 0.55 * night); glowC[6 + i].setRGB(1.0, 0.18, 0.1);
+  }
   animateLife(life, t, dt, near);
   sound.update(dist, SPEED, near, t);
   // the car idles: a slow engine shiver, and the camera breathes a little so the layers slide against each other
